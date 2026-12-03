@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "postbuild": "node -e \"const fs=require('fs');if(fs.existsSync('.next/standalone/apps/admin/.next')&&!fs.existsSync('.next/standalone/.next/routes-manifest.json')){fs.cpSync('.next/standalone/apps/admin/.next','.next/standalone/.next',{recursive:true});}\"",
+    "postbuild": "node -e \"const fs=require('fs');if(fs.existsSync('.next/standalone/apps/admin')){fs.cpSync('.next/standalone/apps/admin','.next/standalone',{recursive:true});}\"",
     "start": "next start",
     "lint": "eslint"
   },
