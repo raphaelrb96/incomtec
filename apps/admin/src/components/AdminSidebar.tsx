@@ -74,6 +74,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
       items: [
         { label: 'Produtos', href: '/produtos', icon: Package },
         { label: 'Categorias e Filtros', href: '/catalogo/categorias', icon: Layers },
+        { label: 'Importação (APIs)', href: '/catalogo/importacao', icon: Layers },
         {
           label: 'Estoque',
           href: '/estoque',
@@ -91,6 +92,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
         { label: 'Relatórios', href: '/relatorios', icon: BarChart3 },
         { label: 'Atendimento', href: '/suporte', icon: LifeBuoy },
         { label: 'Histórico de Ações', href: '/auditoria', icon: ShieldAlert },
+        { label: 'Integrações & APIs', href: '/integracoes', icon: Settings },
         { label: 'Configurações', href: '/configuracoes', icon: Settings },
       ],
     },
