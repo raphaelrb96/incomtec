@@ -1,7 +1,5 @@
 'use client';
 
-export const instant = false;
-
 import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
