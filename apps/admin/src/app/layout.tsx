@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { MockModeProvider } from '@/contexts/MockModeContext';
@@ -35,7 +36,9 @@ export default function RootLayout({
       <body className="min-h-full bg-zinc-950 text-zinc-100 font-sans selection:bg-amber-500/30 selection:text-amber-200 transition-colors duration-300">
         <ThemeProvider>
           <MockModeProvider>
-            <AuthProvider appEnv="admin">{children}</AuthProvider>
+            <Suspense fallback={null}>
+              <AuthProvider appEnv="admin">{children}</AuthProvider>
+            </Suspense>
           </MockModeProvider>
         </ThemeProvider>
       </body>
