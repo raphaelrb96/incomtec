@@ -1,0 +1,15 @@
+{
+  "name": "incomtec-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "INCOMTEC - Catálogo Digital Híbrido B2B (E-commerce + Cotações)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:client": "npm --prefix apps/client run dev",
+    "dev:admin": "npm --prefix apps/admin run dev -- -p 3001",
+    "build:client": "npm --prefix apps/client run build",
+    "build:admin": "npm --prefix apps/admin run build"
+  }
+}

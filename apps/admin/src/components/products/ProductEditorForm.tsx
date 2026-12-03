@@ -1,0 +1,1169 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import {
+  ArrowLeft,
+  Save,
+  Globe,
+  Package,
+  DollarSign,
+  Sliders,
+  Image as ImageIcon,
+  Boxes,
+  Link2,
+  Plus,
+  Trash2,
+  FileText,
+  Upload,
+  CheckCircle2,
+  ShoppingCart,
+  Eye,
+  Sparkles,
+} from 'lucide-react';
+import { AdminShell } from '@/components/AdminShell';
+import { useMockMode } from '@/contexts/MockModeContext';
+import { formatCurrency, cn } from '@/lib/utils';
+
+interface TierPriceRow {
+  minQuantity: number;
+  unitPrice: number;
+}
+
+interface SpecRow {
+  name: string;
+  value: string;
+  unit: string;
+  isFilterable: boolean;
+}
+
+interface DocRow {
+  id: string;
+  title: string;
+  type: string;
+  url: string;
+}
+
+interface ProductEditorFormProps {
+  mode: 'create' | 'edit';
+  productId?: string;
+}
+
+type EditorTab = 'geral' | 'precos' | 'especificacoes' | 'midia' | 'estoque' | 'relacionados';
+
+const TABS: {
+  id: EditorTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'geral', label: 'Geral & Fiscais', icon: Package },
+  { id: 'precos', label: 'Preços Escalonados', icon: DollarSign },
+  { id: 'especificacoes', label: 'Especificações', icon: Sliders },
+  { id: 'midia', label: 'Mídia & 3D', icon: ImageIcon },
+  { id: 'estoque', label: 'Estoque & Logística', icon: Boxes },
+  { id: 'relacionados', label: 'Substitutos', icon: Link2 },
+];
+
+export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
+  const router = useRouter();
+  const { useMockData, mockData } = useMockMode();
+
+  const existingProduct = useMemo(() => {
+    if (mode !== 'edit' || !productId || !useMockData) return null;
+    return mockData.products.find((p) => p.id === productId) ?? null;
+  }, [mode, productId, useMockData, mockData.products]);
+
+  const departments = mockData.departments;
+  const allCategories = mockData.categories;
+  const manufacturers = mockData.manufacturers;
+
+  const [activeTab, setActiveTab] = useState<EditorTab>('geral');
+
+  // Form state
+  const [name, setName] = useState(existingProduct?.name ?? '');
+  const [sku, setSku] = useState(existingProduct?.sku ?? '');
+  const [partNumber, setPartNumber] = useState(existingProduct?.partNumber ?? '');
+  const [departmentId, setDepartmentId] = useState(
+    existingProduct?.departmentId ?? departments[0]?.id ?? ''
+  );
+  const [categoryId, setCategoryId] = useState(
+    existingProduct?.categoryId ?? allCategories[0]?.id ?? ''
+  );
+  const [manufacturerId, setManufacturerId] = useState(
+    existingProduct?.manufacturerId ?? manufacturers[0]?.id ?? ''
+  );
+  const [condition, setCondition] = useState(existingProduct?.condition ?? 'new');
+  const [status, setStatus] = useState(existingProduct?.status ?? 'draft');
+  const [ncm, setNcm] = useState(existingProduct?.ncm ?? '');
+  const [ean, setEan] = useState(existingProduct?.ean ?? '');
+  const [originCountry, setOriginCountry] = useState(existingProduct?.originCountry ?? 'Alemanha');
+  const [shortDescription, setShortDescription] = useState(
+    existingProduct?.shortDescription ?? ''
+  );
+  const [description, setDescription] = useState(existingProduct?.description ?? '');
+
+  // Pricing
+  const [basePrice, setBasePrice] = useState<number>(existingProduct?.basePrice ?? 0);
+  const [moq, setMoq] = useState<number>(existingProduct?.moq ?? 1);
+  const [orderMultiple, setOrderMultiple] = useState<number>(existingProduct?.orderMultiple ?? 1);
+  const [requiresQuoteOnly, setRequiresQuoteOnly] = useState<boolean>(
+    existingProduct?.requiresQuoteOnly ?? false
+  );
+  const [tierPrices, setTierPrices] = useState<TierPriceRow[]>(
+    existingProduct?.tierPrices ?? [{ minQuantity: 1, unitPrice: 0 }]
+  );
+
+  // Specs
+  const [specifications, setSpecifications] = useState<SpecRow[]>(
+    existingProduct?.specifications ?? []
+  );
+
+  // Docs
+  const [documents, setDocuments] = useState<DocRow[]>(existingProduct?.documents ?? []);
+  const [newDocTitle, setNewDocTitle] = useState('');
+  const [newDocType, setNewDocType] = useState('datasheet');
+
+  // Stock & Hybrid Fulfillment
+  const [fulfillmentMode, setFulfillmentMode] = useState<
+    'hybrid' | 'supplier_stock' | 'local_stock' | 'made_to_order'
+  >('hybrid');
+  const [allowBackorderPurchase, setAllowBackorderPurchase] = useState<boolean>(true);
+  const [stockAvailable, setStockAvailable] = useState<number>(
+    existingProduct?.stockAvailable ?? 0
+  );
+  const [supplierStock, setSupplierStock] = useState<number>(50);
+  const [minStock, setMinStock] = useState<number>(existingProduct?.minStock ?? 5);
+  const [leadTimeDays, setLeadTimeDays] = useState<number>(existingProduct?.leadTimeDays ?? 3);
+  const [weightKg, setWeightKg] = useState<number>(existingProduct?.weightKg ?? 0.5);
+
+  // Related & Cross-reference
+  const [relatedSkus, setRelatedSkus] = useState<string[]>(
+    existingProduct?.relatedProductSkus ?? []
+  );
+  const [crossRefSkus, setCrossRefSkus] = useState<string[]>(
+    existingProduct?.crossReferenceSkus ?? []
+  );
+  const [newRelatedInput, setNewRelatedInput] = useState('');
+  const [newCrossRefInput, setNewCrossRefInput] = useState('');
+
+  // Categorias filtradas pelo departamento
+  const availableCategories = useMemo(
+    () => allCategories.filter((c) => c.departmentId === departmentId),
+    [allCategories, departmentId]
+  );
+
+  const selectedCategoryObj = useMemo(
+    () => allCategories.find((c) => c.id === categoryId),
+    [allCategories, categoryId]
+  );
+
+  const selectedManufacturerName =
+    manufacturers.find((m) => m.id === manufacturerId)?.name ?? 'FABRICANTE';
+
+  const handleDepartmentChange = (nextDeptId: string) => {
+    setDepartmentId(nextDeptId);
+    const firstCat = allCategories.find((c) => c.departmentId === nextDeptId);
+    if (firstCat) {
+      setCategoryId(firstCat.id);
+    }
+  };
+
+  const handleLoadCategoryTemplate = () => {
+    const templates = selectedCategoryObj?.attributeTemplates ?? [];
+    if (templates.length === 0) {
+      toast.info('Esta categoria não possui atributos-template cadastrados.');
+      return;
+    }
+    const existingNames = new Set(specifications.map((s) => s.name.toLowerCase()));
+    const toAdd: SpecRow[] = templates
+      .filter((t) => !existingNames.has(t.name.toLowerCase()))
+      .map((t) => ({
+        name: t.name,
+        value: '',
+        unit: t.unit ?? '',
+        isFilterable: t.isFilterable,
+      }));
+    if (toAdd.length === 0) {
+      toast.info('Todos os atributos do template já estão presentes.');
+      return;
+    }
+    setSpecifications((prev) => [...prev, ...toAdd]);
+    toast.success(`${toAdd.length} atributos da categoria carregados`);
+  };
+
+  const handleSave = (publish: boolean) => {
+    if (!partNumber.trim() || !name.trim()) {
+      toast.error('Campos obrigatórios pendentes', {
+        description: 'Preencha ao menos o Part Number (MPN) e o Nome Técnico na aba Geral.',
+      });
+      setActiveTab('geral');
+      return;
+    }
+    const nextStatus = publish ? (requiresQuoteOnly ? 'quote_only' : 'published') : 'draft';
+    setStatus(nextStatus);
+    toast.success(publish ? 'Produto publicado no catálogo!' : 'Rascunho salvo com sucesso', {
+      description: `${partNumber} salvo e pronto para exibição na loja.`,
+    });
+    if (mode === 'create') {
+      router.push('/produtos');
+    }
+  };
+
+  const bestTier = tierPrices.length > 1 ? tierPrices[tierPrices.length - 1] : null;
+
+  return (
+    <AdminShell
+      title={mode === 'create' ? 'Novo Produto (SKU)' : `Editar SKU — ${partNumber || productId}`}
+      subtitle={
+        mode === 'create'
+          ? 'Cadastre especificações paramétricas, preços escalonados e documentos técnicos'
+          : name || 'Editor completo de produto industrial'
+      }
+      actions={
+        <div className="flex items-center gap-2">
+          <Link
+            href="/produtos"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Voltar</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => handleSave(false)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>Salvar Rascunho</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSave(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Publicar no Site</span>
+          </button>
+        </div>
+      }
+    >
+      <div className="max-w-[1600px] mx-auto grid grid-cols-1 xl:grid-cols-12 gap-6">
+        {/* Coluna Principal: Abas & Formulário (8 cols) */}
+        <div className="xl:col-span-8 space-y-5">
+          {/* Navegação por Abas */}
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-1.5 flex flex-wrap gap-1">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer',
+                    active
+                      ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                      : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Conteúdo da Aba Ativa */}
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 space-y-5">
+            {activeTab === 'geral' && (
+              <div className="space-y-4">
+                <h2 className="text-sm font-bold text-white border-b border-zinc-800 pb-2.5">
+                  Identificação Técnica, Hierarquia & Dados Fiscais
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Part Number do Fabricante (MPN) *
+                    </label>
+                    <input
+                      type="text"
+                      value={partNumber}
+                      onChange={(e) => setPartNumber(e.target.value)}
+                      placeholder="Ex: 6ES7214-1AG40-0XB0"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      SKU Interno (INCOMTEC)
+                    </label>
+                    <input
+                      type="text"
+                      value={sku}
+                      onChange={(e) => setSku(e.target.value)}
+                      placeholder="Ex: INC-CLP-0105"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-300 block">
+                    Nome Técnico do Componente *
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ex: CPU SIMATIC S7-1200 1214C DC/DC/DC 14DI/10DO/2AI"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                {/* Hierarquia Departamento -> Categoria -> Fabricante */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Departamento
+                    </label>
+                    <select
+                      value={departmentId}
+                      onChange={(e) => handleDepartmentChange(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
+                    >
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">Categoria</label>
+                    <select
+                      value={categoryId}
+                      onChange={(e) => setCategoryId(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
+                    >
+                      {availableCategories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">Fabricante</label>
+                    <select
+                      value={manufacturerId}
+                      onChange={(e) => setManufacturerId(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
+                    >
+                      {manufacturers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Dados Fiscais */}
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">Código NCM</label>
+                    <input
+                      type="text"
+                      value={ncm}
+                      onChange={(e) => setNcm(e.target.value)}
+                      placeholder="8537.10.20"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      EAN / GTIN
+                    </label>
+                    <input
+                      type="text"
+                      value={ean}
+                      onChange={(e) => setEan(e.target.value)}
+                      placeholder="4047623400141"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">Condição</label>
+                    <select
+                      value={condition}
+                      onChange={(e) => setCondition(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
+                    >
+                      <option value="new">Novo (Lacrado)</option>
+                      <option value="refurbished">Recondicionado</option>
+                      <option value="surplus">Surplus (Excedente)</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      País de Origem
+                    </label>
+                    <input
+                      type="text"
+                      value={originCountry}
+                      onChange={(e) => setOriginCountry(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-300 block">
+                    Resumo Técnico (exibido nos cards e resultados de busca)
+                  </label>
+                  <input
+                    type="text"
+                    value={shortDescription}
+                    onChange={(e) => setShortDescription(e.target.value)}
+                    placeholder="Resumo objetivo em até 140 caracteres..."
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-300 block">
+                    Descrição Técnica Detalhada
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Aplicações industriais, certificações, normas atendidas..."
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'precos' && (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+                  <h2 className="text-sm font-bold text-white">
+                    Tabela de Preços por Quantidade
+                  </h2>
+                  <label className="inline-flex items-center gap-2 text-xs text-amber-300 font-semibold cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={requiresQuoteOnly}
+                      onChange={(e) => setRequiresQuoteOnly(e.target.checked)}
+                      className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                    />
+                    <span>Somente Cotação (ocultar compra direta)</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Preço Base Unitário (R$)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      value={basePrice}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        setBasePrice(val);
+                        setTierPrices((prev) =>
+                          prev.length > 0
+                            ? [{ ...prev[0], unitPrice: val }, ...prev.slice(1)]
+                            : [{ minQuantity: 1, unitPrice: val }]
+                        );
+                      }}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono font-bold text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Qtd. Mínima (MOQ)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={moq}
+                      onChange={(e) => setMoq(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Múltiplo de Compra
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={orderMultiple}
+                      onChange={(e) => setOrderMultiple(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Tabela Dinâmica de Faixas (Tier Pricing) */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                      Faixas Progressivas por Volume
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTierPrices((prev) => [
+                          ...prev,
+                          {
+                            minQuantity: (prev[prev.length - 1]?.minQuantity ?? 1) * 10,
+                            unitPrice: Number((basePrice * 0.9).toFixed(2)),
+                          },
+                        ])
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-semibold hover:bg-amber-500/25 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Nova Faixa</span>
+                    </button>
+                  </div>
+
+                  <div className="border border-zinc-800 rounded-lg overflow-hidden">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-zinc-900 text-[10px] uppercase text-zinc-400">
+                        <tr>
+                          <th className="py-2 px-3">A partir de (un.)</th>
+                          <th className="py-2 px-3">Preço Unitário (R$)</th>
+                          <th className="py-2 px-3">Desconto vs. Base</th>
+                          <th className="py-2 px-3 text-right">Remover</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-800">
+                        {tierPrices.map((tier, idx) => {
+                          const discountPct =
+                            basePrice > 0
+                              ? Math.max(0, ((basePrice - tier.unitPrice) / basePrice) * 100)
+                              : 0;
+                          return (
+                            <tr key={idx}>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={tier.minQuantity}
+                                  onChange={(e) => {
+                                    const next = [...tierPrices];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      minQuantity: Math.max(1, Number(e.target.value) || 1),
+                                    };
+                                    setTierPrices(next);
+                                  }}
+                                  className="w-24 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 font-mono text-white"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min={0}
+                                  value={tier.unitPrice}
+                                  onChange={(e) => {
+                                    const next = [...tierPrices];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      unitPrice: Number(e.target.value) || 0,
+                                    };
+                                    setTierPrices(next);
+                                  }}
+                                  className="w-32 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 font-mono font-bold text-white"
+                                />
+                              </td>
+                              <td className="py-2 px-3 font-mono text-emerald-400">
+                                {discountPct > 0 ? `-${discountPct.toFixed(1)}%` : 'Preço Base'}
+                              </td>
+                              <td className="py-2 px-3 text-right">
+                                {idx > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setTierPrices((prev) => prev.filter((_, i) => i !== idx))
+                                    }
+                                    className="text-zinc-500 hover:text-rose-400 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'especificacoes' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                  <div>
+                    <h2 className="text-sm font-bold text-white">
+                      Características Técnicas e Filtros
+                    </h2>
+                    <p className="text-[11px] text-zinc-400">
+                      Estas informações aparecem nos filtros de busca e na ficha técnica da loja
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleLoadCategoryTemplate}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-semibold hover:bg-amber-500/25 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Carregar Template da Categoria</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSpecifications((prev) => [
+                          ...prev,
+                          { name: '', value: '', unit: '', isFilterable: true },
+                        ])
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-semibold hover:bg-amber-500/25 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Novo Atributo</span>
+                    </button>
+                  </div>
+                </div>
+
+                {specifications.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-zinc-500 border border-dashed border-zinc-800 rounded-lg">
+                    Nenhuma especificação cadastrada. Clique em &ldquo;Carregar Template da
+                    Categoria&rdquo; para preencher os campos técnicos padrão.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {specifications.map((spec, idx) => (
+                      <div
+                        key={idx}
+                        className="grid grid-cols-12 gap-2 items-center bg-zinc-900/60 border border-zinc-800 rounded-lg p-2.5"
+                      >
+                        <input
+                          type="text"
+                          value={spec.name}
+                          onChange={(e) => {
+                            const next = [...specifications];
+                            next[idx] = { ...next[idx], name: e.target.value };
+                            setSpecifications(next);
+                          }}
+                          placeholder="Atributo (ex: Tensão)"
+                          className="col-span-4 bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-xs text-white"
+                        />
+                        <input
+                          type="text"
+                          value={spec.value}
+                          onChange={(e) => {
+                            const next = [...specifications];
+                            next[idx] = { ...next[idx], value: e.target.value };
+                            setSpecifications(next);
+                          }}
+                          placeholder="Valor (ex: 24 VDC)"
+                          className="col-span-4 bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-xs font-mono text-white"
+                        />
+                        <input
+                          type="text"
+                          value={spec.unit}
+                          onChange={(e) => {
+                            const next = [...specifications];
+                            next[idx] = { ...next[idx], unit: e.target.value };
+                            setSpecifications(next);
+                          }}
+                          placeholder="Unid."
+                          className="col-span-2 bg-zinc-950 border border-zinc-800 rounded px-2 py-1.5 text-xs font-mono text-zinc-300"
+                        />
+                        <label className="col-span-1 flex items-center justify-center" title="Filtrável na loja">
+                          <input
+                            type="checkbox"
+                            checked={spec.isFilterable}
+                            onChange={(e) => {
+                              const next = [...specifications];
+                              next[idx] = { ...next[idx], isFilterable: e.target.checked };
+                              setSpecifications(next);
+                            }}
+                            className="rounded border-zinc-700 bg-zinc-950 text-amber-500"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSpecifications((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="col-span-1 flex justify-end text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'midia' && (
+              <div className="space-y-5">
+                <h2 className="text-sm font-bold text-white border-b border-zinc-800 pb-2.5">
+                  Galeria de Imagens, 360°, Datasheets PDF & Modelos CAD 3D (STEP)
+                </h2>
+
+                <div className="border-2 border-dashed border-zinc-700 hover:border-amber-500/60 rounded-xl p-8 text-center bg-zinc-900/40 transition">
+                  <Upload className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
+                  <p className="text-xs font-semibold text-zinc-200">
+                    Arraste fotos em alta resolução, imagens 360° ou desenhos 3D
+                  </p>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    Envio seguro com carregamento rápido para os clientes da loja
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <h3 className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                    Documentos Técnicos Vinculados
+                  </h3>
+
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      value={newDocTitle}
+                      onChange={(e) => setNewDocTitle(e.target.value)}
+                      placeholder="Título do documento (ex: Datasheet Oficial PDF)"
+                      className="flex-1 min-w-[200px] bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white"
+                    />
+                    <select
+                      value={newDocType}
+                      onChange={(e) => setNewDocType(e.target.value)}
+                      className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200"
+                    >
+                      <option value="datasheet">Datasheet PDF</option>
+                      <option value="manual">Manual Técnico</option>
+                      <option value="cad_step">Modelo 3D (.STEP)</option>
+                      <option value="certificate">Certificado NR-12 / CE / UL</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newDocTitle.trim()) return;
+                        setDocuments((prev) => [
+                          ...prev,
+                          {
+                            id: `doc-${Date.now()}`,
+                            title: newDocTitle.trim(),
+                            type: newDocType,
+                            url: `https://storage.incomtec.com.br/docs/${partNumber || 'sku'}.pdf`,
+                          },
+                        ]);
+                        setNewDocTitle('');
+                        toast.success('Documento técnico vinculado');
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Anexar</span>
+                    </button>
+                  </div>
+
+                  {documents.length > 0 && (
+                    <div className="space-y-2">
+                      {documents.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-amber-400" />
+                            <div>
+                              <p className="font-semibold text-white">{doc.title}</p>
+                              <p className="text-[10px] font-mono text-zinc-500 uppercase">
+                                {doc.type}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDocuments((prev) => prev.filter((d) => d.id !== doc.id))
+                            }
+                            className="text-zinc-500 hover:text-rose-400 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'estoque' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                  <div>
+                    <h2 className="text-sm font-bold text-white">
+                      Operação Híbrida: Estoque Local vs. Fornecedor & Logística
+                    </h2>
+                    <p className="text-[11px] text-zinc-400">
+                      Configure a venda em tempo real mesmo quando o item está fora do CD próprio
+                    </p>
+                  </div>
+                </div>
+
+                {/* Modelo de Atendimento + Toggle Venda em Tempo Real sem Estoque Local */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Forma de Atendimento
+                    </label>
+                    <select
+                      value={fulfillmentMode}
+                      onChange={(e) =>
+                        setFulfillmentMode(
+                          e.target.value as
+                            | 'hybrid'
+                            | 'supplier_stock'
+                            | 'local_stock'
+                            | 'made_to_order'
+                        )
+                      }
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
+                    >
+                      <option value="hybrid">Híbrido (Estoque Próprio + Fornecedor)</option>
+                      <option value="supplier_stock">
+                        Somente Fornecedor (Sem Estoque Local)
+                      </option>
+                      <option value="local_stock">Somente Estoque Local</option>
+                      <option value="made_to_order">Sob Encomenda de Fábrica</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center">
+                    <label className="inline-flex items-start gap-2.5 text-xs text-orange-200 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={allowBackorderPurchase}
+                        onChange={(e) => setAllowBackorderPurchase(e.target.checked)}
+                        className="mt-0.5 rounded border-zinc-700 bg-zinc-950 text-amber-500"
+                      />
+                      <span>
+                        <strong className="block text-white">
+                          Aceitar compra em tempo real via Fornecedor
+                        </strong>
+                        <span className="text-[11px] text-zinc-400">
+                          Mantém o botão Comprar e Solicitar Cotação ativos mesmo com saldo local
+                          zerado.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Saldo CD Local (un.)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={stockAvailable}
+                      onChange={(e) => setStockAvailable(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-orange-300 block">
+                      Saldo Fornecedor (un.)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={supplierStock}
+                      onChange={(e) => setSupplierStock(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full bg-zinc-900 border border-orange-500/40 rounded-lg px-3 py-2 text-sm font-mono text-orange-200"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Estoque Mínimo CD
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={minStock}
+                      onChange={(e) => setMinStock(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Lead Time (dias úteis)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={leadTimeDays}
+                      onChange={(e) => setLeadTimeDays(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Peso Bruto (kg)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(Number(e.target.value) || 0)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'relacionados' && (
+              <div className="space-y-5">
+                <h2 className="text-sm font-bold text-white border-b border-zinc-800 pb-2.5">
+                  Acessórios Compatíveis e Produtos Equivalentes
+                </h2>
+
+                <div className="space-y-2.5">
+                  <label className="text-xs font-semibold text-zinc-300 block">
+                    SKUs Relacionados / Acessórios
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newRelatedInput}
+                      onChange={(e) => setNewRelatedInput(e.target.value)}
+                      placeholder="Ex: INC-IHM-0112"
+                      className="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newRelatedInput.trim()) return;
+                        setRelatedSkus((prev) => [...prev, newRelatedInput.trim().toUpperCase()]);
+                        setNewRelatedInput('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 text-xs font-semibold cursor-pointer"
+                    >
+                      Adicionar
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {relatedSkus.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 font-mono text-[11px] text-zinc-200"
+                      >
+                        {item}
+                        <button
+                          type="button"
+                          onClick={() => setRelatedSkus((prev) => prev.filter((x) => x !== item))}
+                          className="text-zinc-400 hover:text-rose-400 cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <label className="text-xs font-semibold text-zinc-300 block">
+                    Part Numbers Equivalentes (Cross-Reference de outros fabricantes)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newCrossRefInput}
+                      onChange={(e) => setNewCrossRefInput(e.target.value)}
+                      placeholder="Ex: TM241CE24T, CFW500..."
+                      className="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newCrossRefInput.trim()) return;
+                        setCrossRefSkus((prev) => [...prev, newCrossRefInput.trim().toUpperCase()]);
+                        setNewCrossRefInput('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Adicionar
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {crossRefSkus.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 font-mono text-[11px] text-amber-200"
+                      >
+                        {item}
+                        <button
+                          type="button"
+                          onClick={() => setCrossRefSkus((prev) => prev.filter((x) => x !== item))}
+                          className="text-amber-300 hover:text-rose-400 cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Coluna Direita Fixa: Pré-visualização ao Vivo na Vitrine Pública (4 cols) */}
+        <div className="xl:col-span-4">
+          <div className="sticky top-6 space-y-4">
+            <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <Eye className="w-4 h-4 text-amber-400" />
+                  Prévia na Loja Pública (Cliente)
+                </span>
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
+                  Status: {status}
+                </span>
+              </div>
+
+              {/* Simulação fiel do ProductCard claro da loja */}
+              <div className="bg-white text-zinc-900 rounded-lg border border-zinc-200 p-4 space-y-3 shadow-lg">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[11px] font-bold text-amber-600 uppercase">
+                    {selectedManufacturerName}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full',
+                      stockAvailable > 0
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : allowBackorderPurchase
+                        ? 'bg-orange-100 text-orange-800'
+                        : 'bg-rose-100 text-rose-800'
+                    )}
+                  >
+                    {stockAvailable > 0
+                      ? `${stockAvailable} Pronta Entrega`
+                      : allowBackorderPurchase
+                      ? `Via Fornecedor (${leadTimeDays}d)`
+                      : 'Indisponível'}
+                  </span>
+                </div>
+
+                <div>
+                  <h4 className="text-sm font-black font-mono text-zinc-900">
+                    {partNumber || 'PART-NUMBER-MPN'}
+                  </h4>
+                  <p className="text-xs text-zinc-600 line-clamp-2 mt-0.5">
+                    {name || 'Nome técnico do componente industrial aparecerá aqui...'}
+                  </p>
+                </div>
+
+                {specifications.length > 0 && (
+                  <div className="bg-zinc-50 border border-zinc-100 rounded p-2 text-[11px] space-y-1">
+                    {specifications.slice(0, 3).map((s, idx) => (
+                      <div key={idx} className="flex justify-between">
+                        <span className="text-zinc-500">{s.name || 'Atributo'}:</span>
+                        <span className="font-semibold text-zinc-900">
+                          {s.value || '—'} {s.unit}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-zinc-100">
+                  {requiresQuoteOnly ? (
+                    <div className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 text-center">
+                      Sob Consulta — Solicite Cotação B2B
+                    </div>
+                  ) : (
+                    <div className="flex items-baseline justify-between">
+                      <div>
+                        <span className="text-[10px] text-zinc-500 block">Unitário (1 un.)</span>
+                        <span className="text-base font-extrabold text-zinc-900">
+                          {formatCurrency(basePrice)}
+                        </span>
+                      </div>
+                      {bestTier && (
+                        <div className="text-right">
+                          <span className="text-[10px] text-emerald-600 font-semibold block">
+                            {bestTier.minQuantity}+ un:
+                          </span>
+                          <span className="text-xs font-bold text-emerald-700">
+                            {formatCurrency(bestTier.unitPrice)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between text-[10px] text-zinc-500 mt-1.5 mb-3">
+                    <span>
+                      MOQ: <strong>{moq} un.</strong>
+                    </span>
+                    <span className="flex items-center gap-1 text-emerald-600">
+                      <CheckCircle2 className="w-3 h-3" />
+                      {documents.length} doc(s)
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div
+                      className={cn(
+                        'py-1.5 rounded text-center text-xs font-semibold flex items-center justify-center gap-1',
+                        requiresQuoteOnly
+                          ? 'bg-zinc-200 text-zinc-400'
+                          : 'bg-amber-500 text-zinc-950'
+                      )}
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5" />
+                      <span>Comprar</span>
+                    </div>
+                    <div className="py-1.5 rounded bg-amber-600 text-white text-center text-xs font-semibold flex items-center justify-center gap-1">
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Cotar</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </AdminShell>
+  );
+}

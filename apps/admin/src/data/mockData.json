@@ -1,0 +1,3193 @@
+{
+  "kpisByPeriod": {
+    "today": {
+      "revenue": 148650,
+      "revenueChange": 14.2,
+      "revenueTarget": 180000,
+      "pendingQuotes": 18,
+      "criticalSlaQuotes": 4,
+      "ordersInSeparation": 24,
+      "ordersAwaitingPickup": 9,
+      "stockRuptures": 7,
+      "lowStockItems": 19,
+      "avgTicket": 6193.75,
+      "avgTicketChange": 5.8,
+      "quoteConversionRate": 38.4,
+      "quoteConversionChange": 3.1
+    },
+    "7d": {
+      "revenue": 892400,
+      "revenueChange": 11.6,
+      "revenueTarget": 950000,
+      "pendingQuotes": 18,
+      "criticalSlaQuotes": 4,
+      "ordersInSeparation": 24,
+      "ordersAwaitingPickup": 9,
+      "stockRuptures": 7,
+      "lowStockItems": 19,
+      "avgTicket": 7436.66,
+      "avgTicketChange": 8.4,
+      "quoteConversionRate": 41.2,
+      "quoteConversionChange": 4.5
+    },
+    "30d": {
+      "revenue": 3645800,
+      "revenueChange": 18.9,
+      "revenueTarget": 3500000,
+      "pendingQuotes": 18,
+      "criticalSlaQuotes": 4,
+      "ordersInSeparation": 24,
+      "ordersAwaitingPickup": 9,
+      "stockRuptures": 7,
+      "lowStockItems": 19,
+      "avgTicket": 8120.5,
+      "avgTicketChange": 6.2,
+      "quoteConversionRate": 42.8,
+      "quoteConversionChange": 5.2
+    },
+    "90d": {
+      "revenue": 10420500,
+      "revenueChange": 22.4,
+      "revenueTarget": 10000000,
+      "pendingQuotes": 18,
+      "criticalSlaQuotes": 4,
+      "ordersInSeparation": 24,
+      "ordersAwaitingPickup": 9,
+      "stockRuptures": 7,
+      "lowStockItems": 19,
+      "avgTicket": 7985,
+      "avgTicketChange": 9.1,
+      "quoteConversionRate": 40.5,
+      "quoteConversionChange": 2.9
+    }
+  },
+  "salesTimeline": [
+    {
+      "date": "23/10",
+      "faturado": 98500,
+      "cotado": 215000,
+      "pedidos": 14
+    },
+    {
+      "date": "25/10",
+      "faturado": 112400,
+      "cotado": 248000,
+      "pedidos": 17
+    },
+    {
+      "date": "27/10",
+      "faturado": 87200,
+      "cotado": 192000,
+      "pedidos": 11
+    },
+    {
+      "date": "29/10",
+      "faturado": 134900,
+      "cotado": 295000,
+      "pedidos": 19
+    },
+    {
+      "date": "31/10",
+      "faturado": 156300,
+      "cotado": 310000,
+      "pedidos": 22
+    },
+    {
+      "date": "02/11",
+      "faturado": 121800,
+      "cotado": 265000,
+      "pedidos": 16
+    },
+    {
+      "date": "04/11",
+      "faturado": 142500,
+      "cotado": 284000,
+      "pedidos": 20
+    },
+    {
+      "date": "06/11",
+      "faturado": 168900,
+      "cotado": 342000,
+      "pedidos": 24
+    },
+    {
+      "date": "08/11",
+      "faturado": 139200,
+      "cotado": 278000,
+      "pedidos": 18
+    },
+    {
+      "date": "10/11",
+      "faturado": 174600,
+      "cotado": 356000,
+      "pedidos": 25
+    },
+    {
+      "date": "12/11",
+      "faturado": 162100,
+      "cotado": 329000,
+      "pedidos": 21
+    },
+    {
+      "date": "14/11",
+      "faturado": 189400,
+      "cotado": 398000,
+      "pedidos": 27
+    },
+    {
+      "date": "16/11",
+      "faturado": 153800,
+      "cotado": 312000,
+      "pedidos": 20
+    },
+    {
+      "date": "18/11",
+      "faturado": 196200,
+      "cotado": 415000,
+      "pedidos": 29
+    },
+    {
+      "date": "20/11",
+      "faturado": 148650,
+      "cotado": 334000,
+      "pedidos": 24
+    }
+  ],
+  "quotesBySegment": [
+    {
+      "segment": "Automotivo",
+      "cotacoes": 42,
+      "valor": 1180000
+    },
+    {
+      "segment": "Robótica",
+      "cotacoes": 36,
+      "valor": 945000
+    },
+    {
+      "segment": "Alimentos",
+      "cotacoes": 29,
+      "valor": 620000
+    },
+    {
+      "segment": "Farmacêutico",
+      "cotacoes": 21,
+      "valor": 510000
+    },
+    {
+      "segment": "Papel & Cel.",
+      "cotacoes": 17,
+      "valor": 390000
+    }
+  ],
+  "quoteFunnel": [
+    {
+      "stage": "Recebidas",
+      "count": 145,
+      "value": 3645000,
+      "percent": 100
+    },
+    {
+      "stage": "Em Análise",
+      "count": 112,
+      "value": 2890000,
+      "percent": 77
+    },
+    {
+      "stage": "Respondidas",
+      "count": 94,
+      "value": 2410000,
+      "percent": 65
+    },
+    {
+      "stage": "Convertidas",
+      "count": 62,
+      "value": 1584000,
+      "percent": 43
+    }
+  ],
+  "recentQuotes": [
+    {
+      "id": "rfq-0124",
+      "quoteNumber": "RFQ-2026-0124",
+      "companyName": "WEG Equipamentos Elétricos S.A.",
+      "companyCnpj": "84.429.695/0001-11",
+      "segment": "Automação",
+      "itemsSummary": "12 SKUs (CLPs S7-1200, Sensores M12, Inversores)",
+      "estimatedAmount": 58400,
+      "slaMinutesLeft": 75,
+      "slaLabel": "1h 15m",
+      "slaStatus": "critical",
+      "assignedTo": "Carlos Mendes",
+      "status": "Em Análise"
+    },
+    {
+      "id": "rfq-0123",
+      "quoteNumber": "RFQ-2026-0123",
+      "companyName": "KUKA Robótica do Brasil Ltda.",
+      "companyCnpj": "02.138.994/0001-44",
+      "segment": "Robótica",
+      "itemsSummary": "4 SKUs (Servomotores AC 400W c/ Freio e Encoder)",
+      "estimatedAmount": 21250,
+      "slaMinutesLeft": 220,
+      "slaLabel": "3h 40m",
+      "slaStatus": "ok",
+      "assignedTo": "Fernanda Lima",
+      "status": "Nova"
+    },
+    {
+      "id": "rfq-0122",
+      "quoteNumber": "RFQ-2026-0122",
+      "companyName": "Romi Indústrias S.A.",
+      "companyCnpj": "56.720.428/0001-63",
+      "segment": "Máquinas CNC",
+      "itemsSummary": "18 SKUs (Válvulas Pneumáticas SMC, Conectores M8)",
+      "estimatedAmount": 94800,
+      "slaMinutesLeft": 45,
+      "slaLabel": "0h 45m",
+      "slaStatus": "critical",
+      "assignedTo": "Rafael Souza",
+      "status": "Aguard. Fornecedor"
+    },
+    {
+      "id": "rfq-0121",
+      "quoteNumber": "RFQ-2026-0121",
+      "companyName": "Ambev S.A. – Planta Jaguariúna",
+      "companyCnpj": "07.526.557/0001-00",
+      "segment": "Alimentos",
+      "itemsSummary": "7 SKUs (Transmissores de Pressão IP67, Cabos Profinet)",
+      "estimatedAmount": 33600,
+      "slaMinutesLeft": 310,
+      "slaLabel": "5h 10m",
+      "slaStatus": "ok",
+      "assignedTo": "Carlos Mendes",
+      "status": "Em Negociação"
+    },
+    {
+      "id": "rfq-0120",
+      "quoteNumber": "RFQ-2026-0120",
+      "companyName": "Embraer S.A. – Unidade Gavião Peixoto",
+      "companyCnpj": "07.689.002/0001-89",
+      "segment": "Aeroespacial",
+      "itemsSummary": "9 SKUs (Relés de Segurança Pilz, Fontes 24VDC 20A)",
+      "estimatedAmount": 76200,
+      "slaMinutesLeft": 95,
+      "slaLabel": "1h 35m",
+      "slaStatus": "warning",
+      "assignedTo": "Fernanda Lima",
+      "status": "Em Análise"
+    }
+  ],
+  "stockAlerts": [
+    {
+      "sku": "INC-CLP-0105",
+      "partNumber": "6ES7214-1AG40-0XB0",
+      "name": "CPU SIMATIC S7-1200 1214C DC/DC/DC",
+      "manufacturer": "SIEMENS",
+      "available": 0,
+      "minStock": 10,
+      "warehouse": "CD Joinville",
+      "severity": "rupture"
+    },
+    {
+      "sku": "INC-SEN-0042",
+      "partNumber": "E2B-M12KS04-WP-B1",
+      "name": "Sensor Indutivo M12 Faceado PNP NA 2m",
+      "manufacturer": "OMRON",
+      "available": 4,
+      "minStock": 25,
+      "warehouse": "CD Joinville",
+      "severity": "low"
+    },
+    {
+      "sku": "INC-DRV-0088",
+      "partNumber": "ATV320U15N4C",
+      "name": "Inversor Altivar 320 1.5kW 380-500V",
+      "manufacturer": "SCHNEIDER",
+      "available": 1,
+      "minStock": 8,
+      "warehouse": "CD São Paulo",
+      "severity": "low"
+    },
+    {
+      "sku": "INC-REL-0311",
+      "partNumber": "PNOZ-S4-24VDC",
+      "name": "Relé de Segurança PNOZsigma 3NA 1NF",
+      "manufacturer": "PILZ",
+      "available": 0,
+      "minStock": 15,
+      "warehouse": "CD São Paulo",
+      "severity": "rupture"
+    }
+  ],
+  "zeroResultSearches": [
+    {
+      "term": "encoder absoluto sick afs60 profinet",
+      "count": 34,
+      "trend": "+18%"
+    },
+    {
+      "term": "valvula proporcional festo mpye-5",
+      "count": 27,
+      "trend": "+12%"
+    },
+    {
+      "term": "modulo io-link master turck ip67",
+      "count": 21,
+      "trend": "+9%"
+    },
+    {
+      "term": "cabo servo blindado 4x2.5mm lapp",
+      "count": 16,
+      "trend": "+5%"
+    }
+  ],
+  "activityFeed": [
+    {
+      "id": "act-1",
+      "type": "order",
+      "title": "Pedido PED-2026-0842 faturado",
+      "description": "NF-e #45892 emitida para WEG Equipamentos (R$ 42.180,00)",
+      "actor": "Sistema Fiscal",
+      "timeAgo": "há 6 min"
+    },
+    {
+      "id": "act-2",
+      "type": "quote",
+      "title": "Nova RFQ recebida via BOM",
+      "description": "RFQ-2026-0124 com 12 itens enviada por comprador@weg.net",
+      "actor": "Portal Cliente",
+      "timeAgo": "há 19 min"
+    },
+    {
+      "id": "act-3",
+      "type": "credit",
+      "title": "Limite B2B aprovado",
+      "description": "KUKA Robótica aprovada para R$ 150.000,00 (28/56 dias)",
+      "actor": "Mariana Costa (Financeiro)",
+      "timeAgo": "há 42 min"
+    },
+    {
+      "id": "act-4",
+      "type": "stock",
+      "title": "Alerta de ruptura disparado",
+      "description": "SKU INC-CLP-0105 atingiu 0 unidades no CD Joinville",
+      "actor": "Monitor Estoque",
+      "timeAgo": "há 1h 10m"
+    }
+  ],
+  "topCustomers": [
+    {
+      "name": "WEG Equipamentos Elétricos",
+      "orders": 18,
+      "spent": 642500,
+      "share": 18
+    },
+    {
+      "name": "Romi Indústrias S.A.",
+      "orders": 14,
+      "spent": 489200,
+      "share": 13
+    },
+    {
+      "name": "Embraer S.A.",
+      "orders": 9,
+      "spent": 412800,
+      "share": 11
+    },
+    {
+      "name": "KUKA Robótica do Brasil",
+      "orders": 11,
+      "spent": 356400,
+      "share": 10
+    }
+  ],
+  "notifications": [
+    {
+      "id": "n1",
+      "title": "SLA Crítico na RFQ-2026-0122",
+      "description": "Restam 45 minutos para responder à Romi Indústrias.",
+      "time": "Agora",
+      "unread": true,
+      "severity": "critical"
+    },
+    {
+      "id": "n2",
+      "title": "Ruptura de Estoque: CPU S7-1200",
+      "description": "Saldo zerado no CD Joinville com 3 pedidos aguardando.",
+      "time": "há 15 min",
+      "unread": true,
+      "severity": "warning"
+    },
+    {
+      "id": "n3",
+      "title": "Pagamento Pix Confirmado",
+      "description": "Pedido PED-2026-0840 (R$ 18.450,00) liberado para separação.",
+      "time": "há 1h",
+      "unread": false,
+      "severity": "info"
+    }
+  ],
+  "departments": [
+    {
+      "id": "dept-auto",
+      "code": "DEPT-AUTO",
+      "name": "Automação Industrial",
+      "slug": "automacao-industrial",
+      "categoryCount": 24,
+      "productCount": 38450,
+      "isActive": true
+    },
+    {
+      "id": "dept-rob",
+      "code": "DEPT-ROB",
+      "name": "Robótica & Motion",
+      "slug": "robotica-motion",
+      "categoryCount": 16,
+      "productCount": 19240,
+      "isActive": true
+    },
+    {
+      "id": "dept-sens",
+      "code": "DEPT-SENS",
+      "name": "Instrumentação & Sensores",
+      "slug": "instrumentacao-sensores",
+      "categoryCount": 19,
+      "productCount": 27680,
+      "isActive": true
+    },
+    {
+      "id": "dept-pneu",
+      "code": "DEPT-PNEU",
+      "name": "Pneumática & Hidráulica",
+      "slug": "pneumatica-hidraulica",
+      "categoryCount": 21,
+      "productCount": 31120,
+      "isActive": true
+    },
+    {
+      "id": "dept-nr12",
+      "code": "DEPT-NR12",
+      "name": "Segurança NR-12",
+      "slug": "seguranca-nr12",
+      "categoryCount": 11,
+      "productCount": 9840,
+      "isActive": true
+    },
+    {
+      "id": "dept-elet",
+      "code": "DEPT-ELET",
+      "name": "Elétrica & Painéis",
+      "slug": "eletrica-paineis",
+      "categoryCount": 28,
+      "productCount": 42900,
+      "isActive": true
+    }
+  ],
+  "salesTeam": [
+    {
+      "id": "rep-1",
+      "name": "Carlos Mendes",
+      "role": "Engenheiro de Vendas Sr.",
+      "department": "Automação Industrial"
+    },
+    {
+      "id": "rep-2",
+      "name": "Fernanda Lima",
+      "role": "Especialista em Cotações",
+      "department": "Robótica & Motion"
+    },
+    {
+      "id": "rep-3",
+      "name": "Rafael Souza",
+      "role": "Vendedor Técnico B2B",
+      "department": "Pneumática & Hidráulica"
+    },
+    {
+      "id": "rep-4",
+      "name": "Juliana Alves",
+      "role": "Key Account Manager",
+      "department": "Segurança NR-12"
+    }
+  ],
+  "rfqList": [
+    {
+      "id": "rfq-0124",
+      "quoteNumber": "RFQ-2026-0124",
+      "status": "under_review",
+      "companyName": "WEG Equipamentos Elétricos S.A.",
+      "companyCnpj": "84.429.695/0001-11",
+      "buyerName": "Eng. Marcos Vinícius",
+      "buyerEmail": "marcos.vinicius@weg.net",
+      "buyerPhone": "(47) 3276-4000",
+      "departmentName": "Automação Industrial",
+      "segment": "Automação",
+      "projectReference": "Retrofit Linha de Montagem Estatores L4",
+      "assignedToId": "rep-1",
+      "assignedToName": "Carlos Mendes",
+      "createdAt": "2026-11-20T18:10:00Z",
+      "slaMinutesLeft": 75,
+      "slaLabel": "1h 15m",
+      "slaStatus": "critical",
+      "estimatedAmount": 58400,
+      "shippingTerms": "CIF",
+      "paymentTermsRequested": "Boleto 28/56 dias",
+      "validityDays": 15,
+      "deliveryCity": "Jaraguá do Sul / SC",
+      "items": [
+        {
+          "id": "item-1",
+          "sku": "INC-CLP-0105",
+          "partNumber": "6ES7214-1AG40-0XB0",
+          "productName": "CPU SIMATIC S7-1200 1214C DC/DC/DC 14DI/10DO/2AI",
+          "manufacturer": "SIEMENS",
+          "categoryName": "CLPs & Controladores",
+          "requestedQty": 8,
+          "targetPrice": 3550,
+          "offeredSku": "INC-CLP-0105",
+          "offeredPartNumber": "6ES7214-1AG40-0XB0",
+          "isAlternative": false,
+          "unitCost": 2840,
+          "unitPrice": 3620,
+          "leadTimeDays": 3
+        },
+        {
+          "id": "item-2",
+          "sku": "INC-SEN-0042",
+          "partNumber": "E2B-M12KS04-WP-B1",
+          "productName": "Sensor Indutivo Cilíndrico M12 Faceado PNP NA 2m",
+          "manufacturer": "OMRON",
+          "categoryName": "Sensores Indutivos",
+          "requestedQty": 60,
+          "targetPrice": 115,
+          "offeredSku": "INC-SEN-0042",
+          "offeredPartNumber": "E2B-M12KS04-WP-B1",
+          "isAlternative": false,
+          "unitCost": 84.5,
+          "unitPrice": 118,
+          "leadTimeDays": 1
+        },
+        {
+          "id": "item-3",
+          "sku": "INC-DRV-0088",
+          "partNumber": "ATV320U15N4C",
+          "productName": "Inversor de Frequência Altivar 320 1.5kW 380-500V",
+          "manufacturer": "SCHNEIDER",
+          "categoryName": "Inversores de Frequência",
+          "requestedQty": 10,
+          "targetPrice": 1950,
+          "offeredSku": "INC-DRV-0088",
+          "offeredPartNumber": "ATV320U15N4C",
+          "isAlternative": false,
+          "unitCost": 1590,
+          "unitPrice": 2040,
+          "leadTimeDays": 5
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "senderName": "Eng. Marcos Vinícius",
+          "senderRole": "client",
+          "text": "Precisamos de entrega parcial caso os inversores levem mais de 5 dias úteis. Favor confirmar disponibilidade imediata dos sensores M12.",
+          "sentAt": "Hoje, 18:12",
+          "isInternal": false
+        },
+        {
+          "id": "m2",
+          "senderName": "Carlos Mendes",
+          "senderRole": "admin",
+          "text": "Validando estoque no CD Joinville para os 60 sensores M12. Retorno com proposta consolidada em breve.",
+          "sentAt": "Hoje, 18:28",
+          "isInternal": false
+        },
+        {
+          "id": "m3",
+          "senderName": "Carlos Mendes",
+          "senderRole": "admin",
+          "text": "Nota interna: cliente VIP com tabela OEM — manter margem acima de 20%.",
+          "sentAt": "Hoje, 18:30",
+          "isInternal": true
+        }
+      ]
+    },
+    {
+      "id": "rfq-0123",
+      "quoteNumber": "RFQ-2026-0123",
+      "status": "submitted",
+      "companyName": "KUKA Robótica do Brasil Ltda.",
+      "companyCnpj": "02.138.994/0001-44",
+      "buyerName": "Ana Paula Ferreira",
+      "buyerEmail": "ana.ferreira@kuka.com",
+      "buyerPhone": "(11) 4942-8299",
+      "departmentName": "Robótica & Motion",
+      "segment": "Robótica",
+      "projectReference": "Célula de Solda Ponto - Projeto Alpha",
+      "assignedToId": "rep-2",
+      "assignedToName": "Fernanda Lima",
+      "createdAt": "2026-11-20T19:05:00Z",
+      "slaMinutesLeft": 220,
+      "slaLabel": "3h 40m",
+      "slaStatus": "ok",
+      "estimatedAmount": 21250,
+      "shippingTerms": "FOB",
+      "paymentTermsRequested": "Boleto 30 dias",
+      "validityDays": 10,
+      "deliveryCity": "São Bernardo do Campo / SP",
+      "items": [
+        {
+          "id": "item-21",
+          "sku": "INC-ROB-0019",
+          "partNumber": "R88M-K40030H-S2",
+          "productName": "Servomotor AC G5 400W 3000 RPM com Freio e Encoder Absoluto",
+          "manufacturer": "OMRON",
+          "categoryName": "Servomotores & Drives",
+          "requestedQty": 5,
+          "targetPrice": 3950,
+          "offeredSku": "INC-ROB-0019",
+          "offeredPartNumber": "R88M-K40030H-S2",
+          "isAlternative": false,
+          "unitCost": 3180,
+          "unitPrice": 4090,
+          "leadTimeDays": 4
+        }
+      ],
+      "messages": [
+        {
+          "id": "m21",
+          "senderName": "Ana Paula Ferreira",
+          "senderRole": "client",
+          "text": "Solicitamos proposta com certificado de calibração de fábrica incluso.",
+          "sentAt": "Hoje, 19:06",
+          "isInternal": false
+        }
+      ]
+    },
+    {
+      "id": "rfq-0122",
+      "quoteNumber": "RFQ-2026-0122",
+      "status": "awaiting_supplier",
+      "companyName": "Romi Indústrias S.A.",
+      "companyCnpj": "56.720.428/0001-63",
+      "buyerName": "Roberto Almeida",
+      "buyerEmail": "ralmeida@romi.com",
+      "buyerPhone": "(19) 3455-9000",
+      "departmentName": "Pneumática & Hidráulica",
+      "segment": "Máquinas CNC",
+      "projectReference": "Lote Trimestral Centros de Usinagem D800",
+      "assignedToId": "rep-3",
+      "assignedToName": "Rafael Souza",
+      "createdAt": "2026-11-20T15:20:00Z",
+      "slaMinutesLeft": 45,
+      "slaLabel": "0h 45m",
+      "slaStatus": "critical",
+      "estimatedAmount": 94800,
+      "shippingTerms": "CIF",
+      "paymentTermsRequested": "Boleto 28/56/84 dias",
+      "validityDays": 30,
+      "deliveryCity": "Santa Bárbara d'Oeste / SP",
+      "items": [
+        {
+          "id": "item-31",
+          "sku": "INC-PNE-0412",
+          "partNumber": "SY5120-5LZD-01",
+          "productName": "Válvula Solenoide 5/2 Vias 24VDC Série SY5000",
+          "manufacturer": "SMC",
+          "categoryName": "Válvulas Direcionais",
+          "requestedQty": 120,
+          "targetPrice": 390,
+          "offeredSku": "INC-PNE-0412",
+          "offeredPartNumber": "SY5120-5LZD-01",
+          "isAlternative": false,
+          "unitCost": 312,
+          "unitPrice": 405,
+          "leadTimeDays": 12
+        },
+        {
+          "id": "item-32",
+          "sku": "INC-CON-0891",
+          "partNumber": "XS508B1PAL2",
+          "productName": "Sensor Indutivo M8 Flush PNP Cabo 2m IP67",
+          "manufacturer": "TELEMECANIQUE",
+          "categoryName": "Sensores Indutivos",
+          "requestedQty": 150,
+          "targetPrice": 280,
+          "offeredSku": "INC-CON-0891",
+          "offeredPartNumber": "XS508B1PAL2",
+          "isAlternative": false,
+          "unitCost": 225,
+          "unitPrice": 292,
+          "leadTimeDays": 7
+        }
+      ],
+      "messages": [
+        {
+          "id": "m31",
+          "senderName": "Rafael Souza",
+          "senderRole": "admin",
+          "text": "Aguardando retorno da fábrica SMC Brasil sobre embarque aéreo para lote de 120 unidades.",
+          "sentAt": "Hoje, 16:45",
+          "isInternal": true
+        }
+      ]
+    },
+    {
+      "id": "rfq-0121",
+      "quoteNumber": "RFQ-2026-0121",
+      "status": "negotiating",
+      "companyName": "Ambev S.A. – Planta Jaguariúna",
+      "companyCnpj": "07.526.557/0001-00",
+      "buyerName": "Lucas Guimarães",
+      "buyerEmail": "lucas.guimaraes@ambev.com.br",
+      "buyerPhone": "(19) 3867-9100",
+      "departmentName": "Instrumentação & Sensores",
+      "segment": "Alimentos",
+      "projectReference": "Adequação Linha de Envase #2",
+      "assignedToId": "rep-1",
+      "assignedToName": "Carlos Mendes",
+      "createdAt": "2026-11-19T14:00:00Z",
+      "slaMinutesLeft": 310,
+      "slaLabel": "5h 10m",
+      "slaStatus": "ok",
+      "estimatedAmount": 33600,
+      "shippingTerms": "CIF",
+      "paymentTermsRequested": "Boleto 45 dias",
+      "validityDays": 15,
+      "deliveryCity": "Jaguariúna / SP",
+      "items": [
+        {
+          "id": "item-41",
+          "sku": "INC-INS-0210",
+          "partNumber": "PMP51-AA21JA1PGJ",
+          "productName": "Transmissor de Pressão Digital Cerabar M 0-16 bar Inox 316L",
+          "manufacturer": "ENDRESS+HAUSER",
+          "categoryName": "Transmissores de Pressão",
+          "requestedQty": 6,
+          "targetPrice": 5200,
+          "offeredSku": "INC-INS-0210",
+          "offeredPartNumber": "PMP51-AA21JA1PGJ",
+          "isAlternative": false,
+          "unitCost": 4280,
+          "unitPrice": 5450,
+          "leadTimeDays": 8
+        }
+      ],
+      "messages": [
+        {
+          "id": "m41",
+          "senderName": "Lucas Guimarães",
+          "senderRole": "client",
+          "text": "Se conseguirmos fechar em R$ 5.300 unitário para as 6 peças, emitimos a PO hoje mesmo.",
+          "sentAt": "Hoje, 14:22",
+          "isInternal": false
+        }
+      ]
+    },
+    {
+      "id": "rfq-0120",
+      "quoteNumber": "RFQ-2026-0120",
+      "status": "responded",
+      "companyName": "Embraer S.A. – Unidade Gavião Peixoto",
+      "companyCnpj": "07.689.002/0001-89",
+      "buyerName": "Eng. Patrícia Nogueira",
+      "buyerEmail": "patricia.nogueira@embraer.com.br",
+      "buyerPhone": "(16) 3338-9000",
+      "departmentName": "Segurança NR-12",
+      "segment": "Aeroespacial",
+      "projectReference": "Adequação NR-12 Hangar de Montagem Final",
+      "assignedToId": "rep-4",
+      "assignedToName": "Juliana Alves",
+      "createdAt": "2026-11-19T10:30:00Z",
+      "slaMinutesLeft": 95,
+      "slaLabel": "1h 35m",
+      "slaStatus": "warning",
+      "estimatedAmount": 76200,
+      "shippingTerms": "CIF",
+      "paymentTermsRequested": "Boleto 30 dias",
+      "validityDays": 20,
+      "deliveryCity": "Gavião Peixoto / SP",
+      "items": [
+        {
+          "id": "item-51",
+          "sku": "INC-REL-0311",
+          "partNumber": "PNOZ-S4-24VDC",
+          "productName": "Relé de Segurança PNOZsigma 3NA 1NF 24VDC Categoria 4",
+          "manufacturer": "PILZ",
+          "categoryName": "Relés de Segurança",
+          "requestedQty": 35,
+          "targetPrice": 1150,
+          "offeredSku": "INC-REL-0311",
+          "offeredPartNumber": "PNOZ-S4-24VDC",
+          "isAlternative": false,
+          "unitCost": 890,
+          "unitPrice": 1190,
+          "leadTimeDays": 4
+        },
+        {
+          "id": "item-52",
+          "sku": "INC-BAR-0190",
+          "partNumber": "C4C-SA09030A10000",
+          "productName": "Cortina de Luz de Segurança deTec4 900mm Resolução 30mm",
+          "manufacturer": "SICK",
+          "categoryName": "Cortinas de Luz",
+          "requestedQty": 8,
+          "targetPrice": 4100,
+          "offeredSku": "INC-BAR-0190",
+          "offeredPartNumber": "C4C-SA09030A10000",
+          "isAlternative": false,
+          "unitCost": 3250,
+          "unitPrice": 4320,
+          "leadTimeDays": 6
+        }
+      ],
+      "messages": []
+    },
+    {
+      "id": "rfq-0119",
+      "quoteNumber": "RFQ-2026-0119",
+      "status": "approved",
+      "companyName": "Klabin S.A. – Unidade Puma",
+      "companyCnpj": "89.637.490/0001-45",
+      "buyerName": "Henrique Tavares",
+      "buyerEmail": "htavares@klabin.com.br",
+      "buyerPhone": "(42) 3271-5000",
+      "departmentName": "Elétrica & Painéis",
+      "segment": "Papel & Cel.",
+      "projectReference": "Painel CCM Caldeira de Recuperação",
+      "assignedToId": "rep-1",
+      "assignedToName": "Carlos Mendes",
+      "createdAt": "2026-11-18T11:15:00Z",
+      "slaMinutesLeft": 0,
+      "slaLabel": "Concluída",
+      "slaStatus": "ok",
+      "estimatedAmount": 118500,
+      "shippingTerms": "CIF",
+      "paymentTermsRequested": "Boleto 28/56 dias",
+      "validityDays": 15,
+      "deliveryCity": "Ortigueira / PR",
+      "items": [
+        {
+          "id": "item-61",
+          "sku": "INC-ELE-0901",
+          "partNumber": "3RT2027-1BB40",
+          "productName": "Contator de Potência SIRIUS 32A 24VDC 1NA+1NF",
+          "manufacturer": "SIEMENS",
+          "categoryName": "Contatores & Disjuntores",
+          "requestedQty": 150,
+          "targetPrice": 760,
+          "offeredSku": "INC-ELE-0901",
+          "offeredPartNumber": "3RT2027-1BB40",
+          "isAlternative": false,
+          "unitCost": 595,
+          "unitPrice": 790,
+          "leadTimeDays": 2
+        }
+      ],
+      "messages": []
+    },
+    {
+      "id": "rfq-0118",
+      "quoteNumber": "RFQ-2026-0118",
+      "status": "rejected",
+      "companyName": "Metalúrgica Atlas Ltda.",
+      "companyCnpj": "14.221.880/0001-02",
+      "buyerName": "Sérgio Rocha",
+      "buyerEmail": "compras@metalurgicaatlas.com.br",
+      "buyerPhone": "(11) 2988-1122",
+      "departmentName": "Automação Industrial",
+      "segment": "Automotivo",
+      "projectReference": "Reposição Emergencial Prensa #3",
+      "assignedToId": "rep-3",
+      "assignedToName": "Rafael Souza",
+      "createdAt": "2026-11-17T09:00:00Z",
+      "slaMinutesLeft": 0,
+      "slaLabel": "Encerrada",
+      "slaStatus": "ok",
+      "estimatedAmount": 14900,
+      "shippingTerms": "FOB",
+      "paymentTermsRequested": "Pix à vista",
+      "validityDays": 7,
+      "deliveryCity": "Guarulhos / SP",
+      "items": [
+        {
+          "id": "item-71",
+          "sku": "INC-IHM-0112",
+          "partNumber": "6AV2123-2GB03-0AX0",
+          "productName": "IHM SIMATIC KTP700 Basic 7 Polegadas Color Profinet",
+          "manufacturer": "SIEMENS",
+          "categoryName": "IHMs & Painéis Operacionais",
+          "requestedQty": 2,
+          "targetPrice": 6800,
+          "offeredSku": "INC-IHM-0112",
+          "offeredPartNumber": "6AV2123-2GB03-0AX0",
+          "isAlternative": false,
+          "unitCost": 5800,
+          "unitPrice": 7450,
+          "leadTimeDays": 10
+        }
+      ],
+      "messages": []
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-clp",
+      "code": "CAT-CLP",
+      "departmentId": "dept-auto",
+      "departmentName": "Automação Industrial",
+      "name": "CLPs & Controladores",
+      "slug": "clps-controladores",
+      "level": 1,
+      "productCount": 4280,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "supply_voltage",
+          "name": "Alimentação",
+          "unit": "VDC",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "io_points",
+          "name": "Entradas/Saídas",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "protocol",
+          "name": "Comunicação",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-inv",
+      "code": "CAT-INV",
+      "departmentId": "dept-auto",
+      "departmentName": "Automação Industrial",
+      "name": "Inversores de Frequência",
+      "slug": "inversores-frequencia",
+      "level": 1,
+      "productCount": 6150,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "power_kw",
+          "name": "Potência",
+          "unit": "kW",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "voltage",
+          "name": "Tensão",
+          "unit": "V",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "protocol",
+          "name": "Protocolos",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-ihm",
+      "code": "CAT-IHM",
+      "departmentId": "dept-auto",
+      "departmentName": "Automação Industrial",
+      "name": "IHMs & Painéis Operacionais",
+      "slug": "ihms-paineis",
+      "level": 1,
+      "productCount": 2840,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "screen_size",
+          "name": "Tela",
+          "unit": "pol",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "interface",
+          "name": "Interface",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-servo",
+      "code": "CAT-SERVO",
+      "departmentId": "dept-rob",
+      "departmentName": "Robótica & Motion",
+      "name": "Servomotores & Drives",
+      "slug": "servomotores-drives",
+      "level": 1,
+      "productCount": 5320,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "power_w",
+          "name": "Potência",
+          "unit": "W",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "rpm",
+          "name": "Rotação Nominal",
+          "unit": "rpm",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "brake",
+          "name": "Freio Eletromagnético",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-sen-ind",
+      "code": "CAT-SEN-IND",
+      "departmentId": "dept-sens",
+      "departmentName": "Instrumentação & Sensores",
+      "name": "Sensores Indutivos",
+      "slug": "sensores-indutivos",
+      "level": 1,
+      "productCount": 9410,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "housing",
+          "name": "Diâmetro",
+          "unit": "mm",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "sensing_dist",
+          "name": "Distância Sensora",
+          "unit": "mm",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "output_type",
+          "name": "Tipo de Saída",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "ip_rating",
+          "name": "Grau de Proteção",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-trans-press",
+      "code": "CAT-PRESS",
+      "departmentId": "dept-sens",
+      "departmentName": "Instrumentação & Sensores",
+      "name": "Transmissores de Pressão",
+      "slug": "transmissores-pressao",
+      "level": 1,
+      "productCount": 3890,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "range_bar",
+          "name": "Faixa de Medição",
+          "unit": "bar",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "signal",
+          "name": "Sinal de Saída",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-valv",
+      "code": "CAT-VALV",
+      "departmentId": "dept-pneu",
+      "departmentName": "Pneumática & Hidráulica",
+      "name": "Válvulas Direcionais",
+      "slug": "valvulas-direcionais",
+      "level": 1,
+      "productCount": 7820,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "ways",
+          "name": "Vias / Posições",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "coil_voltage",
+          "name": "Tensão da Bobina",
+          "unit": "VDC",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-rel-seg",
+      "code": "CAT-REL-NR12",
+      "departmentId": "dept-nr12",
+      "departmentName": "Segurança NR-12",
+      "name": "Relés de Segurança",
+      "slug": "reles-seguranca",
+      "level": 1,
+      "productCount": 2150,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "category_sil",
+          "name": "Categoria / SIL",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "contacts",
+          "name": "Contatos",
+          "unit": "",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-cortina",
+      "code": "CAT-CORT-NR12",
+      "departmentId": "dept-nr12",
+      "departmentName": "Segurança NR-12",
+      "name": "Cortinas de Luz",
+      "slug": "cortinas-luz",
+      "level": 1,
+      "productCount": 1640,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "height_mm",
+          "name": "Altura Protegida",
+          "unit": "mm",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "resolution_mm",
+          "name": "Resolução",
+          "unit": "mm",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    },
+    {
+      "id": "cat-contat",
+      "code": "CAT-CONT",
+      "departmentId": "dept-elet",
+      "departmentName": "Elétrica & Painéis",
+      "name": "Contatores & Disjuntores",
+      "slug": "contatores-disjuntores",
+      "level": 1,
+      "productCount": 11420,
+      "isActive": true,
+      "attributeTemplates": [
+        {
+          "code": "current_a",
+          "name": "Corrente Nominal (AC-3)",
+          "unit": "A",
+          "isFilterable": true,
+          "showInParametricTable": true
+        },
+        {
+          "code": "coil_v",
+          "name": "Tensão de Comando",
+          "unit": "VDC",
+          "isFilterable": true,
+          "showInParametricTable": true
+        }
+      ]
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": "mfr-siemens",
+      "name": "SIEMENS",
+      "country": "Alemanha",
+      "isAuthorized": true
+    },
+    {
+      "id": "mfr-omron",
+      "name": "OMRON",
+      "country": "Japão",
+      "isAuthorized": true
+    },
+    {
+      "id": "mfr-schneider",
+      "name": "SCHNEIDER ELECTRIC",
+      "country": "França",
+      "isAuthorized": true
+    },
+    {
+      "id": "mfr-smc",
+      "name": "SMC",
+      "country": "Japão",
+      "isAuthorized": true
+    },
+    {
+      "id": "mfr-pilz",
+      "name": "PILZ",
+      "country": "Alemanha",
+      "isAuthorized": true
+    },
+    {
+      "id": "mfr-sick",
+      "name": "SICK",
+      "country": "Alemanha",
+      "isAuthorized": true
+    },
+    {
+      "id": "mfr-eh",
+      "name": "ENDRESS+HAUSER",
+      "country": "Suíça",
+      "isAuthorized": true
+    },
+    {
+      "id": "mfr-tele",
+      "name": "TELEMECANIQUE",
+      "country": "França",
+      "isAuthorized": true
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-001",
+      "sku": "INC-CLP-0105",
+      "partNumber": "6ES7214-1AG40-0XB0",
+      "name": "CPU SIMATIC S7-1200 1214C DC/DC/DC 14DI/10DO/2AI Integrado",
+      "slug": "cpu-simatic-s7-1200-1214c",
+      "departmentId": "dept-auto",
+      "departmentName": "Automação Industrial",
+      "categoryId": "cat-clp",
+      "categoryName": "CLPs & Controladores",
+      "manufacturerId": "mfr-siemens",
+      "manufacturerName": "SIEMENS",
+      "condition": "new",
+      "status": "published",
+      "basePrice": 3890,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 3890
+        },
+        {
+          "minQuantity": 5,
+          "unitPrice": 3650
+        },
+        {
+          "minQuantity": 20,
+          "unitPrice": 3420
+        }
+      ],
+      "moq": 1,
+      "orderMultiple": 1,
+      "requiresQuoteOnly": false,
+      "ncm": "8537.10.20",
+      "ean": "4047623400141",
+      "originCountry": "Alemanha",
+      "stockAvailable": 0,
+      "minStock": 10,
+      "leadTimeDays": 5,
+      "weightKg": 0.42,
+      "shortDescription": "Controlador lógico programável compacto SIMATIC S7-1200 com porta PROFINET integrada.",
+      "description": "CPU SIMATIC S7-1200, modelo 1214C DC/DC/DC, alimentação 24VDC, 14 entradas digitais, 10 saídas digitais transistor e 2 entradas analógicas 0-10V. Memória de trabalho 100 KB.",
+      "specifications": [
+        {
+          "name": "Alimentação",
+          "value": "24 VDC",
+          "unit": "VDC",
+          "isFilterable": true
+        },
+        {
+          "name": "Entradas/Saídas",
+          "value": "14 DI / 10 DO / 2 AI",
+          "unit": "",
+          "isFilterable": true
+        },
+        {
+          "name": "Comunicação",
+          "value": "PROFINET",
+          "unit": "",
+          "isFilterable": true
+        }
+      ],
+      "documents": [
+        {
+          "id": "d1",
+          "title": "Datasheet Oficial S7-1200 1214C",
+          "type": "datasheet",
+          "url": "https://storage.incomtec.com.br/datasheets/6ES7214-1AG40-0XB0.pdf"
+        },
+        {
+          "id": "d2",
+          "title": "Modelo 3D CAD (.STEP)",
+          "type": "cad_step",
+          "url": "https://storage.incomtec.com.br/cad/6ES7214-1AG40-0XB0.stp"
+        }
+      ],
+      "relatedProductSkus": [
+        "INC-IHM-0112",
+        "INC-SEN-0042"
+      ],
+      "crossReferenceSkus": [
+        "TM241CE24T"
+      ],
+      "images": [
+        "https://images.unsplash.com/photo-1581092162384-8987c1d64718?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80"
+      ]
+    },
+    {
+      "id": "prod-002",
+      "sku": "INC-SEN-0042",
+      "partNumber": "E2B-M12KS04-WP-B1",
+      "name": "Sensor Indutivo Cilíndrico M12 Faceado PNP NA Cabo 2m",
+      "slug": "sensor-indutivo-m12-pnp-e2b",
+      "departmentId": "dept-sens",
+      "departmentName": "Instrumentação & Sensores",
+      "categoryId": "cat-sen-ind",
+      "categoryName": "Sensores Indutivos",
+      "manufacturerId": "mfr-omron",
+      "manufacturerName": "OMRON",
+      "condition": "new",
+      "status": "published",
+      "basePrice": 148.5,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 148.5
+        },
+        {
+          "minQuantity": 10,
+          "unitPrice": 132
+        },
+        {
+          "minQuantity": 50,
+          "unitPrice": 118
+        },
+        {
+          "minQuantity": 100,
+          "unitPrice": 109
+        }
+      ],
+      "moq": 1,
+      "orderMultiple": 1,
+      "requiresQuoteOnly": false,
+      "ncm": "8536.50.90",
+      "ean": "4547648966053",
+      "originCountry": "Japão",
+      "stockAvailable": 142,
+      "minStock": 25,
+      "leadTimeDays": 1,
+      "weightKg": 0.11,
+      "shortDescription": "Sensor indutivo cilíndrico latão niquelado M12 com LED indicador 360° e proteção IP67.",
+      "description": "Série E2B Omron projetada para ambientes industriais severos. Distância sensora estendida de 4mm, montagem faceada (quase-embutida), saída PNP Normalmente Aberta.",
+      "specifications": [
+        {
+          "name": "Diâmetro",
+          "value": "M12",
+          "unit": "mm",
+          "isFilterable": true
+        },
+        {
+          "name": "Distância Sensora",
+          "value": "4",
+          "unit": "mm",
+          "isFilterable": true
+        },
+        {
+          "name": "Tipo de Saída",
+          "value": "PNP - NA",
+          "unit": "",
+          "isFilterable": true
+        },
+        {
+          "name": "Grau de Proteção",
+          "value": "IP67",
+          "unit": "",
+          "isFilterable": true
+        }
+      ],
+      "documents": [
+        {
+          "id": "d21",
+          "title": "Datasheet Omron E2B Series",
+          "type": "datasheet",
+          "url": "https://storage.incomtec.com.br/datasheets/E2B-M12KS04.pdf"
+        }
+      ],
+      "relatedProductSkus": [
+        "INC-CLP-0105"
+      ],
+      "crossReferenceSkus": [
+        "IME12-04BPSZC0S",
+        "XS512B1PAL2"
+      ],
+      "images": [
+        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092162384-8987c1d64718?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?w=600&auto=format&fit=crop&q=80"
+      ]
+    },
+    {
+      "id": "prod-003",
+      "sku": "INC-DRV-0088",
+      "partNumber": "ATV320U15N4C",
+      "name": "Inversor de Frequência Altivar 320 1.5kW 2CV 380-500V Trifásico",
+      "slug": "inversor-altivar-320-schneider",
+      "departmentId": "dept-auto",
+      "departmentName": "Automação Industrial",
+      "categoryId": "cat-inv",
+      "categoryName": "Inversores de Frequência",
+      "manufacturerId": "mfr-schneider",
+      "manufacturerName": "SCHNEIDER ELECTRIC",
+      "condition": "new",
+      "status": "published",
+      "basePrice": 2190,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 2190
+        },
+        {
+          "minQuantity": 10,
+          "unitPrice": 1980
+        }
+      ],
+      "moq": 1,
+      "orderMultiple": 1,
+      "requiresQuoteOnly": false,
+      "ncm": "8504.40.50",
+      "ean": "3606480966781",
+      "originCountry": "França",
+      "stockAvailable": 18,
+      "minStock": 8,
+      "leadTimeDays": 2,
+      "weightKg": 1.35,
+      "shortDescription": "Drive compacto formato livro para motores síncronos e assíncronos com STO integrado.",
+      "description": "Inversor Altivar Machine ATV320, 1.5kW / 2CV, alimentação trifásica 380-500V, comunicação Modbus RTU e CANopen integradas, funções de segurança STO/SLS.",
+      "specifications": [
+        {
+          "name": "Potência",
+          "value": "1.5",
+          "unit": "kW",
+          "isFilterable": true
+        },
+        {
+          "name": "Tensão",
+          "value": "380...500",
+          "unit": "V",
+          "isFilterable": true
+        },
+        {
+          "name": "Protocolos",
+          "value": "Modbus / CANopen",
+          "unit": "",
+          "isFilterable": true
+        }
+      ],
+      "documents": [
+        {
+          "id": "d31",
+          "title": "Manual de Programação ATV320",
+          "type": "manual",
+          "url": "https://storage.incomtec.com.br/manuals/ATV320.pdf"
+        }
+      ],
+      "relatedProductSkus": [
+        "INC-ELE-0901"
+      ],
+      "crossReferenceSkus": [
+        "CFW500A04P3T4NB20"
+      ],
+      "images": [
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092162384-8987c1d64718?w=600&auto=format&fit=crop&q=80"
+      ]
+    },
+    {
+      "id": "prod-004",
+      "sku": "INC-ROB-0019",
+      "partNumber": "R88M-K40030H-S2",
+      "name": "Servomotor AC G5 400W 3000 RPM com Freio e Encoder Absoluto",
+      "slug": "servomotor-omron-g5-400w",
+      "departmentId": "dept-rob",
+      "departmentName": "Robótica & Motion",
+      "categoryId": "cat-servo",
+      "categoryName": "Servomotores & Drives",
+      "manufacturerId": "mfr-omron",
+      "manufacturerName": "OMRON",
+      "condition": "new",
+      "status": "quote_only",
+      "basePrice": 4250,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 4250
+        },
+        {
+          "minQuantity": 5,
+          "unitPrice": 3990
+        }
+      ],
+      "moq": 1,
+      "orderMultiple": 1,
+      "requiresQuoteOnly": true,
+      "ncm": "8501.51.10",
+      "ean": "4547648912345",
+      "originCountry": "Japão",
+      "stockAvailable": 6,
+      "minStock": 4,
+      "leadTimeDays": 4,
+      "weightKg": 1.85,
+      "shortDescription": "Servomotor cilíndrico de alta resposta dinâmica com encoder absoluto 20 bits e freio 24VDC.",
+      "description": "Servomotor Accurax G5 400W, 200VAC, 3000 RPM nominal, eixo chavetado com retentor de óleo e freio eletromagnético integrado.",
+      "specifications": [
+        {
+          "name": "Potência",
+          "value": "400",
+          "unit": "W",
+          "isFilterable": true
+        },
+        {
+          "name": "Rotação Nominal",
+          "value": "3000",
+          "unit": "rpm",
+          "isFilterable": true
+        },
+        {
+          "name": "Freio Eletromagnético",
+          "value": "Sim (24VDC)",
+          "unit": "",
+          "isFilterable": true
+        }
+      ],
+      "documents": [
+        {
+          "id": "d41",
+          "title": "Datasheet Accurax G5 400W",
+          "type": "datasheet",
+          "url": "https://storage.incomtec.com.br/datasheets/R88M-K40030H.pdf"
+        }
+      ],
+      "relatedProductSkus": [],
+      "crossReferenceSkus": [],
+      "images": [
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?w=600&auto=format&fit=crop&q=80"
+      ]
+    },
+    {
+      "id": "prod-005",
+      "sku": "INC-PNE-0412",
+      "partNumber": "SY5120-5LZD-01",
+      "name": "Válvula Solenoide 5/2 Vias 24VDC Série SY5000",
+      "slug": "valvula-solenoide-smc-sy5120",
+      "departmentId": "dept-pneu",
+      "departmentName": "Pneumática & Hidráulica",
+      "categoryId": "cat-valv",
+      "categoryName": "Válvulas Direcionais",
+      "manufacturerId": "mfr-smc",
+      "manufacturerName": "SMC",
+      "condition": "new",
+      "status": "published",
+      "basePrice": 420,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 420
+        },
+        {
+          "minQuantity": 20,
+          "unitPrice": 398
+        },
+        {
+          "minQuantity": 100,
+          "unitPrice": 379
+        }
+      ],
+      "moq": 2,
+      "orderMultiple": 2,
+      "requiresQuoteOnly": false,
+      "ncm": "8481.20.90",
+      "ean": "4900000512011",
+      "originCountry": "Japão",
+      "stockAvailable": 84,
+      "minStock": 30,
+      "leadTimeDays": 2,
+      "weightKg": 0.16,
+      "shortDescription": "Válvula pneumática de baixo consumo (0.4W) para montagem individual ou em manifold.",
+      "description": "Válvula solenoide 5/2 vias monoestável, bobina 24VDC com conector DIN e LED supressor, rosca 1/8 PT.",
+      "specifications": [
+        {
+          "name": "Vias / Posições",
+          "value": "5/2 Monoestável",
+          "unit": "",
+          "isFilterable": true
+        },
+        {
+          "name": "Tensão da Bobina",
+          "value": "24",
+          "unit": "VDC",
+          "isFilterable": true
+        }
+      ],
+      "documents": [],
+      "relatedProductSkus": [],
+      "crossReferenceSkus": [],
+      "images": [
+        "https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092162384-8987c1d64718?w=600&auto=format&fit=crop&q=80"
+      ]
+    },
+    {
+      "id": "prod-006",
+      "sku": "INC-REL-0311",
+      "partNumber": "PNOZ-S4-24VDC",
+      "name": "Relé de Segurança PNOZsigma 3NA 1NF 24VDC Categoria 4",
+      "slug": "rele-seguranca-pilz-pnoz-s4",
+      "departmentId": "dept-nr12",
+      "departmentName": "Segurança NR-12",
+      "categoryId": "cat-rel-seg",
+      "categoryName": "Relés de Segurança",
+      "manufacturerId": "mfr-pilz",
+      "manufacturerName": "PILZ",
+      "condition": "new",
+      "status": "published",
+      "basePrice": 1240,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 1240
+        },
+        {
+          "minQuantity": 10,
+          "unitPrice": 1160
+        }
+      ],
+      "moq": 1,
+      "orderMultiple": 1,
+      "requiresQuoteOnly": false,
+      "ncm": "8536.41.00",
+      "ean": "4046548011906",
+      "originCountry": "Alemanha",
+      "stockAvailable": 0,
+      "minStock": 15,
+      "leadTimeDays": 4,
+      "weightKg": 0.22,
+      "shortDescription": "Relé de segurança NR-12 até PL e / SIL CL 3 para botões de emergência e portas.",
+      "description": "PNOZ s4 (750104) com largura compacta de 22.5mm, 3 contatos de segurança NA, 1 auxiliar NF, 1 saída semicondutor e monitoramento de 1 ou 2 canais.",
+      "specifications": [
+        {
+          "name": "Categoria / SIL",
+          "value": "Cat. 4 / PL e / SIL 3",
+          "unit": "",
+          "isFilterable": true
+        },
+        {
+          "name": "Contatos",
+          "value": "3 NA + 1 NF",
+          "unit": "",
+          "isFilterable": true
+        }
+      ],
+      "documents": [
+        {
+          "id": "d61",
+          "title": "Certificado TÜV NR-12 PNOZ s4",
+          "type": "certificate",
+          "url": "https://storage.incomtec.com.br/certs/PNOZ-S4-TUV.pdf"
+        }
+      ],
+      "relatedProductSkus": [
+        "INC-BAR-0190"
+      ],
+      "crossReferenceSkus": [],
+      "images": [
+        "https://images.unsplash.com/photo-1581092162384-8987c1d64718?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80"
+      ]
+    },
+    {
+      "id": "prod-007",
+      "sku": "INC-ELE-0901",
+      "partNumber": "3RT2027-1BB40",
+      "name": "Contator de Potência SIRIUS 32A 24VDC 1NA+1NF",
+      "slug": "contator-siemens-sirius-32a",
+      "departmentId": "dept-elet",
+      "departmentName": "Elétrica & Painéis",
+      "categoryId": "cat-contat",
+      "categoryName": "Contatores & Disjuntores",
+      "manufacturerId": "mfr-siemens",
+      "manufacturerName": "SIEMENS",
+      "condition": "new",
+      "status": "published",
+      "basePrice": 820,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 820
+        },
+        {
+          "minQuantity": 20,
+          "unitPrice": 785
+        },
+        {
+          "minQuantity": 100,
+          "unitPrice": 745
+        }
+      ],
+      "moq": 1,
+      "orderMultiple": 1,
+      "requiresQuoteOnly": false,
+      "ncm": "8536.49.00",
+      "ean": "4011209788527",
+      "originCountry": "Alemanha",
+      "stockAvailable": 215,
+      "minStock": 40,
+      "leadTimeDays": 1,
+      "weightKg": 0.58,
+      "shortDescription": "Contator tripolar SIRIUS tamanho S0 para manobra de motores até 15 kW / 400V.",
+      "description": "Contator de potência AC-3 32A, bobina 24VDC, contatos auxiliares integrados 1NA+1NF, conexão por parafuso.",
+      "specifications": [
+        {
+          "name": "Corrente Nominal (AC-3)",
+          "value": "32",
+          "unit": "A",
+          "isFilterable": true
+        },
+        {
+          "name": "Tensão de Comando",
+          "value": "24",
+          "unit": "VDC",
+          "isFilterable": true
+        }
+      ],
+      "documents": [],
+      "relatedProductSkus": [
+        "INC-DRV-0088"
+      ],
+      "crossReferenceSkus": [
+        "LC1D32BD"
+      ],
+      "images": [
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80"
+      ]
+    },
+    {
+      "id": "prod-008",
+      "sku": "INC-INS-0210",
+      "partNumber": "PMP51-AA21JA1PGJ",
+      "name": "Transmissor de Pressão Digital Cerabar M 0-16 bar Inox 316L",
+      "slug": "transmissor-pressao-cerabar-m",
+      "departmentId": "dept-sens",
+      "departmentName": "Instrumentação & Sensores",
+      "categoryId": "cat-trans-press",
+      "categoryName": "Transmissores de Pressão",
+      "manufacturerId": "mfr-eh",
+      "manufacturerName": "ENDRESS+HAUSER",
+      "condition": "refurbished",
+      "status": "draft",
+      "basePrice": 5490,
+      "tierPrices": [
+        {
+          "minQuantity": 1,
+          "unitPrice": 5490
+        }
+      ],
+      "moq": 1,
+      "orderMultiple": 1,
+      "requiresQuoteOnly": true,
+      "ncm": "9026.20.90",
+      "ean": "",
+      "originCountry": "Suíça",
+      "stockAvailable": 3,
+      "minStock": 2,
+      "leadTimeDays": 8,
+      "weightKg": 0.95,
+      "shortDescription": "Transmissor de pressão piezoresistivo com diafragma metálico e protocolo HART 4-20mA.",
+      "description": "Cerabar M PMP51 com célula de medição metálica soldada em Inox 316L, conexão ao processo G1/2, display LCD retroiluminado.",
+      "specifications": [
+        {
+          "name": "Faixa de Medição",
+          "value": "0...16",
+          "unit": "bar",
+          "isFilterable": true
+        },
+        {
+          "name": "Sinal de Saída",
+          "value": "4-20mA + HART",
+          "unit": "",
+          "isFilterable": true
+        }
+      ],
+      "documents": [],
+      "relatedProductSkus": [],
+      "crossReferenceSkus": [],
+      "images": [
+        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581092162384-8987c1d64718?w=600&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80"
+      ]
+    }
+  ],
+  "warehouses": [
+    {
+      "id": "wh-jvl",
+      "code": "CD-JVL",
+      "name": "CD Principal – Joinville / SC",
+      "city": "Joinville / SC"
+    },
+    {
+      "id": "wh-sp",
+      "code": "CD-GRU",
+      "name": "CD Sudeste – Guarulhos / SP",
+      "city": "Guarulhos / SP"
+    },
+    {
+      "id": "wh-cwb",
+      "code": "CD-CWB",
+      "name": "Almoxarifado – Curitiba / PR",
+      "city": "Curitiba / PR"
+    }
+  ],
+  "inventoryItems": [
+    {
+      "sku": "INC-CLP-0105",
+      "partNumber": "6ES7214-1AG40-0XB0",
+      "name": "CPU SIMATIC S7-1200 1214C DC/DC/DC 14DI/10DO/2AI",
+      "manufacturer": "SIEMENS",
+      "departmentName": "Automação Industrial",
+      "abcClass": "A",
+      "minStock": 10,
+      "leadTimeDays": 5,
+      "supplierStock": 45,
+      "locations": [
+        {
+          "warehouseId": "wh-jvl",
+          "warehouseName": "CD Principal – Joinville / SC",
+          "bin": "A-04-02",
+          "onHand": 3,
+          "reserved": 3,
+          "available": 0
+        },
+        {
+          "warehouseId": "wh-sp",
+          "warehouseName": "CD Sudeste – Guarulhos / SP",
+          "bin": "B-11-01",
+          "onHand": 0,
+          "reserved": 0,
+          "available": 0
+        }
+      ]
+    },
+    {
+      "sku": "INC-SEN-0042",
+      "partNumber": "E2B-M12KS04-WP-B1",
+      "name": "Sensor Indutivo Cilíndrico M12 Faceado PNP NA 2m",
+      "manufacturer": "OMRON",
+      "departmentName": "Instrumentação & Sensores",
+      "abcClass": "A",
+      "minStock": 25,
+      "leadTimeDays": 1,
+      "supplierStock": 500,
+      "locations": [
+        {
+          "warehouseId": "wh-jvl",
+          "warehouseName": "CD Principal – Joinville / SC",
+          "bin": "C-02-14",
+          "onHand": 98,
+          "reserved": 16,
+          "available": 82
+        },
+        {
+          "warehouseId": "wh-sp",
+          "warehouseName": "CD Sudeste – Guarulhos / SP",
+          "bin": "A-07-08",
+          "onHand": 68,
+          "reserved": 8,
+          "available": 60
+        }
+      ]
+    },
+    {
+      "sku": "INC-DRV-0088",
+      "partNumber": "ATV320U15N4C",
+      "name": "Inversor de Frequência Altivar 320 1.5kW 380-500V",
+      "manufacturer": "SCHNEIDER ELECTRIC",
+      "departmentName": "Automação Industrial",
+      "abcClass": "A",
+      "minStock": 12,
+      "leadTimeDays": 2,
+      "supplierStock": 60,
+      "locations": [
+        {
+          "warehouseId": "wh-jvl",
+          "warehouseName": "CD Principal – Joinville / SC",
+          "bin": "D-01-03",
+          "onHand": 12,
+          "reserved": 4,
+          "available": 8
+        },
+        {
+          "warehouseId": "wh-sp",
+          "warehouseName": "CD Sudeste – Guarulhos / SP",
+          "bin": "C-03-05",
+          "onHand": 10,
+          "reserved": 0,
+          "available": 10
+        }
+      ]
+    },
+    {
+      "sku": "INC-ROB-0019",
+      "partNumber": "R88M-K40030H-S2",
+      "name": "Servomotor AC G5 400W 3000 RPM c/ Freio e Encoder",
+      "manufacturer": "OMRON",
+      "departmentName": "Robótica & Motion",
+      "abcClass": "B",
+      "minStock": 8,
+      "leadTimeDays": 4,
+      "supplierStock": 22,
+      "locations": [
+        {
+          "warehouseId": "wh-sp",
+          "warehouseName": "CD Sudeste – Guarulhos / SP",
+          "bin": "E-02-01",
+          "onHand": 8,
+          "reserved": 2,
+          "available": 6
+        }
+      ]
+    },
+    {
+      "sku": "INC-PNE-0412",
+      "partNumber": "SY5120-5LZD-01",
+      "name": "Válvula Solenoide 5/2 Vias 24VDC Série SY5000",
+      "manufacturer": "SMC",
+      "departmentName": "Pneumática & Hidráulica",
+      "abcClass": "B",
+      "minStock": 30,
+      "leadTimeDays": 2,
+      "supplierStock": 320,
+      "locations": [
+        {
+          "warehouseId": "wh-jvl",
+          "warehouseName": "CD Principal – Joinville / SC",
+          "bin": "F-06-11",
+          "onHand": 64,
+          "reserved": 10,
+          "available": 54
+        },
+        {
+          "warehouseId": "wh-cwb",
+          "warehouseName": "Almoxarifado – Curitiba / PR",
+          "bin": "A-01-04",
+          "onHand": 30,
+          "reserved": 0,
+          "available": 30
+        }
+      ]
+    },
+    {
+      "sku": "INC-REL-0311",
+      "partNumber": "PNOZ-S4-24VDC",
+      "name": "Relé de Segurança PNOZsigma 3NA 1NF 24VDC Cat. 4",
+      "manufacturer": "PILZ",
+      "departmentName": "Segurança NR-12",
+      "abcClass": "A",
+      "minStock": 15,
+      "leadTimeDays": 4,
+      "supplierStock": 35,
+      "locations": [
+        {
+          "warehouseId": "wh-sp",
+          "warehouseName": "CD Sudeste – Guarulhos / SP",
+          "bin": "G-04-09",
+          "onHand": 2,
+          "reserved": 2,
+          "available": 0
+        }
+      ]
+    },
+    {
+      "sku": "INC-ELE-0901",
+      "partNumber": "3RT2027-1BB40",
+      "name": "Contator de Potência SIRIUS 32A 24VDC 1NA+1NF",
+      "manufacturer": "SIEMENS",
+      "departmentName": "Elétrica & Painéis",
+      "abcClass": "B",
+      "minStock": 40,
+      "leadTimeDays": 1,
+      "supplierStock": 800,
+      "locations": [
+        {
+          "warehouseId": "wh-jvl",
+          "warehouseName": "CD Principal – Joinville / SC",
+          "bin": "B-09-02",
+          "onHand": 145,
+          "reserved": 15,
+          "available": 130
+        },
+        {
+          "warehouseId": "wh-cwb",
+          "warehouseName": "Almoxarifado – Curitiba / PR",
+          "bin": "B-02-06",
+          "onHand": 85,
+          "reserved": 0,
+          "available": 85
+        }
+      ]
+    },
+    {
+      "sku": "INC-INS-0210",
+      "partNumber": "PMP51-AA21JA1PGJ",
+      "name": "Transmissor de Pressão Digital Cerabar M 0-16 bar",
+      "manufacturer": "ENDRESS+HAUSER",
+      "departmentName": "Instrumentação & Sensores",
+      "abcClass": "C",
+      "minStock": 2,
+      "leadTimeDays": 8,
+      "supplierStock": 10,
+      "locations": [
+        {
+          "warehouseId": "wh-jvl",
+          "warehouseName": "CD Principal – Joinville / SC",
+          "bin": "H-01-01",
+          "onHand": 3,
+          "reserved": 0,
+          "available": 3
+        }
+      ]
+    }
+  ],
+  "inventoryMovements": [
+    {
+      "id": "mov-1",
+      "sku": "INC-CLP-0105",
+      "type": "sales_reservation",
+      "quantity": -3,
+      "previousQty": 3,
+      "newQty": 0,
+      "warehouseName": "CD Principal – Joinville / SC",
+      "reference": "PED-2026-0842 (WEG)",
+      "performedBy": "Sistema Automático",
+      "timestamp": "Hoje, 17:45"
+    },
+    {
+      "id": "mov-2",
+      "sku": "INC-CLP-0105",
+      "type": "sales_dispatch",
+      "quantity": -5,
+      "previousQty": 8,
+      "newQty": 3,
+      "warehouseName": "CD Principal – Joinville / SC",
+      "reference": "NF-e #45871",
+      "performedBy": "João Pedro (Logística)",
+      "timestamp": "Ontem, 15:20"
+    },
+    {
+      "id": "mov-3",
+      "sku": "INC-SEN-0042",
+      "type": "purchase_entry",
+      "quantity": 100,
+      "previousQty": 42,
+      "newQty": 142,
+      "warehouseName": "CD Principal – Joinville / SC",
+      "reference": "OC-2026-0318 (Omron Brasil)",
+      "performedBy": "Lucas Martins (Recebimento)",
+      "timestamp": "18/11, 10:12"
+    },
+    {
+      "id": "mov-4",
+      "sku": "INC-REL-0311",
+      "type": "sales_reservation",
+      "quantity": -2,
+      "previousQty": 2,
+      "newQty": 0,
+      "warehouseName": "CD Sudeste – Guarulhos / SP",
+      "reference": "PED-2026-0839 (Embraer)",
+      "performedBy": "Sistema Automático",
+      "timestamp": "Hoje, 11:30"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-0842",
+      "orderNumber": "PED-2026-0842",
+      "companyId": "cust-weg",
+      "companyName": "WEG Equipamentos Elétricos S.A.",
+      "companyCnpj": "84.429.695/0001-11",
+      "buyerName": "Eng. Marcos Vinícius",
+      "status": "awaiting_supplier_po",
+      "sourceType": "ecommerce_realtime",
+      "sourceQuoteNumber": null,
+      "purchaseOrderNumber": "PO-WEG-99412",
+      "paymentMethod": "Boleto Faturado 28/56 dias",
+      "paymentStatus": "authorized",
+      "shippingTerms": "CIF",
+      "deliveryAddress": "Av. Prefeito Waldemar Grubba, 3300 – Jaraguá do Sul / SC",
+      "createdAt": "Hoje, 17:42",
+      "subtotal": 41280,
+      "shippingCost": 450,
+      "taxTotal": 450,
+      "grandTotal": 42180,
+      "items": [
+        {
+          "id": "oi-1",
+          "sku": "INC-CLP-0105",
+          "partNumber": "6ES7214-1AG40-0XB0",
+          "name": "CPU SIMATIC S7-1200 1214C DC/DC/DC",
+          "manufacturer": "SIEMENS",
+          "quantity": 6,
+          "fulfilledQuantity": 0,
+          "unitPrice": 3890,
+          "ncm": "8537.10.20",
+          "sourcingType": "supplier_crossdock",
+          "supplierName": "Siemens Brasil",
+          "supplierPurchaseOrderNumber": "",
+          "supplierStatus": "pending_po",
+          "estimatedLeadTimeDays": 5
+        },
+        {
+          "id": "oi-2",
+          "sku": "INC-SEN-0042",
+          "partNumber": "E2B-M12KS04-WP-B1",
+          "name": "Sensor Indutivo M12 Faceado PNP NA 2m",
+          "manufacturer": "OMRON",
+          "quantity": 120,
+          "fulfilledQuantity": 120,
+          "unitPrice": 118,
+          "ncm": "8536.50.90",
+          "sourcingType": "local_stock",
+          "supplierName": "CD Joinville",
+          "supplierPurchaseOrderNumber": "",
+          "supplierStatus": "arrived_at_cd",
+          "estimatedLeadTimeDays": 1
+        }
+      ],
+      "invoices": [],
+      "shipments": []
+    },
+    {
+      "id": "ord-0841",
+      "orderNumber": "PED-2026-0841",
+      "companyId": "cust-klabin",
+      "companyName": "Klabin S.A. – Unidade Puma",
+      "companyCnpj": "89.637.490/0001-45",
+      "buyerName": "Henrique Tavares",
+      "status": "in_separation",
+      "sourceType": "quote_conversion",
+      "sourceQuoteNumber": "RFQ-2026-0119",
+      "purchaseOrderNumber": "PO-KLB-44108",
+      "paymentMethod": "Boleto Faturado 28/56 dias",
+      "paymentStatus": "paid",
+      "shippingTerms": "CIF",
+      "deliveryAddress": "Rod. PR-160, Km 215 – Ortigueira / PR",
+      "createdAt": "Hoje, 14:15",
+      "subtotal": 118500,
+      "shippingCost": 0,
+      "taxTotal": 0,
+      "grandTotal": 118500,
+      "items": [
+        {
+          "id": "oi-3",
+          "sku": "INC-ELE-0901",
+          "partNumber": "3RT2027-1BB40",
+          "name": "Contator de Potência SIRIUS 32A 24VDC 1NA+1NF",
+          "manufacturer": "SIEMENS",
+          "quantity": 150,
+          "fulfilledQuantity": 150,
+          "unitPrice": 790,
+          "ncm": "8536.49.00",
+          "sourcingType": "local_stock",
+          "supplierName": "CD Joinville",
+          "supplierPurchaseOrderNumber": "",
+          "supplierStatus": "arrived_at_cd",
+          "estimatedLeadTimeDays": 2
+        }
+      ],
+      "invoices": [],
+      "shipments": []
+    },
+    {
+      "id": "ord-0840",
+      "orderNumber": "PED-2026-0840",
+      "companyId": "cust-kuka",
+      "companyName": "KUKA Robótica do Brasil Ltda.",
+      "companyCnpj": "02.138.994/0001-44",
+      "buyerName": "Ana Paula Ferreira",
+      "status": "in_transit_from_supplier",
+      "sourceType": "ecommerce_realtime",
+      "sourceQuoteNumber": null,
+      "purchaseOrderNumber": "PO-KUKA-7721",
+      "paymentMethod": "Pix à vista",
+      "paymentStatus": "paid",
+      "shippingTerms": "FOB",
+      "deliveryAddress": "Rua Funchal, 263 – São Bernardo do Campo / SP",
+      "createdAt": "Ontem, 16:08",
+      "subtotal": 18450,
+      "shippingCost": 0,
+      "taxTotal": 0,
+      "grandTotal": 18450,
+      "items": [
+        {
+          "id": "oi-4",
+          "sku": "INC-ROB-0019",
+          "partNumber": "R88M-K40030H-S2",
+          "name": "Servomotor AC G5 400W 3000 RPM c/ Freio e Encoder",
+          "manufacturer": "OMRON",
+          "quantity": 4,
+          "fulfilledQuantity": 0,
+          "unitPrice": 4250,
+          "ncm": "8501.51.10",
+          "sourcingType": "supplier_crossdock",
+          "supplierName": "Omron Automação Brasil",
+          "supplierPurchaseOrderNumber": "OC-2026-0411",
+          "supplierStatus": "in_transit_to_cd",
+          "estimatedLeadTimeDays": 4
+        },
+        {
+          "id": "oi-5",
+          "sku": "INC-SEN-0042",
+          "partNumber": "E2B-M12KS04-WP-B1",
+          "name": "Sensor Indutivo M12 Faceado PNP NA 2m",
+          "manufacturer": "OMRON",
+          "quantity": 10,
+          "fulfilledQuantity": 10,
+          "unitPrice": 145,
+          "ncm": "8536.50.90",
+          "sourcingType": "local_stock",
+          "supplierName": "CD Guarulhos",
+          "supplierPurchaseOrderNumber": "",
+          "supplierStatus": "arrived_at_cd",
+          "estimatedLeadTimeDays": 1
+        }
+      ],
+      "invoices": [],
+      "shipments": []
+    },
+    {
+      "id": "ord-0839",
+      "orderNumber": "PED-2026-0839",
+      "companyId": "cust-embraer",
+      "companyName": "Embraer S.A. – Unidade Gavião Peixoto",
+      "companyCnpj": "07.689.002/0001-89",
+      "buyerName": "Eng. Patrícia Nogueira",
+      "status": "shipped",
+      "sourceType": "quote_conversion",
+      "sourceQuoteNumber": "RFQ-2026-0114",
+      "purchaseOrderNumber": "PO-EMB-88120",
+      "paymentMethod": "Boleto 30 dias",
+      "paymentStatus": "paid",
+      "shippingTerms": "CIF",
+      "deliveryAddress": "Rod. SP-331, Km 18 – Gavião Peixoto / SP",
+      "createdAt": "18/11, 10:30",
+      "subtotal": 24800,
+      "shippingCost": 320,
+      "taxTotal": 0,
+      "grandTotal": 25120,
+      "items": [
+        {
+          "id": "oi-6",
+          "sku": "INC-REL-0311",
+          "partNumber": "PNOZ-S4-24VDC",
+          "name": "Relé de Segurança PNOZsigma 3NA 1NF 24VDC Cat. 4",
+          "manufacturer": "PILZ",
+          "quantity": 20,
+          "fulfilledQuantity": 20,
+          "unitPrice": 1240,
+          "ncm": "8536.41.00",
+          "sourcingType": "supplier_dropship",
+          "supplierName": "Pilz do Brasil",
+          "supplierPurchaseOrderNumber": "OC-2026-0398",
+          "supplierStatus": "dropshipped",
+          "estimatedLeadTimeDays": 4
+        }
+      ],
+      "invoices": [
+        {
+          "nfeNumber": "000.045.892",
+          "nfeSeries": "1",
+          "nfeAccessKey": "42261184429695000111550010000458921409821345",
+          "issuedAt": "19/11, 14:10"
+        }
+      ],
+      "shipments": [
+        {
+          "id": "ship-1",
+          "carrierName": "Braspress Transportes",
+          "trackingNumber": "BRP-998120441-SP",
+          "shippedAt": "19/11, 16:45"
+        }
+      ]
+    },
+    {
+      "id": "ord-0838",
+      "orderNumber": "PED-2026-0838",
+      "companyId": "cust-romi",
+      "companyName": "Romi Indústrias S.A.",
+      "companyCnpj": "56.720.428/0001-63",
+      "buyerName": "Roberto Almeida",
+      "status": "delivered",
+      "sourceType": "ecommerce_realtime",
+      "sourceQuoteNumber": null,
+      "purchaseOrderNumber": "PO-ROMI-3309",
+      "paymentMethod": "Boleto Faturado 28/56/84 dias",
+      "paymentStatus": "paid",
+      "shippingTerms": "CIF",
+      "deliveryAddress": "Av. Pérola Byington, 56 – Santa Bárbara d'Oeste / SP",
+      "createdAt": "14/11, 09:20",
+      "subtotal": 31800,
+      "shippingCost": 0,
+      "taxTotal": 0,
+      "grandTotal": 31800,
+      "items": [
+        {
+          "id": "oi-7",
+          "sku": "INC-PNE-0412",
+          "partNumber": "SY5120-5LZD-01",
+          "name": "Válvula Solenoide 5/2 Vias 24VDC Série SY5000",
+          "manufacturer": "SMC",
+          "quantity": 80,
+          "fulfilledQuantity": 80,
+          "unitPrice": 397.5,
+          "ncm": "8481.20.90",
+          "sourcingType": "local_stock",
+          "supplierName": "CD Joinville",
+          "supplierPurchaseOrderNumber": "",
+          "supplierStatus": "arrived_at_cd",
+          "estimatedLeadTimeDays": 2
+        }
+      ],
+      "invoices": [
+        {
+          "nfeNumber": "000.045.840",
+          "nfeSeries": "1",
+          "nfeAccessKey": "42261156720428000163550010000458401829310455",
+          "issuedAt": "14/11, 15:00"
+        }
+      ],
+      "shipments": [
+        {
+          "id": "ship-2",
+          "carrierName": "Rodonaves",
+          "trackingNumber": "RDN-77412099-SP",
+          "shippedAt": "15/11, 08:30"
+        }
+      ]
+    }
+  ],
+  "customers": [
+    {
+      "id": "cust-weg",
+      "corporateName": "WEG Equipamentos Elétricos S.A.",
+      "tradeName": "WEG Automação",
+      "cnpj": "84.429.695/0001-11",
+      "stateRegistration": "250.109.120",
+      "city": "Jaraguá do Sul",
+      "state": "SC",
+      "segment": "Automação",
+      "status": "active",
+      "assignedSalesperson": "Carlos Mendes",
+      "priceTable": "Tabela OEM",
+      "creditLimit": 500000,
+      "usedLimit": 142500,
+      "paymentTermsAllowed": [
+        "Boleto 28/56 dias",
+        "Boleto 28/56/84 dias",
+        "Pix à vista"
+      ],
+      "totalOrders": 18,
+      "totalSpent": 642500,
+      "contacts": [
+        {
+          "id": "ct-1",
+          "name": "Eng. Marcos Vinícius",
+          "email": "marcos.vinicius@weg.net",
+          "phone": "(47) 3276-4000",
+          "role": "Engenheiro de Automação",
+          "isPrimary": true
+        },
+        {
+          "id": "ct-2",
+          "name": "Beatriz Silveira",
+          "email": "bsilveira@weg.net",
+          "phone": "(47) 3276-4120",
+          "role": "Compradora Pleno",
+          "isPrimary": false
+        }
+      ],
+      "notes": [
+        {
+          "id": "cn-1",
+          "author": "Carlos Mendes",
+          "text": "Conta estratégica OEM. Priorizar envio parcial quando itens Siemens tiverem lead time > 5 dias.",
+          "createdAt": "15/11/2026"
+        }
+      ]
+    },
+    {
+      "id": "cust-romi",
+      "corporateName": "Romi Indústrias S.A.",
+      "tradeName": "Romi CNC",
+      "cnpj": "56.720.428/0001-63",
+      "stateRegistration": "606.004.221.114",
+      "city": "Santa Bárbara d'Oeste",
+      "state": "SP",
+      "segment": "Máquinas CNC",
+      "status": "active",
+      "assignedSalesperson": "Rafael Souza",
+      "priceTable": "Tabela OEM",
+      "creditLimit": 350000,
+      "usedLimit": 98400,
+      "paymentTermsAllowed": [
+        "Boleto 28/56/84 dias",
+        "Boleto 30 dias"
+      ],
+      "totalOrders": 14,
+      "totalSpent": 489200,
+      "contacts": [
+        {
+          "id": "ct-3",
+          "name": "Roberto Almeida",
+          "email": "ralmeida@romi.com",
+          "phone": "(19) 3455-9000",
+          "role": "Gerente de Suprimentos",
+          "isPrimary": true
+        }
+      ],
+      "notes": [
+        {
+          "id": "cn-2",
+          "author": "Rafael Souza",
+          "text": "Compras trimestrais programadas de válvulas SMC e sensores M8/M12.",
+          "createdAt": "10/11/2026"
+        }
+      ]
+    },
+    {
+      "id": "cust-embraer",
+      "corporateName": "Embraer S.A. – Unidade Gavião Peixoto",
+      "tradeName": "Embraer",
+      "cnpj": "07.689.002/0001-89",
+      "stateRegistration": "320.045.880.119",
+      "city": "Gavião Peixoto",
+      "state": "SP",
+      "segment": "Aeroespacial",
+      "status": "active",
+      "assignedSalesperson": "Juliana Alves",
+      "priceTable": "Tabela Contrato",
+      "creditLimit": 400000,
+      "usedLimit": 64000,
+      "paymentTermsAllowed": [
+        "Boleto 30 dias",
+        "Boleto 28/56 dias"
+      ],
+      "totalOrders": 9,
+      "totalSpent": 412800,
+      "contacts": [
+        {
+          "id": "ct-4",
+          "name": "Eng. Patrícia Nogueira",
+          "email": "patricia.nogueira@embraer.com.br",
+          "phone": "(16) 3338-9000",
+          "role": "Eng. Segurança NR-12",
+          "isPrimary": true
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "cust-kuka",
+      "corporateName": "KUKA Robótica do Brasil Ltda.",
+      "tradeName": "KUKA Brasil",
+      "cnpj": "02.138.994/0001-44",
+      "stateRegistration": "635.190.440.112",
+      "city": "São Bernardo do Campo",
+      "state": "SP",
+      "segment": "Robótica",
+      "status": "active",
+      "assignedSalesperson": "Fernanda Lima",
+      "priceTable": "Tabela Integrador",
+      "creditLimit": 150000,
+      "usedLimit": 32500,
+      "paymentTermsAllowed": [
+        "Boleto 30 dias",
+        "Pix à vista"
+      ],
+      "totalOrders": 11,
+      "totalSpent": 356400,
+      "contacts": [
+        {
+          "id": "ct-5",
+          "name": "Ana Paula Ferreira",
+          "email": "ana.ferreira@kuka.com",
+          "phone": "(11) 4942-8299",
+          "role": "Compradora Técnica",
+          "isPrimary": true
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "cust-klabin",
+      "corporateName": "Klabin S.A. – Unidade Puma",
+      "tradeName": "Klabin Puma",
+      "cnpj": "89.637.490/0001-45",
+      "stateRegistration": "906.412.88-20",
+      "city": "Ortigueira",
+      "state": "PR",
+      "segment": "Papel & Cel.",
+      "status": "active",
+      "assignedSalesperson": "Carlos Mendes",
+      "priceTable": "Tabela OEM",
+      "creditLimit": 300000,
+      "usedLimit": 118500,
+      "paymentTermsAllowed": [
+        "Boleto 28/56 dias"
+      ],
+      "totalOrders": 7,
+      "totalSpent": 274900,
+      "contacts": [
+        {
+          "id": "ct-6",
+          "name": "Henrique Tavares",
+          "email": "htavares@klabin.com.br",
+          "phone": "(42) 3271-5000",
+          "role": "Coordenador PCM",
+          "isPrimary": true
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "cust-atlas",
+      "corporateName": "Metalúrgica Atlas Ltda.",
+      "tradeName": "Atlas Usinagem",
+      "cnpj": "14.221.880/0001-02",
+      "stateRegistration": "336.918.220.110",
+      "city": "Guarulhos",
+      "state": "SP",
+      "segment": "Automotivo",
+      "status": "pending_verification",
+      "assignedSalesperson": "Rafael Souza",
+      "priceTable": "Tabela Padrão",
+      "creditLimit": 0,
+      "usedLimit": 0,
+      "paymentTermsAllowed": [
+        "Pix à vista",
+        "Cartão Corporativo"
+      ],
+      "totalOrders": 1,
+      "totalSpent": 14900,
+      "contacts": [
+        {
+          "id": "ct-7",
+          "name": "Sérgio Rocha",
+          "email": "compras@metalurgicaatlas.com.br",
+          "phone": "(11) 2988-1122",
+          "role": "Comprador",
+          "isPrimary": true
+        }
+      ],
+      "notes": [
+        {
+          "id": "cn-3",
+          "author": "Financeiro",
+          "text": "Aguardando balancete para liberação de faturamento a prazo 28 dias.",
+          "createdAt": "19/11/2026"
+        }
+      ]
+    }
+  ],
+  "receivables": [
+    {
+      "id": "rec-1",
+      "invoiceNumber": "NF-e 045.892",
+      "orderNumber": "PED-2026-0839",
+      "companyName": "Embraer S.A. – Unidade Gavião Peixoto",
+      "companyCnpj": "07.689.002/0001-89",
+      "installment": "1/1",
+      "amount": 25120,
+      "dueDate": "19/12/2026",
+      "status": "pending",
+      "paymentMethod": "Boleto 30 dias"
+    },
+    {
+      "id": "rec-2",
+      "invoiceNumber": "NF-e 045.840",
+      "orderNumber": "PED-2026-0838",
+      "companyName": "Romi Indústrias S.A.",
+      "companyCnpj": "56.720.428/0001-63",
+      "installment": "1/3",
+      "amount": 10600,
+      "dueDate": "12/12/2026",
+      "status": "pending",
+      "paymentMethod": "Boleto 28/56/84 dias"
+    },
+    {
+      "id": "rec-3",
+      "invoiceNumber": "NF-e 045.799",
+      "orderNumber": "PED-2026-0831",
+      "companyName": "WEG Equipamentos Elétricos S.A.",
+      "companyCnpj": "84.429.695/0001-11",
+      "installment": "1/2",
+      "amount": 64200,
+      "dueDate": "20/11/2026",
+      "status": "paid",
+      "paymentMethod": "Boleto 28/56 dias"
+    },
+    {
+      "id": "rec-4",
+      "invoiceNumber": "NF-e 045.760",
+      "orderNumber": "PED-2026-0825",
+      "companyName": "KUKA Robótica do Brasil Ltda.",
+      "companyCnpj": "02.138.994/0001-44",
+      "installment": "1/1",
+      "amount": 18450,
+      "dueDate": "21/11/2026",
+      "status": "paid",
+      "paymentMethod": "Pix à vista"
+    },
+    {
+      "id": "rec-5",
+      "invoiceNumber": "NF-e 045.691",
+      "orderNumber": "PED-2026-0812",
+      "companyName": "Metalúrgica Atlas Ltda.",
+      "companyCnpj": "14.221.880/0001-02",
+      "installment": "1/1",
+      "amount": 14900,
+      "dueDate": "15/11/2026",
+      "status": "overdue",
+      "paymentMethod": "Boleto 28 dias"
+    },
+    {
+      "id": "rec-6",
+      "invoiceNumber": "NF-e 045.888",
+      "orderNumber": "PED-2026-0841",
+      "companyName": "Klabin S.A. – Unidade Puma",
+      "companyCnpj": "89.637.490/0001-45",
+      "installment": "1/2",
+      "amount": 59250,
+      "dueDate": "18/12/2026",
+      "status": "pending",
+      "paymentMethod": "Boleto 28/56 dias"
+    }
+  ],
+  "cashFlowForecast": [
+    {
+      "period": "Nov/26",
+      "previsto": 420000,
+      "realizado": 385400
+    },
+    {
+      "period": "Dez/26",
+      "previsto": 510000,
+      "realizado": 195000
+    },
+    {
+      "period": "Jan/27",
+      "previsto": 480000,
+      "realizado": 0
+    },
+    {
+      "period": "Fev/27",
+      "previsto": 530000,
+      "realizado": 0
+    }
+  ],
+  "commissions": [
+    {
+      "id": "com-1",
+      "salesperson": "Carlos Mendes",
+      "orderNumber": "PED-2026-0841",
+      "orderTotal": 118500,
+      "marginPercent": 24.6,
+      "commissionPercent": 2.5,
+      "commissionAmount": 2962.5,
+      "isPaid": false
+    },
+    {
+      "id": "com-2",
+      "salesperson": "Juliana Alves",
+      "orderNumber": "PED-2026-0839",
+      "orderTotal": 25120,
+      "marginPercent": 26.2,
+      "commissionPercent": 3,
+      "commissionAmount": 753.6,
+      "isPaid": true
+    },
+    {
+      "id": "com-3",
+      "salesperson": "Rafael Souza",
+      "orderNumber": "PED-2026-0838",
+      "orderTotal": 31800,
+      "marginPercent": 21.8,
+      "commissionPercent": 2,
+      "commissionAmount": 636,
+      "isPaid": true
+    },
+    {
+      "id": "com-4",
+      "salesperson": "Fernanda Lima",
+      "orderNumber": "PED-2026-0840",
+      "orderTotal": 18450,
+      "marginPercent": 23.5,
+      "commissionPercent": 2.5,
+      "commissionAmount": 461.25,
+      "isPaid": false
+    }
+  ],
+  "tickets": [
+    {
+      "id": "tk-0521",
+      "ticketNumber": "TK-2026-0521",
+      "companyId": "cust-weg",
+      "companyName": "WEG Equipamentos Elétricos S.A.",
+      "requesterName": "Eng. Marcos Vinícius",
+      "requesterEmail": "marcos.vinicius@weg.net",
+      "category": "technical_application",
+      "priority": "high",
+      "status": "open",
+      "slaRemaining": "0h 50m",
+      "subject": "Substituto equivalente para CPU S7-1200 com porta Profinet extra",
+      "orderId": "ord-0842",
+      "orderNumber": "PED-2026-0842",
+      "assignedAgent": "Eng. Carlos Mendes",
+      "csat": null,
+      "messages": [
+        {
+          "id": "tm-1",
+          "senderName": "Eng. Marcos Vinícius",
+          "senderType": "client",
+          "isInternal": false,
+          "text": "Precisamos confirmar se a CPU 6ES7214-1AG40-0XB0 suporta comunicação simultânea com 3 drives ATV320 via Modbus TCP ou se precisamos do módulo CM1241.",
+          "time": "Hoje, 17:50"
+        },
+        {
+          "id": "tm-2",
+          "senderName": "Eng. Carlos Mendes",
+          "senderType": "agent",
+          "isInternal": true,
+          "text": "Nota interna: A porta Profinet nativa suporta Modbus TCP nativo sem CM1241 (apenas para RS-485). Anexar nota de aplicação Siemens.",
+          "time": "Hoje, 18:02"
+        }
+      ]
+    },
+    {
+      "id": "tk-0520",
+      "ticketNumber": "TK-2026-0520",
+      "companyId": "cust-embraer",
+      "companyName": "Embraer S.A. – Unidade Gavião Peixoto",
+      "requesterName": "Eng. Patrícia Nogueira",
+      "requesterEmail": "patricia.nogueira@embraer.com.br",
+      "category": "rma_return",
+      "priority": "urgent",
+      "status": "in_progress",
+      "slaRemaining": "0h 30m",
+      "subject": "RMA / Garantia: 1 unidade de relé PNOZ-S4 com LED de falha intermitente",
+      "orderId": "ord-0839",
+      "orderNumber": "PED-2026-0839",
+      "assignedAgent": "Suporte Técnico NR-12",
+      "csat": null,
+      "messages": [
+        {
+          "id": "tm-3",
+          "senderName": "Eng. Patrícia Nogueira",
+          "senderType": "client",
+          "isInternal": false,
+          "text": "Recebemos o lote de 20 relés PNOZ-S4 e uma unidade apresentou falha no canal 2 durante o teste de bancada. Precisamos de troca expressa.",
+          "time": "Hoje, 16:15"
+        },
+        {
+          "id": "tm-4",
+          "senderName": "Suporte Técnico NR-12",
+          "senderType": "agent",
+          "isInternal": false,
+          "text": "Olá Patrícia, já abrimos o protocolo de garantia expressa junto à Pilz. Enviamos o código de postagem reversa no seu e-mail.",
+          "time": "Hoje, 16:40"
+        }
+      ]
+    },
+    {
+      "id": "tk-0519",
+      "ticketNumber": "TK-2026-0519",
+      "companyId": "cust-romi",
+      "companyName": "Romi Indústrias S.A.",
+      "requesterName": "Roberto Almeida",
+      "requesterEmail": "ralmeida@romi.com",
+      "category": "finance",
+      "priority": "medium",
+      "status": "waiting_client",
+      "slaRemaining": "4h 10m",
+      "subject": "Solicitação de envio do XML da NF-e 045.840 para portal fiscal",
+      "orderId": "ord-0838",
+      "orderNumber": "PED-2026-0838",
+      "assignedAgent": "Mariana Costa",
+      "csat": 5,
+      "messages": [
+        {
+          "id": "tm-5",
+          "senderName": "Roberto Almeida",
+          "senderType": "client",
+          "isInternal": false,
+          "text": "Nosso ERP não capturou automaticamente o XML da NF-e 045.840. Podem reenviar para nfe@romi.com?",
+          "time": "Ontem, 11:20"
+        }
+      ]
+    }
+  ],
+  "cmsBanners": [
+    {
+      "id": "bn-1",
+      "title": "Semana da Automação Siemens SIMATIC S7-1200",
+      "subtitle": "Até 12% OFF em lotes acima de 5 unidades ou cotação BOM expressa",
+      "linkUrl": "/fabricantes/siemens",
+      "period": "15/11/2026 – 30/11/2026",
+      "order": 1,
+      "isActive": true
+    },
+    {
+      "id": "bn-2",
+      "title": "Segurança NR-12: Cortinas de Luz SICK & Relés PILZ",
+      "subtitle": "Pronta entrega e atendimento via fábrica com certificação TÜV",
+      "linkUrl": "/categorias/seguranca-nr12",
+      "period": "01/11/2026 – 31/12/2026",
+      "order": 2,
+      "isActive": true
+    },
+    {
+      "id": "bn-3",
+      "title": "Faturamento PJ em 28/56/84 Dias sem Burocracia",
+      "subtitle": "Cadastre seu CNPJ e libere limite corporativo em até 4 horas úteis",
+      "linkUrl": "/cadastro",
+      "period": "Permanente",
+      "order": 3,
+      "isActive": false
+    }
+  ],
+  "cmsShowcases": [
+    {
+      "id": "sh-1",
+      "title": "Sensores Indutivos & Fotoelétricos em Destaque",
+      "rule": "Categoria: Sensores Indutivos",
+      "limit": 8,
+      "order": 1,
+      "isActive": true
+    },
+    {
+      "id": "sh-2",
+      "title": "Lançamentos Robótica & Motion",
+      "rule": "Departamento: Robótica & Motion",
+      "limit": 8,
+      "order": 2,
+      "isActive": true
+    },
+    {
+      "id": "sh-3",
+      "title": "Mais Cotados pela Indústria Automotiva",
+      "rule": "Automático (Top RFQs)",
+      "limit": 12,
+      "order": 3,
+      "isActive": true
+    }
+  ],
+  "cmsBlogPosts": [
+    {
+      "id": "bp-1",
+      "title": "Guia Prático NR-12: Como dimensionar Relés de Segurança Categoria 4",
+      "author": "Eng. Carlos Mendes",
+      "category": "Nota de Aplicação",
+      "relatedSkus": [
+        "INC-REL-0311",
+        "INC-BAR-0190"
+      ],
+      "publishedAt": "18/11/2026",
+      "isPublished": true
+    },
+    {
+      "id": "bp-2",
+      "title": "PROFINET vs. Modbus TCP: Qual protocolo escolher para retrofit de CLPs?",
+      "author": "Eng. Fernanda Lima",
+      "category": "Artigo Técnico",
+      "relatedSkus": [
+        "INC-CLP-0105",
+        "INC-DRV-0088"
+      ],
+      "publishedAt": "12/11/2026",
+      "isPublished": true
+    },
+    {
+      "id": "bp-3",
+      "title": "Manutenção Preditiva em Servomotores AC com Encoder Absoluto",
+      "author": "Eng. Rafael Souza",
+      "category": "Guia PCM",
+      "relatedSkus": [
+        "INC-ROB-0019"
+      ],
+      "publishedAt": "Rascunho",
+      "isPublished": false
+    }
+  ],
+  "biByManufacturer": [
+    {
+      "name": "SIEMENS",
+      "revenue": 1120000,
+      "margin": 24.8,
+      "quotes": 48
+    },
+    {
+      "name": "OMRON",
+      "revenue": 780000,
+      "margin": 27.1,
+      "quotes": 41
+    },
+    {
+      "name": "SCHNEIDER",
+      "revenue": 640000,
+      "margin": 22.4,
+      "quotes": 33
+    },
+    {
+      "name": "SMC",
+      "revenue": 490000,
+      "margin": 25.9,
+      "quotes": 29
+    },
+    {
+      "name": "PILZ",
+      "revenue": 365000,
+      "margin": 28.5,
+      "quotes": 19
+    },
+    {
+      "name": "SICK",
+      "revenue": 250800,
+      "margin": 26,
+      "quotes": 15
+    }
+  ],
+  "biByDepartment": [
+    {
+      "department": "Automação",
+      "cotado": 1480000,
+      "convertido": 680000,
+      "margem": 24.5
+    },
+    {
+      "department": "Elétrica",
+      "cotado": 1120000,
+      "convertido": 540000,
+      "margem": 23.1
+    },
+    {
+      "department": "Sensores",
+      "cotado": 890000,
+      "convertido": 430000,
+      "margem": 28.4
+    },
+    {
+      "department": "Pneumática",
+      "cotado": 760000,
+      "convertido": 350000,
+      "margem": 26.2
+    },
+    {
+      "department": "Robótica",
+      "cotado": 680000,
+      "convertido": 290000,
+      "margem": 25
+    },
+    {
+      "department": "NR-12",
+      "cotado": 540000,
+      "convertido": 285000,
+      "margem": 29.1
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "aud-1",
+      "timestamp": "21/11/2026 23:18:04",
+      "actor": "Mariana Costa",
+      "role": "Financeiro",
+      "ip": "187.45.192.14",
+      "action": "credit_approval",
+      "entity": "customers",
+      "entityId": "cust-kuka",
+      "summary": "Aprovou limite de crédito B2B para KUKA Robótica do Brasil",
+      "before": {
+        "creditLimit": 80000,
+        "paymentTerms": [
+          "Pix à vista"
+        ],
+        "status": "pending_verification"
+      },
+      "after": {
+        "creditLimit": 150000,
+        "paymentTerms": [
+          "Boleto 30 dias",
+          "Pix à vista"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "id": "aud-2",
+      "timestamp": "21/11/2026 21:42:19",
+      "actor": "Carlos Mendes",
+      "role": "Gerente Comercial",
+      "ip": "187.45.192.22",
+      "action": "price_override",
+      "entity": "quotes",
+      "entityId": "rfq-0124",
+      "summary": "Ajustou preço unitário da CPU S7-1200 na RFQ-2026-0124",
+      "before": {
+        "unitPrice": 3890,
+        "grossMarginPercent": 26.99
+      },
+      "after": {
+        "unitPrice": 3620,
+        "grossMarginPercent": 21.55
+      }
+    },
+    {
+      "id": "aud-3",
+      "timestamp": "21/11/2026 18:10:55",
+      "actor": "João Pedro",
+      "role": "Logística",
+      "ip": "187.45.192.08",
+      "action": "status_change",
+      "entity": "orders",
+      "entityId": "ord-0839",
+      "summary": "Emitiu NF-e 000.045.892 e registrou rastreio Braspress no PED-2026-0839",
+      "before": {
+        "status": "in_separation",
+        "nfeNumber": null,
+        "tracking": null
+      },
+      "after": {
+        "status": "shipped",
+        "nfeNumber": "000.045.892",
+        "tracking": "BRP-998120441-SP"
+      }
+    },
+    {
+      "id": "aud-4",
+      "timestamp": "21/11/2026 15:04:11",
+      "actor": "Operador Central",
+      "role": "Super Admin",
+      "ip": "187.45.192.02",
+      "action": "update",
+      "entity": "products",
+      "entityId": "prod-001",
+      "summary": "Habilitou compra em tempo real via fornecedor (backorder) no SKU INC-CLP-0105",
+      "before": {
+        "fulfillmentMode": "local_stock",
+        "allowBackorderPurchase": false
+      },
+      "after": {
+        "fulfillmentMode": "hybrid",
+        "allowBackorderPurchase": true
+      }
+    }
+  ],
+  "adminUsers": [
+    {
+      "id": "usr-1",
+      "name": "Operador Central",
+      "email": "admin@incomtec.com.br",
+      "role": "super_admin",
+      "roleLabel": "Super Admin",
+      "twoFactor": true,
+      "status": "active",
+      "lastLogin": "Agora"
+    },
+    {
+      "id": "usr-2",
+      "name": "Carlos Mendes",
+      "email": "carlos.mendes@incomtec.com.br",
+      "role": "commercial_manager",
+      "roleLabel": "Gerente Comercial",
+      "twoFactor": true,
+      "status": "active",
+      "lastLogin": "há 18 min"
+    },
+    {
+      "id": "usr-3",
+      "name": "Fernanda Lima",
+      "email": "fernanda.lima@incomtec.com.br",
+      "role": "sales_rep",
+      "roleLabel": "Vendedor / Cotador",
+      "twoFactor": true,
+      "status": "active",
+      "lastLogin": "há 1h"
+    },
+    {
+      "id": "usr-4",
+      "name": "João Pedro",
+      "email": "logistica@incomtec.com.br",
+      "role": "logistics_operator",
+      "roleLabel": "Logística / Estoque",
+      "twoFactor": true,
+      "status": "active",
+      "lastLogin": "há 2h"
+    },
+    {
+      "id": "usr-5",
+      "name": "Mariana Costa",
+      "email": "financeiro@incomtec.com.br",
+      "role": "financial_analyst",
+      "roleLabel": "Financeiro",
+      "twoFactor": true,
+      "status": "active",
+      "lastLogin": "Hoje, 14:20"
+    }
+  ]
+}

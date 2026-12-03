@@ -1,0 +1,341 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  ShoppingCart,
+  Search,
+  Truck,
+  FileText,
+  Package,
+  Clock,
+  ArrowRight,
+  Building2,
+  Database,
+  Sparkles,
+  CheckCircle2,
+  Globe,
+} from 'lucide-react';
+import { AdminShell } from '@/components/AdminShell';
+import { useMockMode } from '@/contexts/MockModeContext';
+import { formatCurrency, cn } from '@/lib/utils';
+
+const ORDER_STATUS_META: Record<string, { label: string; style: string }> = {
+  pending_payment: {
+    label: 'Aguard. Pagamento',
+    style: 'bg-zinc-700/40 text-zinc-300 border-zinc-600/50',
+  },
+  awaiting_supplier_po: {
+    label: 'Aguard. OC Fornecedor',
+    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  },
+  in_transit_from_supplier: {
+    label: 'Trânsito Fornecedor',
+    style: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+  },
+  in_separation: {
+    label: 'Em Separação',
+    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  },
+  invoiced: {
+    label: 'Faturado (NF-e)',
+    style: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+  },
+  shipped: {
+    label: 'Enviado',
+    style: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+  },
+  delivered: {
+    label: 'Entregue',
+    style: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  },
+};
+
+const STATUS_TABS = [
+  { id: 'all', label: 'Todos' },
+  { id: 'awaiting_supplier_po', label: 'Aguard. OC Fornecedor' },
+  { id: 'in_transit_from_supplier', label: 'Trânsito Fornecedor' },
+  { id: 'in_separation', label: 'Em Separação' },
+  { id: 'shipped', label: 'Enviados' },
+  { id: 'delivered', label: 'Entregues' },
+];
+
+export default function OrdersListPage() {
+  const { useMockData, setUseMockData, mockData } = useMockMode();
+
+  const [statusTab, setStatusTab] = useState<string>('all');
+  const [sourcingFilter, setSourcingFilter] = useState<'all' | 'supplier' | 'local'>('all');
+  const [search, setSearch] = useState('');
+
+  const orders = useMockData ? mockData.orders : [];
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((ord) => {
+      if (statusTab !== 'all' && ord.status !== statusTab) return false;
+      const hasSupplierItem = ord.items.some((i) => i.sourcingType !== 'local_stock');
+      if (sourcingFilter === 'supplier' && !hasSupplierItem) return false;
+      if (sourcingFilter === 'local' && hasSupplierItem) return false;
+
+      const term = search.trim().toLowerCase();
+      if (!term) return true;
+      return (
+        ord.orderNumber.toLowerCase().includes(term) ||
+        ord.purchaseOrderNumber.toLowerCase().includes(term) ||
+        ord.companyName.toLowerCase().includes(term) ||
+        ord.companyCnpj.includes(term) ||
+        ord.items.some((i) => i.partNumber.toLowerCase().includes(term))
+      );
+    });
+  }, [orders, statusTab, sourcingFilter, search]);
+
+  const stats = useMemo(() => {
+    const awaitingSupplier = orders.filter(
+      (o) => o.status === 'awaiting_supplier_po' || o.status === 'in_transit_from_supplier'
+    ).length;
+    const inSeparation = orders.filter((o) => o.status === 'in_separation').length;
+    const totalVolume = orders.reduce((acc, o) => acc + o.grandTotal, 0);
+    return {
+      totalOrders: orders.length,
+      awaitingSupplier,
+      inSeparation,
+      totalVolume,
+    };
+  }, [orders]);
+
+  return (
+    <AdminShell
+      title="Pedidos de Venda"
+      subtitle="Acompanhe compras da loja, pedidos aos fornecedores, notas fiscais e entregas"
+    >
+      <div className="space-y-5 max-w-[1680px] mx-auto">
+        {/* KPIs de Pedidos */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
+                Volume de Pedidos
+              </p>
+              <p className="text-xl font-black font-mono text-white mt-1">
+                {formatCurrency(stats.totalVolume)}
+              </p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+              <ShoppingCart className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
+                Aguard. Fornecedor
+              </p>
+              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+                {stats.awaitingSupplier} pedidos
+              </p>
+              <p className="text-[10px] text-zinc-500 mt-0.5">Pedido ao fornecedor ou em trânsito</p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+              <Clock className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
+                Em Separação (CD Local)
+              </p>
+              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+                {stats.inSeparation} pedidos
+              </p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+              <Package className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
+                Total de Pedidos Ativos
+              </p>
+              <p className="text-xl font-black font-mono text-white mt-1">
+                {stats.totalOrders} pedidos
+              </p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-orange-500/10 text-orange-400">
+              <Truck className="w-5 h-5" />
+            </div>
+          </div>
+        </section>
+
+        {/* Abas de Status + Busca e Filtro de Sourcing */}
+        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-800 pb-3">
+            {STATUS_TABS.map((tab) => {
+              const count =
+                tab.id === 'all'
+                  ? orders.length
+                  : orders.filter((o) => o.status === tab.id).length;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusTab(tab.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer',
+                    statusTab === tab.id
+                      ? 'bg-amber-500 text-zinc-950'
+                      : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  <span className="text-[10px] font-mono opacity-80">({count})</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-md w-full">
+              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar pedido, ordem de compra, CNPJ ou empresa..."
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              />
+            </div>
+
+            <select
+              value={sourcingFilter}
+              onChange={(e) => setSourcingFilter(e.target.value as 'all' | 'supplier' | 'local')}
+              className="w-full sm:w-auto bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
+            >
+              <option value="all">Origem da Entrega: Todas</option>
+              <option value="supplier">Com Itens via Fornecedor</option>
+              <option value="local">100% Pronta Entrega (Estoque Local)</option>
+            </select>
+          </div>
+        </section>
+
+        {/* Lista de Cards de Pedidos */}
+        {!useMockData ? (
+          <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
+            <Database className="w-10 h-10 text-zinc-600 mx-auto" />
+            <h3 className="text-sm font-bold text-white">Nenhum pedido registrado ainda</h3>
+            <p className="text-xs text-zinc-400 max-w-md mx-auto">
+              Compras feitas na loja ou cotações aprovadas aparecerão aqui automaticamente. Ative o
+              Modo Demonstração para visualizar exemplos de pedidos.
+            </p>
+            <button
+              type="button"
+              onClick={() => setUseMockData(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold transition cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Ativar Demonstração</span>
+            </button>
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-12 text-center text-xs text-zinc-500">
+            Nenhum pedido encontrado para os filtros aplicados.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredOrders.map((ord) => {
+              const st = ORDER_STATUS_META[ord.status] ?? ORDER_STATUS_META.in_separation;
+              const supplierItems = ord.items.filter((i) => i.sourcingType !== 'local_stock');
+              const localItems = ord.items.filter((i) => i.sourcingType === 'local_stock');
+
+              return (
+                <div
+                  key={ord.id}
+                  className="bg-zinc-950 hover:bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-700/80 rounded-xl p-4 transition flex flex-col justify-between space-y-4 shadow-xs"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <Link
+                          href={`/pedidos/${ord.id}`}
+                          className="font-mono font-bold text-sm text-amber-400 hover:text-amber-300 block"
+                        >
+                          {ord.orderNumber}
+                        </Link>
+                        <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 mt-0.5">
+                          {ord.sourceType === 'ecommerce_realtime' ? (
+                            <>
+                              <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>Compra Online</span>
+                            </>
+                          ) : (
+                            <>
+                              <FileText className="w-3.5 h-3.5 text-amber-400" />
+                              <span>{ord.sourceQuoteNumber}</span>
+                            </>
+                          )}
+                          <span>• {ord.createdAt}</span>
+                        </div>
+                      </div>
+
+                      <span
+                        className={cn(
+                          'inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0',
+                          st.style
+                        )}
+                      >
+                        {st.label}
+                      </span>
+                    </div>
+
+                    <div className="bg-zinc-900/60 p-2.5 rounded-lg border border-zinc-800/70 space-y-1">
+                      <div className="font-semibold text-xs text-white flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        <span className="truncate">{ord.companyName}</span>
+                      </div>
+                      <div className="text-[11px] font-mono text-zinc-400">
+                        CNPJ: {ord.companyCnpj} • PO: <strong className="text-zinc-300">{ord.purchaseOrderNumber}</strong>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {localItems.length > 0 && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold">
+                          {localItems.length} itens CD Local
+                        </span>
+                      )}
+                      {supplierItems.length > 0 && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-orange-500/15 border border-orange-500/30 text-orange-300 font-semibold">
+                          {supplierItems.length} itens Fornecedor
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[10px] text-zinc-400">
+                        {ord.paymentMethod} • Frete {ord.shippingTerms}
+                      </div>
+                      <div className="text-sm font-mono font-bold text-white">
+                        {formatCurrency(ord.grandTotal)}
+                      </div>
+                    </div>
+
+                    <Link
+                      href={`/pedidos/${ord.id}`}
+                      className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
+                    >
+                      <span>Gerenciar</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </AdminShell>
+  );
+}
