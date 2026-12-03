@@ -1,5 +1,7 @@
 import {
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
@@ -21,6 +23,15 @@ export async function signInWithEmail(
   password: string
 ): Promise<User> {
   const credential = await signInWithEmailAndPassword(auth, email, password);
+  await updateLastLogin(credential.user.uid).catch(() => {
+    // Non-blocking if profile document does not exist yet
+  });
+  return credential.user;
+}
+
+export async function signInWithGoogle(): Promise<User> {
+  const provider = new GoogleAuthProvider();
+  const credential = await signInWithPopup(auth, provider);
   await updateLastLogin(credential.user.uid).catch(() => {
     // Non-blocking if profile document does not exist yet
   });

@@ -2,6 +2,7 @@ import { BaseEntity, DateField } from '../common';
 
 export type UserRole = 
   | 'super_admin'
+  | 'sub_admin'
   | 'commercial_manager'
   | 'sales_rep'
   | 'catalog_manager'
@@ -32,6 +33,12 @@ export interface UserProfile extends BaseEntity {
   isEmailVerified: boolean;
   isActive: boolean;
   lastLoginAt?: DateField;
+  customLimits?: {
+    maxDiscountPercent?: number;
+    maxQuoteValue?: number;
+    allowedModules?: string[];
+    canExportData?: boolean;
+  };
   preferences?: {
     language: 'pt-BR' | 'en' | 'es';
     currency: 'BRL' | 'USD';

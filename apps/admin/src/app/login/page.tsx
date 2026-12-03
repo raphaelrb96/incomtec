@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { signInWithGoogle, resolveUserSession, signOutUser } from '@/lib/auth/authService';
 import {
   ShieldCheck,
   Lock,
@@ -69,16 +70,30 @@ export default function AdminLoginPage() {
     setTimeout(() => otpRefs.current[0]?.focus(), 100);
   };
 
-  const handleSsoLogin = async (provider: string) => {
+  const handleGoogleLogin = async () => {
     setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setVerifiedEmail(`operador@incomtec.com.br (${provider})`);
-    setStep('2fa');
-    setIsSubmitting(false);
-    toast.info('Acesso corporativo validado', {
-      description: 'Conclua digitando o código de segurança de 6 dígitos.',
-    });
-    setTimeout(() => otpRefs.current[0]?.focus(), 100);
+    try {
+      const user = await signInWithGoogle();
+      const profile = await resolveUserSession(user);
+      if (!profile) {
+        await signOutUser();
+        toast.error('Acesso negado', {
+          description: 'Esta conta Google não está cadastrada ou não possui permissão administrativa.',
+        });
+        return;
+      }
+      setVerifiedEmail(profile.email);
+      setStep('2fa');
+      toast.info('Conta Google validada', {
+        description: 'Conclua digitando o código de segurança de 6 dígitos.',
+      });
+      setTimeout(() => otpRefs.current[0]?.focus(), 100);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Falha ao autenticar com o Google.';
+      toast.error('Erro no login com Google', { description: message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleOtpChange = (index: number, value: string) => {
@@ -322,11 +337,16 @@ export default function AdminLoginPage() {
               <button
                 type="button"
                 disabled={isSubmitting}
-                onClick={() => handleSsoLogin('Conta Corporativa')}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-900 text-xs font-semibold text-zinc-200 transition cursor-pointer"
+                onClick={handleGoogleLogin}
+                className="w-full flex items-center justify-center gap-2.5 py-2.5 px-3 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-900 text-xs font-semibold text-zinc-200 transition cursor-pointer disabled:opacity-50"
               >
-                <span className="w-2 h-2 rounded-xs bg-orange-400" />
-                <span>Entrar com E-mail Corporativo da Empresa</span>
+                <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#EA4335"
+                    d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
+                  />
+                </svg>
+                <span>Entrar com Google</span>
               </button>
             </div>
           ) : (

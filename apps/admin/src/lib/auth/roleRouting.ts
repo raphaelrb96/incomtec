@@ -2,6 +2,7 @@ import type { UserRole } from '@/types/auth';
 
 export const ADMIN_STAFF_ROLES: readonly UserRole[] = [
   'super_admin',
+  'sub_admin',
   'commercial_manager',
   'sales_rep',
   'catalog_manager',
@@ -30,6 +31,7 @@ export function isCustomerRole(role: UserRole): boolean {
 export function getDefaultRouteForRole(role: UserRole): string {
   switch (role) {
     case 'super_admin':
+    case 'sub_admin':
     case 'commercial_manager':
     case 'sales_rep':
       return '/';
