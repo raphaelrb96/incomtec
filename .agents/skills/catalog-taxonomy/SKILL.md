@@ -17,9 +17,10 @@ Esta skill orienta a criação consistente de **Departamentos**, **Categorias** 
 
 ### Departamento (`nodeType: "department"`)
 - `nodeType`: `"department"`
-- `code`: código curto único em caixa alta (ex.: `"AUT"`, `"SEN"`, `"POT"`, `"CON"`)
-- `name`: nome legível em PT-BR (ex.: `"Automação Industrial"`)
-- `slug`: kebab-case sem acentos (ex.: `"automacao-industrial"`)
+- `sectionType`: sessão principal do catálogo (ex.: `"Electronic Components"`, `"Automação Industrial"`)
+- `code`: código curto único em caixa alta (ex.: `"SEM"`, `"CON"`, `"AUT-CTL"`, `"AUT-SEN"`)
+- `name`: nome legível em PT-BR (ex.: `"Controladores e CLPs"`)
+- `slug`: kebab-case sem acentos (ex.: `"controladores-e-clps"`)
 - `categoryCount`: número de categorias filhas (`number`)
 - `productCount`: contagem de SKUs (`number`, inicia em `0`)
 - `isActive`: `true`
@@ -58,3 +59,11 @@ Sempre que for criar ou atualizar departamentos/categorias:
    - Ao criar uma categoria vinculada a um departamento, incrementar `categoryCount` no departamento pai.
 4. **Auto-atualizar esta skill:**
    - Após criar/alterar departamentos, categorias ou novos atributos/unidades, atualize [taxonomy-registry.json](./references/taxonomy-registry.json) com os novos registros e `lastSyncedAt` para que a próxima execução já conheça toda a árvore atualizada.
+
+---
+
+## 3. Resumo da Taxonomia Atual (Sincronizada)
+
+- **Total:** **37 departamentos** e **571 categorias** no Firestore (`default` / `categories`).
+- **Sessão `Electronic Components`:** 17 departamentos (`SEM`, `PRT`, `CON`, `ELM`, `EMB`, `ENC`, `DEV`, `LED`, `OPT`, `PAS`, `PWR`, `RFW`, `SEN`, `TST`, `THM`, `TLS`, `WIR`).
+- **Sessão `Automação Industrial`:** 20 departamentos (`AUT-BRK`, `AUT-REL`, `AUT-CTL`, `AUT-ENC`, `AUT-IO`, `AUT-HMI`, `AUT-LGT`, `AUT-MOT`, `AUT-NET`, `AUT-MTR`, `AUT-PWR`, `AUT-SWI`, `AUT-ROB`, `AUT-SEN`, `AUT-TBL`, `AUT-THM`, `AUT-TLS`, `AUT-VLV`, `AUT-WIR`, `AUT-WCM`).

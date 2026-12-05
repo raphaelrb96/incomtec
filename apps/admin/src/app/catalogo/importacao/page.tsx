@@ -19,11 +19,28 @@ import {
   Layers,
   CheckSquare,
   Square,
-  Wand2,
-  Edit3,
+  Kanban,
+  LayoutGrid,
+  ArrowRight,
+  ArrowLeft,
+  Trash2,
+  Clock,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { collection, addDoc, doc, getDoc, setDoc, increment, serverTimestamp } from 'firebase/firestore';
+import {
+  collection,
+  addDoc,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  increment,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { categoriesRepo } from '@/lib/firestore/repository';
 import type {
@@ -32,6 +49,10 @@ import type {
   ImportSource,
 } from '@/app/api/catalogo/import-search/route';
 import { cn } from '@/lib/utils';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+
+type ViewContainer = 'search' | 'kanban' | 'grid';
+type PipelineStage = 'captured' | 'enriching' | 'review' | 'published';
 
 const MANUAL_OPTIONS = [
   { value: 'mouser', label: 'Mouser Electronics', description: 'Part Numbers & Datasheets B2B' },
@@ -45,13 +66,12 @@ const AI_OPTIONS = [
   { value: 'openai', label: 'OpenAI GPT', description: 'Catálogo Assistido' },
 ];
 
-interface DeptNode {
-  id: string;
-  name: string;
-  slug: string;
-  code: string;
-  categoryCount: number;
-}
+const KANBAN_COLUMNS: { id: PipelineStage; label: string; subtitle: string; color: string }[] = [
+  { id: 'captured', label: '1. Capturados (APIs)', subtitle: 'Busca manual aguardando normalização', color: 'border-zinc-700 bg-zinc-900/60' },
+  { id: 'enriching', label: '2. Enriquecimento', subtitle: 'Padronização PT-BR e atributos', color: 'border-sky-500/30 bg-sky-950/20' },
+  { id: 'review', label: '3. Revisão & Conferência', subtitle: 'Pronto para análise final (IA entra aqui)', color: 'border-amber-500/30 bg-amber-950/20' },
+  { id: 'published', label: '4. Publicados', subtitle: 'Ativos no catálogo oficial', color: 'border-emerald-500/30 bg-emerald-950/20' },
+];
 
 interface CatNode {
   id: string;
@@ -61,63 +81,79 @@ interface CatNode {
   departmentName: string;
 }
 
+interface PipelineProduct {
+  id: string;
+  title: string;
+  mpn: string;
+  manufacturer: string;
+  description: string;
+  price?: number;
+  currency?: string;
+  imageUrl?: string;
+  datasheetUrl?: string;
+  source: string;
+  engineMode: EngineMode;
+  pipelineStage: PipelineStage;
+  status: 'draft' | 'published' | 'quote_only';
+  departmentId: string;
+  departmentName: string;
+  categoryId: string;
+  categoryName: string;
+  specs: Record<string, string>;
+  updatedAtMs: number;
+}
+
 function normalizeText(val: string): string {
-  return val
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+  return val.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 function toSlug(val: string): string {
-  return normalizeText(val)
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  return normalizeText(val).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 export default function CatalogoImportacaoPage() {
+  const [viewContainer, setViewContainer] = useState<ViewContainer>('search');
   const [query, setQuery] = useState('');
   const [engineMode, setEngineMode] = useState<EngineMode>('manual');
   const [source, setSource] = useState<ImportSource>('mouser');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ImportProductCandidate[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [importedIds, setImportedIds] = useState<Record<string, boolean>>({});
-  const [importingId, setImportingId] = useState<string | null>(null);
+  const [savingToPipeline, setSavingToPipeline] = useState(false);
+
+  // Pipeline salvo no Firestore + MPNs já existentes no catálogo
+  const [pipelineItems, setPipelineItems] = useState<PipelineProduct[]>([]);
+  const [existingCatalogMpns, setExistingCatalogMpns] = useState<Set<string>>(new Set());
 
   // Taxonomia do Firestore
-  const [departments, setDepartments] = useState<DeptNode[]>([]);
   const [categories, setCategories] = useState<CatNode[]>([]);
-  const [manualCategoryOverrides, setManualCategoryOverrides] = useState<
-    Record<string, { deptId: string; deptName: string; catId: string; catName: string }>
-  >({});
+  const [credentials, setCredentials] = useState<Record<string, string>>({});
 
-  // Ações em massa
+  // Multiseleção & Ações em massa (funciona nos 3 containers)
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDrawerOpen, setBulkDrawerOpen] = useState(false);
   const [bulkStatus, setBulkStatus] = useState<'draft' | 'published' | 'quote_only'>('draft');
-  const [bulkMarkupPct, setBulkMarkupPct] = useState('0');
+  const [bulkStage, setBulkStage] = useState<PipelineStage | ''>('');
   const [bulkCategoryId, setBulkCategoryId] = useState('');
+  const [bulkMarkupPct, setBulkMarkupPct] = useState('0');
+  const [bulkAttrKey, setBulkAttrKey] = useState('');
+  const [bulkAttrValue, setBulkAttrValue] = useState('');
   const [bulkSaving, setBulkSaving] = useState(false);
 
-  // Credenciais salvas em settings/integrations
-  const [credentials, setCredentials] = useState<Record<string, string>>({});
+  // Filtros do container Grade (exibe todos os itens filtrados)
+  const [gridSearch, setGridSearch] = useState('');
+  const [gridDeptFilter, setGridDeptFilter] = useState('all');
+  const [gridCatFilter, setGridCatFilter] = useState('all');
+  const [gridStageFilter, setGridStageFilter] = useState<'all' | PipelineStage>('all');
+  const [gridStatusFilter, setGridStatusFilter] = useState<'all' | 'draft' | 'published' | 'quote_only'>('all');
+  const [gridTypeFilter, setGridTypeFilter] = useState('all');
 
   useEffect(() => {
     const unsubCat = categoriesRepo.subscribe(
       (docs) => {
-        const depts: DeptNode[] = [];
         const cats: CatNode[] = [];
         docs.forEach((d) => {
-          if (d.nodeType === 'department') {
-            depts.push({
-              id: d.id,
-              name: String(d.name || 'Departamento'),
-              slug: String(d.slug || d.id),
-              code: String(d.code || d.id),
-              categoryCount: Number(d.categoryCount ?? 0),
-            });
-          } else {
+          if (d.nodeType !== 'department') {
             cats.push({
               id: d.id,
               name: String(d.name || 'Categoria'),
@@ -127,11 +163,48 @@ export default function CatalogoImportacaoPage() {
             });
           }
         });
-        setDepartments(depts);
         setCategories(cats);
       },
       () => {}
     );
+
+    const unsubPipeline = onSnapshot(collection(db, 'import_pipeline'), (snap) => {
+      const items: PipelineProduct[] = snap.docs.map((d) => {
+        const data = d.data();
+        const ts = data.updatedAt as Timestamp | undefined;
+        return {
+          id: d.id,
+          title: String(data.title || data.mpn || 'Sem título'),
+          mpn: String(data.mpn || ''),
+          manufacturer: String(data.manufacturer || ''),
+          description: String(data.description || ''),
+          price: typeof data.price === 'number' ? data.price : undefined,
+          currency: String(data.currency || 'BRL'),
+          imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
+          datasheetUrl: data.datasheetUrl ? String(data.datasheetUrl) : undefined,
+          source: String(data.source || 'manual'),
+          engineMode: (data.engineMode as EngineMode) || 'manual',
+          pipelineStage: (data.pipelineStage as PipelineStage) || 'captured',
+          status: (data.status as 'draft' | 'published' | 'quote_only') || 'draft',
+          departmentId: String(data.departmentId || ''),
+          departmentName: String(data.departmentName || 'Geral'),
+          categoryId: String(data.categoryId || ''),
+          categoryName: String(data.categoryName || 'Sem categoria'),
+          specs: (data.specs as Record<string, string>) || {},
+          updatedAtMs: ts ? ts.toMillis() : Date.now(),
+        };
+      });
+      setPipelineItems(items);
+    });
+
+    const unsubProducts = onSnapshot(collection(db, 'products'), (snap) => {
+      const mpns = new Set<string>();
+      snap.docs.forEach((d) => {
+        const mpn = normalizeText(String(d.data().mpn || d.data().sku || ''));
+        if (mpn) mpns.add(mpn);
+      });
+      setExistingCatalogMpns(mpns);
+    });
 
     getDoc(doc(db, 'settings', 'integrations'))
       .then((snap) => {
@@ -148,8 +221,18 @@ export default function CatalogoImportacaoPage() {
       })
       .catch(() => {});
 
-    return () => unsubCat();
+    return () => {
+      unsubCat();
+      unsubPipeline();
+      unsubProducts();
+    };
   }, []);
+
+  // Limpa seleção ao trocar de container
+  const handleSwitchContainer = (next: ViewContainer) => {
+    setSelectedIds([]);
+    setViewContainer(next);
+  };
 
   const handleEngineSwitch = (mode: EngineMode) => {
     setEngineMode(mode);
@@ -157,9 +240,6 @@ export default function CatalogoImportacaoPage() {
   };
 
   const findTaxonomyMatch = (item: ImportProductCandidate) => {
-    if (manualCategoryOverrides[item.id]) {
-      return manualCategoryOverrides[item.id];
-    }
     const rawCat = normalizeText(item.category || '');
     if (rawCat) {
       const catMatch = categories.find(
@@ -168,90 +248,17 @@ export default function CatalogoImportacaoPage() {
           normalizeText(c.name).includes(rawCat) ||
           rawCat.includes(normalizeText(c.name))
       );
-      if (catMatch) {
-        return {
-          deptId: catMatch.departmentId,
-          deptName: catMatch.departmentName,
-          catId: catMatch.id,
-          catName: catMatch.name,
-        };
-      }
+      if (catMatch) return catMatch;
     }
     return null;
-  };
-
-  const handleAutoCreateTaxonomy = async (item: ImportProductCandidate) => {
-    const catName = (item.category || `${item.title.split(' ').slice(0, 2).join(' ')}`).trim();
-    const deptName = (item.departmentSuggestion || 'Componentes Eletrônicos').trim();
-
-    try {
-      let targetDept = departments.find(
-        (d) => normalizeText(d.name) === normalizeText(deptName)
-      );
-      if (!targetDept) {
-        const deptSlug = toSlug(deptName) || 'geral';
-        const deptCode = deptName.slice(0, 3).toUpperCase();
-        const deptId = await categoriesRepo.create({
-          nodeType: 'department',
-          name: deptName,
-          slug: deptSlug,
-          code: deptCode,
-          sectionType: deptName,
-          categoryCount: 0,
-          productCount: 0,
-          isActive: true,
-        });
-        targetDept = {
-          id: deptId,
-          name: deptName,
-          slug: deptSlug,
-          code: deptCode,
-          categoryCount: 0,
-        };
-      }
-
-      const catId = await categoriesRepo.create({
-        nodeType: 'category',
-        name: catName,
-        slug: toSlug(catName) || `cat-${Date.now()}`,
-        code: `${targetDept.code}-${toSlug(catName).slice(0, 4).toUpperCase()}`,
-        departmentId: targetDept.id,
-        departmentName: targetDept.name,
-        level: 1,
-        productCount: 0,
-        isActive: true,
-        attributeTemplates: [],
-      });
-
-      await categoriesRepo.update(targetDept.id, {
-        categoryCount: targetDept.categoryCount + 1,
-      });
-
-      setManualCategoryOverrides((prev) => ({
-        ...prev,
-        [item.id]: {
-          deptId: targetDept.id,
-          deptName: targetDept.name,
-          catId,
-          catName,
-        },
-      }));
-
-      toast.success(`Categoria "${catName}" criada em "${targetDept.name}"!`);
-    } catch (err) {
-      toast.error('Erro ao criar departamento/categoria', {
-        description: err instanceof Error ? err.message : 'Tente novamente.',
-      });
-    }
   };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) {
-      toast.error('Digite um termo, SKU ou Part Number para buscar.');
+      toast.error('Digite um Part Number (MPN), modelo ou descrição.');
       return;
     }
-
     setLoading(true);
     setWarnings([]);
     setSelectedIds([]);
@@ -259,505 +266,814 @@ export default function CatalogoImportacaoPage() {
       const res = await fetch('/api/catalogo/import-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: query.trim(),
-          engineMode,
-          source,
-          credentials,
-        }),
+        body: JSON.stringify({ query: query.trim(), engineMode, source, credentials }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro ao buscar produtos.');
-
-      setResults(data.results || []);
-      setWarnings(data.warnings || []);
-
-      if ((data.warnings || []).length === 0) {
-        const today = new Date().toISOString().slice(0, 10);
-        setDoc(
-          doc(db, 'settings', 'integrations_usage'),
-          { [source]: { used: increment(1), dateKey: today, updatedAt: serverTimestamp() } },
-          { merge: true }
-        ).catch(() => {});
-      }
-    } catch (err) {
-      toast.error('Erro na busca externa', {
-        description: err instanceof Error ? err.message : 'Falha na busca.',
+      if (!res.ok) throw new Error(data.error || 'Erro ao consultar');
+      const rawResults: ImportProductCandidate[] = data.results || [];
+      const pipelineMpns = new Set(pipelineItems.map((p) => normalizeText(p.mpn)).filter(Boolean));
+      const filteredResults = rawResults.filter((item) => {
+        const normMpn = normalizeText(item.partNumber || '');
+        if (!normMpn) return true;
+        return !existingCatalogMpns.has(normMpn) && !pipelineMpns.has(normMpn);
       });
+      const skippedCount = rawResults.length - filteredResults.length;
+      const nextWarnings: string[] = [...(data.warnings || [])];
+      if (skippedCount > 0) {
+        nextWarnings.push(`${skippedCount} produto(s) já cadastrado(s) no catálogo ou pipeline foram ocultados.`);
+      }
+      setResults(filteredResults);
+      setWarnings(nextWarnings);
+      if (filteredResults.length === 0) toast.info('Nenhum produto novo encontrado.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro na busca');
     } finally {
       setLoading(false);
     }
   };
 
-  const saveProductToFirestore = async (
-    item: ImportProductCandidate,
-    overrides?: { status?: string; markupPct?: number; cat?: CatNode | null }
-  ) => {
-    const matched = findTaxonomyMatch(item);
-    const catObj = overrides?.cat;
-    const base = item.price ?? 0;
-    const markup = overrides?.markupPct ?? 0;
-    const finalPrice = Number((base * (1 + markup / 100)).toFixed(2));
-
-    await addDoc(collection(db, 'products'), {
-      name: item.title,
-      sku: `${item.source.toUpperCase()}-${item.partNumber}`.slice(0, 40),
-      partNumber: item.partNumber,
-      manufacturerName: item.manufacturer,
-      departmentId: catObj?.departmentId || matched?.deptId || 'geral',
-      categoryId: catObj?.id || matched?.catId || 'geral',
-      categoryName: catObj?.name || matched?.catName || item.category || 'Geral',
-      basePrice: finalPrice,
-      currency: item.currency,
-      stockAvailable: item.stock ?? 0,
-      status: overrides?.status || 'draft',
-      imageUrl: item.imageUrl || null,
-      datasheetUrl: item.datasheetUrl || null,
-      externalUrl: item.productUrl || null,
-      importSource: item.source,
-      specs: item.specs,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   };
 
-  const handleImportSingle = async (item: ImportProductCandidate) => {
-    setImportingId(item.id);
+  // Salva resultados selecionados da Busca no Pipeline (Kanban/Grade)
+  const handleSaveSearchToPipeline = async () => {
+    const chosen = results.filter((r) => selectedIds.includes(r.id));
+    if (chosen.length === 0) return;
+
+    setSavingToPipeline(true);
+    // Busca manual -> Etapa 1 (captured); Busca com IA -> Etapa 3 (review)
+    const initialStage: PipelineStage = engineMode === 'ai' ? 'review' : 'captured';
+
     try {
-      await saveProductToFirestore(item);
-      setImportedIds((prev) => ({ ...prev, [item.id]: true }));
-      toast.success('Produto importado como rascunho!', {
-        description: `${item.title} (${item.partNumber})`,
-      });
+      for (const item of chosen) {
+        const cat = findTaxonomyMatch(item);
+        const docId = toSlug(`${item.manufacturer || 'gen'}-${item.partNumber || item.id}`) || `imp-${Date.now()}`;
+        await setDoc(
+          doc(db, 'import_pipeline', docId),
+          {
+            title: item.title,
+            mpn: item.partNumber || '',
+            manufacturer: item.manufacturer || '',
+            description: item.category || '',
+            price: item.price ?? null,
+            currency: item.currency || 'BRL',
+            imageUrl: item.imageUrl || null,
+            datasheetUrl: item.datasheetUrl || null,
+            source: item.source,
+            engineMode,
+            pipelineStage: initialStage,
+            status: 'draft',
+            departmentId: cat?.departmentId || '',
+            departmentName: cat?.departmentName || item.departmentSuggestion || 'Geral',
+            categoryId: cat?.id || '',
+            categoryName: cat?.name || item.category || 'Sem categoria',
+            specs: item.specs || {},
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+      toast.success(
+        `${chosen.length} produto(s) salvo(s) na etapa "${
+          initialStage === 'review' ? '3. Revisão & Conferência' : '1. Capturados (APIs)'
+        }"!`
+      );
+      setSelectedIds([]);
+      setViewContainer('kanban');
     } catch (err) {
-      toast.error('Falha ao importar produto', {
-        description: err instanceof Error ? err.message : 'Erro ao salvar.',
-      });
+      toast.error(err instanceof Error ? err.message : 'Erro ao salvar no pipeline');
     } finally {
-      setImportingId(null);
+      setSavingToPipeline(false);
     }
   };
 
-  const handleBulkSave = async () => {
-    const selectedItems = results.filter((r) => selectedIds.includes(r.id));
-    if (selectedItems.length === 0) return;
-
-    setBulkSaving(true);
-    const chosenCat = categories.find((c) => c.id === bulkCategoryId) || null;
-    const markup = Number(bulkMarkupPct || 0);
-
+  const handleMoveStage = async (id: string, nextStage: PipelineStage) => {
     try {
-      await Promise.all(
-        selectedItems.map((item) =>
-          saveProductToFirestore(item, {
-            status: bulkStatus,
-            markupPct: markup,
-            cat: chosenCat,
-          })
-        )
-      );
-      const nextImported = { ...importedIds };
-      selectedItems.forEach((it) => {
-        nextImported[it.id] = true;
+      await updateDoc(doc(db, 'import_pipeline', id), {
+        pipelineStage: nextStage,
+        updatedAt: serverTimestamp(),
       });
-      setImportedIds(nextImported);
-      setSelectedIds([]);
+    } catch {
+      toast.error('Erro ao mover etapa.');
+    }
+  };
+
+  const handleApplyBulkPipeline = async () => {
+    if (selectedIds.length === 0) return;
+    setBulkSaving(true);
+    try {
+      const forcedCat = bulkCategoryId ? categories.find((c) => c.id === bulkCategoryId) : null;
+      const markup = Number(bulkMarkupPct) || 0;
+
+      for (const id of selectedIds) {
+        const item = pipelineItems.find((p) => p.id === id);
+        if (!item) continue;
+
+        const nextSpecs = { ...item.specs };
+        if (bulkAttrKey.trim() && bulkAttrValue.trim()) {
+          nextSpecs[bulkAttrKey.trim()] = bulkAttrValue.trim();
+        }
+
+        const nextPrice =
+          typeof item.price === 'number' && markup !== 0
+            ? Number((item.price * (1 + markup / 100)).toFixed(2))
+            : item.price ?? null;
+
+        const nextStage = bulkStage || (bulkStatus === 'published' ? 'published' : item.pipelineStage);
+
+        await updateDoc(doc(db, 'import_pipeline', id), {
+          status: bulkStatus,
+          pipelineStage: nextStage,
+          ...(forcedCat
+            ? {
+                departmentId: forcedCat.departmentId,
+                departmentName: forcedCat.departmentName,
+                categoryId: forcedCat.id,
+                categoryName: forcedCat.name,
+              }
+            : {}),
+          specs: nextSpecs,
+          price: nextPrice,
+          updatedAt: serverTimestamp(),
+        });
+
+        // Se publicado, grava também na coleção oficial `products`
+        if (bulkStatus === 'published' || nextStage === 'published') {
+          const finalCatId = forcedCat?.id || item.categoryId;
+          const finalDeptId = forcedCat?.departmentId || item.departmentId;
+          await addDoc(collection(db, 'products'), {
+            name: item.title,
+            slug: toSlug(`${item.mpn}-${item.title}`).slice(0, 80),
+            mpn: item.mpn,
+            sku: item.mpn,
+            manufacturer: item.manufacturer,
+            description: item.description,
+            price: nextPrice,
+            currency: item.currency || 'BRL',
+            imageUrl: item.imageUrl || null,
+            datasheetUrl: item.datasheetUrl || null,
+            departmentId: finalDeptId,
+            departmentName: forcedCat?.departmentName || item.departmentName,
+            categoryId: finalCatId,
+            categoryName: forcedCat?.name || item.categoryName,
+            specs: nextSpecs,
+            status: 'published',
+            isActive: true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          if (finalCatId) {
+            await setDoc(doc(db, 'categories', finalCatId), { productCount: increment(1) }, { merge: true });
+          }
+          if (finalDeptId) {
+            await setDoc(doc(db, 'categories', finalDeptId), { productCount: increment(1) }, { merge: true });
+          }
+        }
+      }
+
+      toast.success(`${selectedIds.length} produto(s) atualizado(s) em massa!`);
       setBulkDrawerOpen(false);
-      toast.success(`${selectedItems.length} produtos importados em massa!`);
+      setBulkAttrKey('');
+      setBulkAttrValue('');
+      setSelectedIds([]);
     } catch (err) {
-      toast.error('Erro na importação em massa', {
-        description: err instanceof Error ? err.message : 'Tente novamente.',
-      });
+      toast.error(err instanceof Error ? err.message : 'Erro na ação em massa');
     } finally {
       setBulkSaving(false);
     }
   };
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedIds.length === results.length) {
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
+    try {
+      for (const id of selectedIds) {
+        await deleteDoc(doc(db, 'import_pipeline', id));
+      }
+      toast.success(`${selectedIds.length} item(ns) removido(s) do pipeline.`);
       setSelectedIds([]);
-    } else {
-      setSelectedIds(results.map((r) => r.id));
+    } catch {
+      toast.error('Erro ao remover itens.');
     }
   };
 
-  const activeSourceOptions = useMemo(
-    () => (engineMode === 'manual' ? MANUAL_OPTIONS : AI_OPTIONS),
-    [engineMode]
-  );
+  // Opções únicas para os filtros da Grade + listagem completa ordenada
+  const gridFilterOptions = useMemo(() => {
+    const departments = Array.from(
+      new Set(pipelineItems.map((i) => i.departmentName).filter(Boolean))
+    ).sort();
+    const categoryNames = Array.from(
+      new Set(
+        pipelineItems
+          .filter((i) => gridDeptFilter === 'all' || i.departmentName === gridDeptFilter)
+          .map((i) => i.categoryName)
+          .filter(Boolean)
+      )
+    ).sort();
+    const sources = Array.from(
+      new Set(pipelineItems.map((i) => i.source).filter(Boolean))
+    ).sort();
+    return { departments, categoryNames, sources };
+  }, [pipelineItems, gridDeptFilter]);
+
+  const sortedGridItems = useMemo(() => {
+    const q = normalizeText(gridSearch);
+    return [...pipelineItems]
+      .filter((item) => {
+        if (gridDeptFilter !== 'all' && item.departmentName !== gridDeptFilter) return false;
+        if (gridCatFilter !== 'all' && item.categoryName !== gridCatFilter) return false;
+        if (gridStageFilter !== 'all' && item.pipelineStage !== gridStageFilter) return false;
+        if (gridStatusFilter !== 'all' && item.status !== gridStatusFilter) return false;
+        if (gridTypeFilter !== 'all' && item.source !== gridTypeFilter) return false;
+        if (q) {
+          const hay = normalizeText(`${item.title} ${item.mpn} ${item.manufacturer}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+  }, [
+    pipelineItems,
+    gridSearch,
+    gridDeptFilter,
+    gridCatFilter,
+    gridStageFilter,
+    gridStatusFilter,
+    gridTypeFilter,
+  ]);
 
   return (
     <AdminShell
       title="Importação de Produtos"
-      subtitle="Busque por APIs de catálogo (Manual) ou motores de IA, faça correspondência de taxonomia e importe em massa"
-      actions={
+      subtitle="Busque via APIs ou IA, organize no Kanban e edite atributos em massa"
+    >
+      {/* Barra Superior: Switch de Container + Contadores */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3">
+        <div className="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+          <button
+            type="button"
+            onClick={() => handleSwitchContainer('search')}
+            className={cn(
+              'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
+              viewContainer === 'search'
+                ? 'bg-amber-500 text-zinc-950'
+                : 'text-zinc-400 hover:text-zinc-100'
+            )}
+          >
+            <Search className="w-3.5 h-3.5" />
+            1. Busca (APIs / IA)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchContainer('kanban')}
+            className={cn(
+              'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
+              viewContainer === 'kanban'
+                ? 'bg-amber-500 text-zinc-950'
+                : 'text-zinc-400 hover:text-zinc-100'
+            )}
+          >
+            <Kanban className="w-3.5 h-3.5" />
+            2. Kanban ({pipelineItems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchContainer('grid')}
+            className={cn(
+              'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
+              viewContainer === 'grid'
+                ? 'bg-amber-500 text-zinc-950'
+                : 'text-zinc-400 hover:text-zinc-100'
+            )}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            3. Grade
+          </button>
+        </div>
+
         <Link
           href="/integracoes"
-          className="px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-500/40 text-xs font-semibold text-zinc-200 flex items-center gap-2"
+          className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-amber-400 transition-colors px-3 py-1.5"
         >
-          <Settings className="w-4 h-4 text-amber-400" />
-          Gerenciar Integrações
+          <Settings className="w-3.5 h-3.5" />
+          Configurar APIs
         </Link>
-      }
-    >
-      <div className="space-y-5 max-w-[1680px] mx-auto">
-        {/* Container de Busca com Switch IA / Manual + SelectDropdown */}
-        <form
-          onSubmit={handleSearch}
-          className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Switch Tipo de Motor de Busca (Manual / IA) */}
-            <div className="inline-flex items-center bg-zinc-900 border border-zinc-800 rounded-xl p-1 text-xs font-bold">
+      </div>
+
+      {/* Barra Flutuante de Ações em Massa */}
+      {selectedIds.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+            <CheckSquare className="w-4 h-4" />
+            {selectedIds.length} produto(s) selecionado(s)
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {viewContainer === 'search' ? (
               <button
                 type="button"
-                onClick={() => handleEngineSwitch('manual')}
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition cursor-pointer',
-                  engineMode === 'manual'
-                    ? 'bg-amber-500 text-zinc-950 shadow-xs'
-                    : 'text-zinc-400 hover:text-white'
-                )}
+                disabled={savingToPipeline}
+                onClick={handleSaveSearchToPipeline}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors disabled:opacity-50"
               >
-                <Cpu className="w-3.5 h-3.5" />
-                <span>Manual (APIs)</span>
+                {savingToPipeline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                Salvar no Pipeline ({engineMode === 'ai' ? 'Etapa 3: Revisão' : 'Etapa 1: Capturados'})
               </button>
-              <button
-                type="button"
-                onClick={() => handleEngineSwitch('ai')}
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition cursor-pointer',
-                  engineMode === 'ai'
-                    ? 'bg-amber-500 text-zinc-950 shadow-xs'
-                    : 'text-zinc-400 hover:text-white'
-                )}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Inteligência Artificial</span>
-              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setBulkDrawerOpen(true)}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  Editar Atributos / Publicar em Massa
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteSelected}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Remover
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium"
+            >
+              Limpar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* CONTAINER 1: BUSCA (APIs MANUAIS OU IA) */}
+      {viewContainer === 'search' && (
+        <div className="space-y-5">
+          <form
+            onSubmit={handleSearch}
+            className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Switch Manual vs IA */}
+              <div className="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => handleEngineSwitch('manual')}
+                  className={cn(
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+                    engineMode === 'manual' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                  )}
+                >
+                  <Cpu className="w-3.5 h-3.5" />
+                  Busca Manual (APIs → Etapa 1)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleEngineSwitch('ai')}
+                  className={cn(
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+                    engineMode === 'ai' ? 'bg-amber-500/20 text-amber-300' : 'text-zinc-500 hover:text-zinc-300'
+                  )}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Busca com IA (Completos → Etapa 3)
+                </button>
+              </div>
+
+              <div className="w-64">
+                <SelectDropdown
+                  value={source}
+                  onChange={(v) => setSource(v as ImportSource)}
+                  options={engineMode === 'manual' ? MANUAL_OPTIONS : AI_OPTIONS}
+                  className="w-full"
+                  buttonClassName="w-full min-w-0 normal-case font-medium"
+                />
+              </div>
             </div>
 
-            <SelectDropdown
-              value={source}
-              onChange={(val) => setSource(val as ImportSource)}
-              sectionLabel={engineMode === 'manual' ? 'APIs de Produtos' : 'Motores de IA'}
-              buttonClassName="normal-case font-bold min-w-[230px]"
-              options={activeSourceOptions}
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <div className="flex gap-2">
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
                   engineMode === 'manual'
-                    ? 'Digite SKU, Part Number ou palavra-chave...'
-                    : 'Descreva o produto ou família industrial para a IA...'
+                    ? 'Ex: E2B-M12KS04-M1-B1, 6ES7214-1AG40-0XB0...'
+                    : 'Ex: Gere 10 sensores indutivos M12 24VDC PNP IP67 reais da Omron/Sick...'
                 }
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500"
               />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-xs font-extrabold uppercase tracking-wide text-zinc-950 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              Buscar Produtos
-            </button>
-          </div>
-        </form>
-
-        {warnings.length > 0 && (
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5 space-y-1">
-            {warnings.map((w, idx) => (
-              <p key={idx} className="text-xs text-amber-300 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {w}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {/* Barra de Ações em Massa */}
-        {results.length > 0 && (
-          <section className="bg-zinc-950 border border-zinc-800/90 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
               <button
-                type="button"
-                onClick={toggleSelectAll}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-amber-300 cursor-pointer"
+                type="submit"
+                disabled={loading}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors disabled:opacity-50"
               >
-                {selectedIds.length === results.length ? (
-                  <CheckSquare className="w-4 h-4 text-amber-400" />
-                ) : (
-                  <Square className="w-4 h-4 text-zinc-500" />
-                )}
-                <span>
-                  {selectedIds.length === results.length
-                    ? 'Desmarcar Todos'
-                    : `Selecionar Todos (${results.length})`}
-                </span>
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                Buscar
               </button>
-              {selectedIds.length > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold">
-                  {selectedIds.length} selecionados
-                </span>
-              )}
             </div>
+          </form>
 
-            {selectedIds.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setBulkDrawerOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-500/40 text-xs font-semibold text-zinc-200 cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Editar em Massa</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={bulkSaving}
-                  onClick={handleBulkSave}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
-                >
-                  {bulkSaving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5" />
-                  )}
-                  <span>Salvar {selectedIds.length} Selecionados</span>
-                </button>
-              </div>
-            )}
-          </section>
-        )}
+          {warnings.length > 0 && (
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-300 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>{warnings.join(' | ')}</div>
+            </div>
+          )}
 
-        {/* Grid de Resultados */}
-        {results.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {results.map((item) => {
-              const isImported = Boolean(importedIds[item.id]);
-              const isImporting = importingId === item.id;
-              const isSelected = selectedIds.includes(item.id);
-              const matched = findTaxonomyMatch(item);
-
-              return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    'bg-zinc-950 border rounded-2xl p-4 flex flex-col justify-between gap-4 transition',
-                    isSelected ? 'border-amber-500/60 ring-1 ring-amber-500/20' : 'border-zinc-800/90'
-                  )}
-                >
-                  <div className="space-y-3">
+          {results.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {results.map((item) => {
+                const selected = selectedIds.includes(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => toggleSelect(item.id)}
+                    className={cn(
+                      'cursor-pointer rounded-2xl border p-4 transition-all space-y-2.5',
+                      selected
+                        ? 'border-amber-500 bg-amber-500/5'
+                        : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
+                    )}
+                  >
                     <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleSelect(item.id)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400 hover:text-amber-300 cursor-pointer"
-                      >
-                        {isSelected ? (
-                          <CheckSquare className="w-4 h-4 text-amber-400" />
+                      <div className="flex items-center gap-2">
+                        {selected ? (
+                          <CheckSquare className="w-4 h-4 text-amber-400 shrink-0" />
                         ) : (
-                          <Square className="w-4 h-4 text-zinc-600" />
+                          <Square className="w-4 h-4 text-zinc-600 shrink-0" />
                         )}
-                        <span>Selecionar</span>
-                      </button>
-
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">
+                          {item.partNumber || 'N/A'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] uppercase tracking-wider text-zinc-500">
                         {item.source}
                       </span>
                     </div>
-
-                    <div className="flex items-start gap-3">
-                      {item.imageUrl ? (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.title}
-                          className="w-16 h-16 rounded-xl object-contain bg-white p-1 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500 text-xs shrink-0">
-                          Sem foto
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-semibold text-zinc-100 line-clamp-2">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-zinc-400 font-mono mt-0.5 truncate">
-                          MPN: {item.partNumber} · {item.manufacturer}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Correspondência de Departamento e Categoria */}
-                    {matched ? (
-                      <div className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2 text-[11px] text-emerald-300">
-                        <Layers className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate font-semibold">
-                          {matched.deptName} › {matched.catName}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-amber-300 truncate">
-                          Sem categoria no DB ({item.category || 'Não classificada'})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleAutoCreateTaxonomy(item)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-[10px] shrink-0 cursor-pointer"
+                    <h3 className="text-sm font-semibold text-zinc-100 line-clamp-2">{item.title}</h3>
+                    <p className="text-xs text-zinc-400 line-clamp-2">{item.category || item.departmentSuggestion || ''}</p>
+                    <div className="flex items-center justify-between pt-1 text-xs text-zinc-500">
+                      <span>{item.manufacturer || 'Fabricante N/I'}</span>
+                      {item.datasheetUrl && (
+                        <a
+                          href={item.datasheetUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-1 text-amber-400 hover:underline"
                         >
-                          <Wand2 className="w-3 h-3" />
-                          <span>Criar Depto/Cat</span>
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between text-xs border-t border-zinc-800 pt-2">
-                      <span className="text-zinc-400">
-                        Preço:{' '}
-                        <strong className="text-emerald-400 font-mono">
-                          {item.price !== null ? `${item.currency} ${item.price.toFixed(2)}` : 'Sob consulta'}
-                        </strong>
-                      </span>
-                      <span className="text-zinc-400">
-                        Estoque:{' '}
-                        <strong className="text-zinc-200 font-mono">
-                          {item.stock !== null ? item.stock : '—'}
-                        </strong>
-                      </span>
+                          <FileText className="w-3 h-3" /> Datasheet
+                        </a>
+                      )}
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
-                  <div className="flex items-center gap-2 pt-2 border-t border-zinc-800">
-                    <button
-                      type="button"
-                      disabled={isImported || isImporting}
-                      onClick={() => handleImportSingle(item)}
-                      className={cn(
-                        'flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer',
-                        isImported
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-amber-500 hover:bg-amber-400 text-zinc-950 disabled:opacity-50'
-                      )}
-                    >
-                      {isImporting ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : isImported ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      ) : (
-                        <Download className="w-3.5 h-3.5" />
-                      )}
-                      {isImported ? 'Importado' : 'Importar Rascunho'}
-                    </button>
-
-                    {item.datasheetUrl && (
-                      <a
-                        href={item.datasheetUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        title="Datasheet PDF"
-                        className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-500/40 text-zinc-300"
-                      >
-                        <FileText className="w-4 h-4" />
-                      </a>
-                    )}
-                    {item.productUrl && (
-                      <a
-                        href={item.productUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        title="Ver na fonte"
-                        className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-500/40 text-zinc-300"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    )}
+      {/* CONTAINER 2: KANBAN DE PIPELINE (LISTA HORIZONTAL FULL-HEIGHT COM SCROLL) */}
+      {viewContainer === 'kanban' && (
+        <div className="flex flex-row gap-4 overflow-x-auto pb-2 items-stretch h-[calc(100vh-190px)] min-h-[460px]">
+          {KANBAN_COLUMNS.map((col, colIdx) => {
+            const colItems = pipelineItems.filter((p) => p.pipelineStage === col.id);
+            return (
+              <div
+                key={col.id}
+                className={cn(
+                  'min-w-[310px] flex-1 basis-[310px] shrink-0 rounded-2xl border p-3 flex flex-col gap-3 h-full',
+                  col.color
+                )}
+              >
+                <div className="flex items-center justify-between shrink-0">
+                  <div>
+                    <h3 className="text-xs font-bold text-zinc-100">{col.label}</h3>
+                    <p className="text-[11px] text-zinc-500">{col.subtitle}</p>
                   </div>
+                  <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-zinc-950 text-zinc-300 border border-zinc-800">
+                    {colItems.length}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
 
-      {/* SideDrawer: Edição e Importação em Massa */}
+                <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                  {colItems.map((item) => {
+                    const selected = selectedIds.includes(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => toggleSelect(item.id)}
+                        className={cn(
+                          'cursor-pointer rounded-xl border p-3 transition-all space-y-2 bg-zinc-950/90',
+                          selected ? 'border-amber-500 ring-1 ring-amber-500/40' : 'border-zinc-800 hover:border-zinc-700'
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            {selected ? (
+                              <CheckSquare className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                            ) : (
+                              <Square className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
+                            )}
+                            <span className="text-[11px] font-mono text-zinc-300">{item.mpn || item.id}</span>
+                          </div>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400">
+                            {Object.keys(item.specs).length} atrib.
+                          </span>
+                        </div>
+
+                        <p className="text-xs font-semibold text-zinc-100 line-clamp-2">{item.title}</p>
+                        <p className="text-[11px] text-zinc-500 truncate">
+                          {item.departmentName} › {item.categoryName}
+                        </p>
+
+                        <div
+                          className="flex items-center justify-between pt-1 border-t border-zinc-900"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            disabled={colIdx === 0}
+                            onClick={() => handleMoveStage(item.id, KANBAN_COLUMNS[colIdx - 1].id)}
+                            className="p-1 rounded hover:bg-zinc-800 text-zinc-400 disabled:opacity-20"
+                            title="Voltar etapa"
+                          >
+                            <ArrowLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-[10px] text-zinc-500">{item.manufacturer}</span>
+                          <button
+                            type="button"
+                            disabled={colIdx === KANBAN_COLUMNS.length - 1}
+                            onClick={() => handleMoveStage(item.id, KANBAN_COLUMNS[colIdx + 1].id)}
+                            className="p-1 rounded hover:bg-zinc-800 text-zinc-400 disabled:opacity-20"
+                            title="Avançar etapa"
+                          >
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* CONTAINER 3: GRADE COMPLETA DE PRODUTOS COM FILTROS */}
+      {viewContainer === 'grid' && (
+        <div className="space-y-4">
+          {/* Subcontainer de Filtros da Grade */}
+          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-zinc-200">
+                Filtros da Grade ({sortedGridItems.length} de {pipelineItems.length} produtos)
+              </span>
+              {(gridSearch ||
+                gridDeptFilter !== 'all' ||
+                gridCatFilter !== 'all' ||
+                gridStageFilter !== 'all' ||
+                gridStatusFilter !== 'all' ||
+                gridTypeFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGridSearch('');
+                    setGridDeptFilter('all');
+                    setGridCatFilter('all');
+                    setGridStageFilter('all');
+                    setGridStatusFilter('all');
+                    setGridTypeFilter('all');
+                  }}
+                  className="text-[11px] font-medium text-amber-400 hover:text-amber-300 transition-colors"
+                >
+                  Limpar filtros
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+              <input
+                type="text"
+                value={gridSearch}
+                onChange={(e) => setGridSearch(e.target.value)}
+                placeholder="Buscar título, MPN ou marca..."
+                className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              />
+
+              <FilterSelect
+                value={gridDeptFilter}
+                onChange={(val) => {
+                  setGridDeptFilter(val);
+                  setGridCatFilter('all');
+                }}
+                allLabel="Todos os Departamentos"
+                sectionLabel="Departamento"
+                options={gridFilterOptions.departments.map((dept) => ({
+                  value: dept,
+                  label: dept,
+                }))}
+              />
+
+              <FilterSelect
+                value={gridCatFilter}
+                onChange={setGridCatFilter}
+                allLabel="Todas as Categorias"
+                sectionLabel="Categoria"
+                options={gridFilterOptions.categoryNames.map((cat) => ({
+                  value: cat,
+                  label: cat,
+                }))}
+              />
+
+              <FilterSelect
+                value={gridStageFilter}
+                onChange={(val) => setGridStageFilter(val as 'all' | PipelineStage)}
+                allLabel="Todas as Posições (Kanban)"
+                sectionLabel="Etapa do Kanban"
+                options={KANBAN_COLUMNS.map((col) => ({
+                  value: col.id,
+                  label: col.label,
+                  description: col.subtitle,
+                }))}
+              />
+
+              <FilterSelect
+                value={gridStatusFilter}
+                onChange={(val) =>
+                  setGridStatusFilter(val as 'all' | 'draft' | 'published' | 'quote_only')
+                }
+                allLabel="Todos os Status"
+                sectionLabel="Status do Produto"
+                options={[
+                  { value: 'draft', label: 'Rascunho', dotColor: '#71717a' },
+                  { value: 'published', label: 'Publicado', dotColor: '#10b981' },
+                  { value: 'quote_only', label: 'Sob Cotação', dotColor: '#f59e0b' },
+                ]}
+              />
+
+              <FilterSelect
+                value={gridTypeFilter}
+                onChange={setGridTypeFilter}
+                allLabel="Todos os Tipos / APIs"
+                sectionLabel="Origem / Motor"
+                options={gridFilterOptions.sources.map((src) => ({
+                  value: src,
+                  label: src,
+                }))}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {sortedGridItems.map((item) => {
+            const selected = selectedIds.includes(item.id);
+            return (
+              <div
+                key={item.id}
+                onClick={() => toggleSelect(item.id)}
+                className={cn(
+                  'cursor-pointer rounded-2xl border p-4 transition-all space-y-2.5 bg-zinc-900/60',
+                  selected ? 'border-amber-500 bg-amber-500/5' : 'border-zinc-800 hover:border-zinc-700'
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    {selected ? (
+                      <CheckSquare className="w-4 h-4 text-amber-400 shrink-0" />
+                    ) : (
+                      <Square className="w-4 h-4 text-zinc-600 shrink-0" />
+                    )}
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-950 text-zinc-300">
+                      {item.mpn || 'N/A'}
+                    </span>
+                  </div>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+                    {item.pipelineStage}
+                  </span>
+                </div>
+
+                <h3 className="text-sm font-semibold text-zinc-100 line-clamp-2">{item.title}</h3>
+                <p className="text-xs text-zinc-400 truncate">
+                  {item.departmentName} › {item.categoryName}
+                </p>
+
+                <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-500">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    {new Date(item.updatedAtMs).toLocaleString('pt-BR')}
+                  </span>
+                  <span>{Object.keys(item.specs).length} atributos</span>
+                </div>
+              </div>
+            );
+          })}
+          </div>
+        </div>
+      )}
+
+      {/* DRAWER DE AÇÕES EM MASSA (ATRIBUTOS, CATEGORIA, ETAPA E PUBLICAÇÃO) */}
       <SideDrawer
         open={bulkDrawerOpen}
         onClose={() => setBulkDrawerOpen(false)}
-        title={`Editar & Salvar em Massa (${selectedIds.length})`}
-        subtitle="Aplique status, categoria ou markup sobre todos os itens selecionados antes de gravar no Firestore."
-        icon={<Edit3 className="w-4 h-4" />}
-        maxWidthClass="max-w-md"
+        title={`Edição em Massa (${selectedIds.length} itens)`}
         footer={
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setBulkDrawerOpen(false)}
-              className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-300 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300"
             >
               Cancelar
             </button>
             <button
               type="button"
               disabled={bulkSaving}
-              onClick={handleBulkSave}
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              onClick={handleApplyBulkPipeline}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold disabled:opacity-50"
             >
-              {bulkSaving ? 'Salvando...' : `Salvar ${selectedIds.length} Produtos`}
+              {bulkSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+              Aplicar em Massa
             </button>
           </div>
         }
       >
         <div className="space-y-4 text-xs">
           <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Status dos Produtos</label>
+            <label className="font-semibold text-zinc-300 block">Status de Publicação</label>
             <SelectDropdown
               value={bulkStatus}
               onChange={(v) => setBulkStatus(v as 'draft' | 'published' | 'quote_only')}
               className="w-full"
               buttonClassName="w-full min-w-0 normal-case font-medium"
               options={[
-                { value: 'draft', label: 'Rascunho' },
-                { value: 'published', label: 'Publicado na Loja' },
+                { value: 'draft', label: 'Rascunho (Pipeline)' },
+                { value: 'published', label: 'Publicar na Loja Oficial' },
                 { value: 'quote_only', label: 'Somente Cotação' },
               ]}
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">
-              Forçar Categoria (opcional)
-            </label>
+            <label className="font-semibold text-zinc-300 block">Mover para Etapa do Kanban (opcional)</label>
+            <SelectDropdown
+              value={bulkStage}
+              onChange={(v) => setBulkStage(v as PipelineStage | '')}
+              className="w-full"
+              buttonClassName="w-full min-w-0 normal-case font-medium"
+              options={[
+                { value: '', label: 'Manter etapa atual' },
+                ...KANBAN_COLUMNS.map((c) => ({ value: c.id, label: c.label })),
+              ]}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="font-semibold text-zinc-300 block">Forçar Categoria</label>
             <SelectDropdown
               value={bulkCategoryId}
               searchable
-              placeholder="Usar correspondência automática"
+              placeholder="Manter categoria atual"
               onChange={setBulkCategoryId}
               className="w-full"
               buttonClassName="w-full min-w-0 normal-case font-medium"
               options={[
-                { value: '', label: 'Usar correspondência automática' },
+                { value: '', label: 'Manter categoria atual' },
                 ...categories.map((c) => ({
                   value: c.id,
                   label: `${c.departmentName} › ${c.name}`,
                 })),
               ]}
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-800">
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-300 block">Atributo Técnico (chave)</label>
+              <input
+                type="text"
+                value={bulkAttrKey}
+                onChange={(e) => setBulkAttrKey(e.target.value)}
+                placeholder="Ex: tensao_alimentacao"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-300 block">Valor Padronizado</label>
+              <input
+                type="text"
+                value={bulkAttrValue}
+                onChange={(e) => setBulkAttrValue(e.target.value)}
+                placeholder="Ex: 24 V"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">
@@ -767,7 +1083,7 @@ export default function CatalogoImportacaoPage() {
               value={bulkMarkupPct}
               onChange={(e) => setBulkMarkupPct(e.target.value)}
               placeholder="Ex: 25"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono focus:outline-none focus:border-amber-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
             />
           </div>
         </div>

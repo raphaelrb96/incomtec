@@ -1,0 +1,605 @@
+import { doc, getDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { COLLECTIONS } from './collections';
+import type { SiteConfig } from '@/types/cms/siteConfig';
+
+export const SITE_CONFIG_DOCS = {
+  PUBLISHED: 'site_config_published',
+  DRAFT: 'site_config_draft',
+} as const;
+
+export const DEFAULT_SITE_CONFIG: SiteConfig = {
+  version: 1,
+  theme: {
+    goldPrimary: '#f59e0b',
+    goldHover: '#d97706',
+    goldGradientFrom: '#fbbf24',
+    goldGradientTo: '#f59e0b',
+    surfaceDark: '#09090b',
+    surfaceLight: '#f8fafc',
+    textPrimary: '#0f172a',
+    textMuted: '#64748b',
+    borderRadius: '2xl',
+    containerMaxWidth: '7xl',
+  },
+  topbar: {
+    isVisible: true,
+    bgColor: '#121215',
+    accentColor: '#fbbf24',
+    announcementText: 'Mais de 120.000 componentes industriais a pronta entrega',
+    phoneText: 'Suporte de Engenharia e Vendas: 0800 591 0000',
+    rightLinks: [
+      { label: 'Upload de Planilha / BOM', href: '/cotacoes/nova' },
+      { label: 'Carteira & Faturamento PJ', href: '/carteira' },
+    ],
+  },
+  header: {
+    bgColor: '#18181b',
+    isSticky: true,
+    logoText: 'INCOMTEC',
+    logoBadgeText: 'B2B HEAVY-DUTY',
+    logoSubtitle: 'Automação & Peças Industriais',
+    searchPlaceholder:
+      'Busque por Part Number (MPN), SKU, Fabricante, ou Especificação (ex: Sensor M12 PNP)...',
+    showSearchBar: true,
+    showQuoteButton: true,
+    quoteButtonLabel: 'Solicitar Cotação',
+    showFavoritesIcon: true,
+    showCartIcon: true,
+  },
+  sectionsOrder: [
+    { key: 'hero', label: 'Hero Dourada & Bento Showcase', isVisible: true },
+    { key: 'trustBar', label: 'Faixa de Pagamentos & Benefícios', isVisible: true },
+    { key: 'visualCategories', label: 'Categorias Industriais Visuais', isVisible: true },
+    { key: 'featuredProducts', label: 'Vitrine de Produtos em Destaque', isVisible: true },
+    { key: 'bomCtaBanner', label: 'Banner CTA Cotação / BOM', isVisible: true },
+    { key: 'partnerBrands', label: 'Marcas Parceiras', isVisible: true },
+    { key: 'newsletter', label: 'Newsletter B2B / PF', isVisible: false },
+  ],
+  hero: {
+    isVisible: true,
+    layoutVariant: 'split_bento',
+    paddingY: 'normal',
+    backgroundType: 'radial_gold_dark',
+    overlayOpacity: 85,
+    badge: {
+      isVisible: true,
+      text: 'E-commerce Industrial PF & PJ · Pronta Entrega em Todo o Brasil',
+      bgColor: 'rgba(245, 158, 11, 0.12)',
+      textColor: '#fcd34d',
+      borderColor: 'rgba(245, 158, 11, 0.35)',
+    },
+    titlePrefix: 'Tecnologia industrial com',
+    titleHighlight: 'compra imediata',
+    titleSuffix: 'ou cotação em volume.',
+    titleSize: '5xl',
+    subtitle:
+      'CLPs, sensores, redes industriais, impressão térmica e ferramentas profissionais das maiores marcas mundiais. Pague no Pix, Cartão, Boleto Híbrido ou utilize seu limite faturado PJ.',
+    primaryCta: {
+      isVisible: true,
+      label: 'Explorar Produtos',
+      href: '#vitrine',
+      bgColor: '#f59e0b',
+      textColor: '#09090b',
+    },
+    secondaryCta: {
+      isVisible: true,
+      label: 'Cotar Lista / BOM',
+      href: '/cotacoes/nova',
+      borderColor: 'rgba(255, 255, 255, 0.25)',
+      textColor: '#ffffff',
+    },
+    metrics: [
+      { value: '+1.200', label: 'Itens em estoque', valueColor: '#ffffff' },
+      { value: '+40', label: 'Marcas globais', valueColor: '#ffffff' },
+      { value: 'D+60', label: 'Faturamento PJ', valueColor: '#fbbf24' },
+    ],
+    bentoCards: [
+      {
+        id: 'bento-1',
+        isVisible: true,
+        size: 'wide',
+        tagText: 'Linha Destaque',
+        tagBgColor: '#fef3c7',
+        tagTextColor: '#b45309',
+        title: 'Automação & Proteção Elétrica',
+        subtitle: 'Disjuntores, Contatores & Inversores ABB',
+        imageUrl: '/images/catalog/abb-automation.jpg',
+        linkLabel: 'Ver linha completa',
+        linkUrl: '/cotacoes/nova',
+        cardBgColor: '#ffffff',
+      },
+      {
+        id: 'bento-2',
+        isVisible: true,
+        size: 'square',
+        tagText: 'CLPs & Controle',
+        tagBgColor: '#fffbeb',
+        tagTextColor: '#d97706',
+        title: 'SIMATIC S7-1200',
+        subtitle: 'Controladores Siemens',
+        imageUrl: '/images/catalog/plc-siemens.jpg',
+        linkLabel: 'Cotar',
+        linkUrl: '/cotacoes/nova',
+        cardBgColor: '#ffffff',
+      },
+      {
+        id: 'bento-3',
+        isVisible: true,
+        size: 'square',
+        tagText: 'Redes Industriais',
+        tagBgColor: '#ecfdf5',
+        tagTextColor: '#047857',
+        title: 'Switches Gigabit SFP',
+        subtitle: 'Conectividade Gerenciável',
+        imageUrl: '/images/catalog/industrial-switch.jpg',
+        linkLabel: 'Cotar',
+        linkUrl: '/cotacoes/nova',
+        cardBgColor: '#ffffff',
+      },
+    ],
+    offerSlides: [
+      {
+        id: 'offer-1',
+        isVisible: true,
+        badgeText: 'OFERTA RELÂMPAGO · 12% OFF',
+        brand: 'SIEMENS',
+        mpn: '6ES7214-1AG40-0XB0',
+        title: 'CLP SIMATIC S7-1200 CPU 1214C DC/DC/DC',
+        subtitle: 'Pronta entrega · 14 DI / 10 DO · Interface PROFINET integrada',
+        imageUrl: '/images/catalog/plc-siemens.jpg',
+        originalPrice: 3890.0,
+        offerPrice: 3420.0,
+        ctaLabel: 'Aproveitar Oferta',
+        ctaHref: '/carrinho',
+      },
+      {
+        id: 'offer-2',
+        isVisible: true,
+        badgeText: 'LOTE INDUSTRIAL · 15% OFF',
+        brand: 'ABB',
+        mpn: 'ACS580-01-012A-4',
+        title: 'Kit Automação & Proteção Elétrica ABB',
+        subtitle: 'Disjuntores Tmax XT, Contatores AF e Inversor de Frequência',
+        imageUrl: '/images/catalog/abb-automation.jpg',
+        originalPrice: 4850.0,
+        offerPrice: 4120.0,
+        ctaLabel: 'Cotar / Comprar',
+        ctaHref: '/cotacoes/nova',
+      },
+      {
+        id: 'offer-3',
+        isVisible: true,
+        badgeText: 'DESTAQUE DA SEMANA · 10% OFF',
+        brand: 'ZEBRA',
+        mpn: 'ZT41142-T010000Z',
+        title: 'Impressora Térmica Industrial ZT411 203dpi',
+        subtitle: 'Estrutura metálica · USB, Ethernet e Serial · Garantia oficial',
+        imageUrl: '/images/catalog/thermal-printer.jpg',
+        originalPrice: 6890.0,
+        offerPrice: 6200.0,
+        ctaLabel: 'Ver Condição no Pix',
+        ctaHref: '/carrinho',
+      },
+    ],
+  },
+  trustBar: {
+    isVisible: true,
+    bgColor: '#ffffff',
+    borderColor: '#e2e8f0',
+    items: [
+      {
+        id: 'tb-1',
+        icon: 'qrcode',
+        title: 'Pix com 3% OFF',
+        subtitle: 'Aprovação e envio imediato',
+        iconBgColor: '#ecfdf5',
+        iconColor: '#059669',
+      },
+      {
+        id: 'tb-2',
+        icon: 'file',
+        title: 'Boleto Híbrido & Faturado',
+        subtitle: 'Até 60 dias para CNPJ aprovado',
+        iconBgColor: '#fffbeb',
+        iconColor: '#d97706',
+      },
+      {
+        id: 'tb-3',
+        icon: 'wallet',
+        title: 'Carteira & Cashback',
+        subtitle: 'Crédito reutilizável no checkout',
+        iconBgColor: '#fef3c7',
+        iconColor: '#b45309',
+      },
+      {
+        id: 'tb-4',
+        icon: 'truck',
+        title: 'Logística Expressa + NF-e',
+        subtitle: 'DANFE e XML direto no portal',
+        iconBgColor: '#f1f5f9',
+        iconColor: '#334155',
+      },
+    ],
+  },
+  visualCategories: {
+    isVisible: true,
+    eyebrowText: 'Navegue por Especialidade',
+    title: 'Categorias Industriais',
+    ctaLabel: 'Solicitar item fora de catálogo',
+    ctaHref: '/cotacoes/nova',
+    columnsDesktop: 3,
+    categories: [
+      {
+        id: 'cat-1',
+        isVisible: true,
+        title: 'Automação, CLPs & Drives',
+        countLabel: '340+ itens',
+        description: 'Controladores programáveis, IHMs, inversores e partida suave',
+        imageUrl: '/images/catalog/plc-siemens.jpg',
+        href: '/cotacoes/nova',
+        badgeBgColor: '#fef3c7',
+        badgeTextColor: '#b45309',
+      },
+      {
+        id: 'cat-2',
+        isVisible: true,
+        title: 'Proteção & Comando Elétrico',
+        countLabel: '280+ itens',
+        description: 'Disjuntores caixa moldada, contatores e relés térmicos',
+        imageUrl: '/images/catalog/abb-automation.jpg',
+        href: '/cotacoes/nova',
+        badgeBgColor: '#fef3c7',
+        badgeTextColor: '#b45309',
+      },
+      {
+        id: 'cat-3',
+        isVisible: true,
+        title: 'Sensores & Instrumentação',
+        countLabel: '190+ itens',
+        description: 'Sensores indutivos M12/M18, fotoelétricos e transdutores',
+        imageUrl: '/images/catalog/industrial-sensor.jpg',
+        href: '/cotacoes/nova',
+        badgeBgColor: '#fef3c7',
+        badgeTextColor: '#b45309',
+      },
+      {
+        id: 'cat-4',
+        isVisible: true,
+        title: 'Redes & Conectividade',
+        countLabel: '120+ itens',
+        description: 'Switches gerenciáveis Gigabit, fibra óptica e conectores',
+        imageUrl: '/images/catalog/industrial-switch.jpg',
+        href: '/cotacoes/nova',
+        badgeBgColor: '#fef3c7',
+        badgeTextColor: '#b45309',
+      },
+      {
+        id: 'cat-5',
+        isVisible: true,
+        title: 'Impressão & Identificação',
+        countLabel: '95+ itens',
+        description: 'Impressoras térmicas industriais, etiquetas e coletores',
+        imageUrl: '/images/catalog/thermal-printer.jpg',
+        href: '/cotacoes/nova',
+        badgeBgColor: '#fef3c7',
+        badgeTextColor: '#b45309',
+      },
+      {
+        id: 'cat-6',
+        isVisible: true,
+        title: 'Ferramentas Profissionais',
+        countLabel: '210+ itens',
+        description: 'Furadeiras e parafusadeiras Brushless 18V de alto torque',
+        imageUrl: '/images/catalog/power-drill.jpg',
+        href: '/cotacoes/nova',
+        badgeBgColor: '#fef3c7',
+        badgeTextColor: '#b45309',
+      },
+    ],
+  },
+  featuredProducts: {
+    isVisible: true,
+    eyebrowText: 'Pronta Entrega',
+    title: 'Produtos em Destaque',
+    showPixDiscountBadge: true,
+    pixDiscountPercent: 3,
+    sourceMode: 'manual_skus',
+    items: [
+      {
+        sku: 'INC-CLP-1214',
+        mpn: '6ES7214-1AG40-0XB0',
+        brand: 'SIEMENS',
+        name: 'CPU SIMATIC S7-1200 1214C DC/DC/DC 14DI/10DO PROFINET',
+        imageUrl: '/images/catalog/plc-siemens.jpg',
+        price: 3650.0,
+        tierNote: '5+ un: R$ 3.420,00',
+        stockLabel: 'Pronta entrega (18 un.)',
+        isVisible: true,
+      },
+      {
+        sku: 'INC-SWI-8002',
+        mpn: 'EDS-G512E-4GSFP',
+        brand: 'MOXA / SIEMENS',
+        name: 'Switch Industrial Gerenciável 8 Portas Gigabit + 2 SFP Fibra',
+        imageUrl: '/images/catalog/industrial-switch.jpg',
+        price: 2490.0,
+        tierNote: '4+ un: R$ 2.290,00',
+        stockLabel: 'Pronta entrega (9 un.)',
+        isVisible: true,
+      },
+      {
+        sku: 'INC-SEN-0042',
+        mpn: 'E2B-M12KS04-WP-B1',
+        brand: 'OMRON',
+        name: 'Sensor Indutivo Cilíndrico M12 PNP NA 4mm Cabo 2m IP67',
+        imageUrl: '/images/catalog/industrial-sensor.jpg',
+        price: 148.5,
+        tierNote: '10+ un: R$ 132,00',
+        stockLabel: 'Pronta entrega (140 un.)',
+        isVisible: true,
+      },
+      {
+        sku: 'INC-PRT-4110',
+        mpn: 'ZT41142-T010000Z',
+        brand: 'ZEBRA',
+        name: 'Impressora Térmica Industrial ZT411 203dpi USB/Ethernet/Serial',
+        imageUrl: '/images/catalog/thermal-printer.jpg',
+        price: 6890.0,
+        tierNote: '3+ un: R$ 6.490,00',
+        stockLabel: 'Pronta entrega (5 un.)',
+        isVisible: true,
+      },
+      {
+        sku: 'INC-FER-1890',
+        mpn: 'M18-FPD3-502X',
+        brand: 'MILWAUKEE',
+        name: 'Furadeira / Parafusadeira de Impacto Brushless 18V 158Nm',
+        imageUrl: '/images/catalog/power-drill.jpg',
+        price: 2180.0,
+        tierNote: '3+ un: R$ 1.990,00',
+        stockLabel: 'Pronta entrega (12 un.)',
+        isVisible: true,
+      },
+      {
+        sku: 'INC-ELC-4012',
+        mpn: 'IKW40N120H3',
+        brand: 'INFINEON / TI',
+        name: 'Kit Eletrônica de Potência: Módulo IGBT 1200V + MCU + Indutor SMD',
+        imageUrl: '/images/catalog/electronic-components.jpg',
+        price: 420.0,
+        tierNote: '20+ un: R$ 365,00',
+        stockLabel: 'Pronta entrega (85 un.)',
+        isVisible: true,
+      },
+    ],
+  },
+  bomCtaBanner: {
+    isVisible: true,
+    eyebrowText: 'Atendimento Corporativo & Engenharia',
+    title: 'Tem uma lista de materiais (BOM) ou projeto com múltiplos itens?',
+    subtitle:
+      'Envie sua planilha Excel/CSV ou adicione os Part Numbers diretamente no portal. Nossa equipe retorna com preços escalonados por volume, prazo garantido e opção de faturamento PJ.',
+    checklistItems: [
+      'Proposta formal em PDF',
+      'Aprovação online em 1 clique',
+      'Crédito pré-aprovado na Carteira',
+    ],
+    gradientFrom: '#09090b',
+    gradientTo: '#18181b',
+    primaryButton: {
+      label: 'Solicitar Cotação Agora',
+      href: '/cotacoes/nova',
+      bgColor: '#f59e0b',
+      textColor: '#09090b',
+    },
+    secondaryButton: {
+      label: 'Consultar Meu Limite PJ',
+      href: '/carteira',
+      isVisible: true,
+    },
+  },
+  partnerBrands: {
+    isVisible: true,
+    title: 'Distribuição & Procedência Garantida das Principais Marcas',
+    brands: [
+      { name: 'ABB' },
+      { name: 'SIEMENS' },
+      { name: 'OMRON' },
+      { name: 'SCHNEIDER ELECTRIC' },
+      { name: 'ZEBRA' },
+      { name: 'MILWAUKEE' },
+      { name: 'BOSCH' },
+      { name: 'MAKITA' },
+      { name: 'INFINEON' },
+      { name: 'TEXAS INSTRUMENTS' },
+      { name: 'WEIDMÜLLER' },
+      { name: 'TDK' },
+    ],
+  },
+  newsletter: {
+    isVisible: false,
+    title: 'Receba novidades técnicas e ofertas industriais',
+    subtitle: 'Lançamentos de CLPs, sensores e condições exclusivas para CNPJ e PF.',
+    buttonLabel: 'Inscrever-se',
+  },
+  footer: {
+    isVisible: true,
+    bgColor: '#09090b',
+    brandTitle: 'INCOMTEC',
+    brandDescription:
+      'Catálogo Digital Híbrido PF & PJ para automação industrial, elétrica, redes, impressão e ferramentas.',
+    columns: [
+      {
+        title: 'Portal do Comprador',
+        links: [
+          { label: 'Entrar / Minha Conta', href: '/entrar' },
+          { label: 'Cadastro PF e PJ', href: '/cadastro' },
+          { label: 'Dados Fiscais & Endereços', href: '/perfil' },
+          { label: 'Meus Pedidos & NF-e', href: '/pedidos' },
+        ],
+      },
+      {
+        title: 'Compras & Cotações',
+        links: [
+          { label: 'Minhas Cotações (RFQ)', href: '/cotacoes' },
+          { label: 'Nova Cotação / Upload BOM', href: '/cotacoes/nova' },
+          { label: 'Lista de Favoritos', href: '/favoritos' },
+          { label: 'Carteira Digital & Crédito PJ', href: '/carteira' },
+        ],
+      },
+    ],
+    securityBadgeText: 'Ambiente Criptografado LGPD',
+    paymentMethodsText: 'Pix · Boleto Híbrido · Faturado PJ · Cartão',
+  },
+};
+
+function mergeSiteConfig(raw?: Partial<SiteConfig> | null): SiteConfig {
+  if (!raw) return DEFAULT_SITE_CONFIG;
+
+  return {
+    version: raw.version ?? DEFAULT_SITE_CONFIG.version,
+    updatedAt: raw.updatedAt,
+    theme: {
+      ...DEFAULT_SITE_CONFIG.theme,
+      ...(raw.theme || {}),
+    },
+    topbar: {
+      ...DEFAULT_SITE_CONFIG.topbar,
+      ...(raw.topbar || {}),
+      rightLinks: raw.topbar?.rightLinks ?? DEFAULT_SITE_CONFIG.topbar.rightLinks,
+    },
+    header: {
+      ...DEFAULT_SITE_CONFIG.header,
+      ...(raw.header || {}),
+    },
+    sectionsOrder:
+      Array.isArray(raw.sectionsOrder) && raw.sectionsOrder.length > 0
+        ? raw.sectionsOrder
+        : DEFAULT_SITE_CONFIG.sectionsOrder,
+    hero: {
+      ...DEFAULT_SITE_CONFIG.hero,
+      ...(raw.hero || {}),
+      badge: {
+        ...DEFAULT_SITE_CONFIG.hero.badge,
+        ...(raw.hero?.badge || {}),
+      },
+      primaryCta: {
+        ...DEFAULT_SITE_CONFIG.hero.primaryCta,
+        ...(raw.hero?.primaryCta || {}),
+      },
+      secondaryCta: {
+        ...DEFAULT_SITE_CONFIG.hero.secondaryCta,
+        ...(raw.hero?.secondaryCta || {}),
+      },
+      metrics:
+        Array.isArray(raw.hero?.metrics) && raw.hero.metrics.length > 0
+          ? raw.hero.metrics
+          : DEFAULT_SITE_CONFIG.hero.metrics,
+      bentoCards:
+        Array.isArray(raw.hero?.bentoCards) && raw.hero.bentoCards.length > 0
+          ? raw.hero.bentoCards
+          : DEFAULT_SITE_CONFIG.hero.bentoCards,
+      offerSlides:
+        Array.isArray(raw.hero?.offerSlides)
+          ? raw.hero.offerSlides
+          : DEFAULT_SITE_CONFIG.hero.offerSlides,
+    },
+    trustBar: {
+      ...DEFAULT_SITE_CONFIG.trustBar,
+      ...(raw.trustBar || {}),
+      items:
+        Array.isArray(raw.trustBar?.items) && raw.trustBar.items.length > 0
+          ? raw.trustBar.items
+          : DEFAULT_SITE_CONFIG.trustBar.items,
+    },
+    visualCategories: {
+      ...DEFAULT_SITE_CONFIG.visualCategories,
+      ...(raw.visualCategories || {}),
+      categories:
+        Array.isArray(raw.visualCategories?.categories) &&
+        raw.visualCategories.categories.length > 0
+          ? raw.visualCategories.categories
+          : DEFAULT_SITE_CONFIG.visualCategories.categories,
+    },
+    featuredProducts: {
+      ...DEFAULT_SITE_CONFIG.featuredProducts,
+      ...(raw.featuredProducts || {}),
+      items:
+        Array.isArray(raw.featuredProducts?.items) &&
+        raw.featuredProducts.items.length > 0
+          ? raw.featuredProducts.items
+          : DEFAULT_SITE_CONFIG.featuredProducts.items,
+    },
+    bomCtaBanner: {
+      ...DEFAULT_SITE_CONFIG.bomCtaBanner,
+      ...(raw.bomCtaBanner || {}),
+      checklistItems:
+        Array.isArray(raw.bomCtaBanner?.checklistItems)
+          ? raw.bomCtaBanner.checklistItems
+          : DEFAULT_SITE_CONFIG.bomCtaBanner.checklistItems,
+      primaryButton: {
+        ...DEFAULT_SITE_CONFIG.bomCtaBanner.primaryButton,
+        ...(raw.bomCtaBanner?.primaryButton || {}),
+      },
+      secondaryButton: {
+        ...DEFAULT_SITE_CONFIG.bomCtaBanner.secondaryButton,
+        ...(raw.bomCtaBanner?.secondaryButton || {}),
+      },
+    },
+    partnerBrands: {
+      ...DEFAULT_SITE_CONFIG.partnerBrands,
+      ...(raw.partnerBrands || {}),
+      brands:
+        Array.isArray(raw.partnerBrands?.brands) && raw.partnerBrands.brands.length > 0
+          ? raw.partnerBrands.brands
+          : DEFAULT_SITE_CONFIG.partnerBrands.brands,
+    },
+    newsletter: {
+      ...DEFAULT_SITE_CONFIG.newsletter,
+      ...(raw.newsletter || {}),
+    },
+    footer: {
+      ...DEFAULT_SITE_CONFIG.footer,
+      ...(raw.footer || {}),
+      columns:
+        Array.isArray(raw.footer?.columns) && raw.footer.columns.length > 0
+          ? raw.footer.columns
+          : DEFAULT_SITE_CONFIG.footer.columns,
+    },
+  };
+}
+
+export async function getSiteConfig(isDraft = false): Promise<SiteConfig> {
+  const docId = isDraft ? SITE_CONFIG_DOCS.DRAFT : SITE_CONFIG_DOCS.PUBLISHED;
+  try {
+    const snap = await getDoc(doc(db, COLLECTIONS.CMS, docId));
+    if (snap.exists()) {
+      return mergeSiteConfig(snap.data() as Partial<SiteConfig>);
+    }
+  } catch {
+    // Fallback para DEFAULT_SITE_CONFIG caso Firestore não esteja configurado ou offline
+  }
+  return DEFAULT_SITE_CONFIG;
+}
+
+export function subscribeSiteConfig(
+  isDraft: boolean,
+  onChange: (config: SiteConfig) => void
+): Unsubscribe {
+  const docId = isDraft ? SITE_CONFIG_DOCS.DRAFT : SITE_CONFIG_DOCS.PUBLISHED;
+  const ref = doc(db, COLLECTIONS.CMS, docId);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        onChange(mergeSiteConfig(snap.data() as Partial<SiteConfig>));
+      } else {
+        onChange(DEFAULT_SITE_CONFIG);
+      }
+    },
+    () => {
+      onChange(DEFAULT_SITE_CONFIG);
+    }
+  );
+}
