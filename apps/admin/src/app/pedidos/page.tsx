@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ShoppingCart,
@@ -15,10 +15,16 @@ import {
   Sparkles,
   CheckCircle2,
   Globe,
+  Plus,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { SideDrawer } from '@/components/ui/SideDrawer';
+import { ordersRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
+
+type OrderEntry = AdminMockData['orders'][number];
 
 const ORDER_STATUS_META: Record<string, { label: string; style: string }> = {
   pending_payment: {
@@ -61,13 +67,83 @@ const STATUS_TABS = [
 ];
 
 export default function OrdersListPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [statusTab, setStatusTab] = useState<string>('all');
   const [sourcingFilter, setSourcingFilter] = useState<'all' | 'supplier' | 'local'>('all');
   const [search, setSearch] = useState('');
+  const [orders, setOrders] = useState<OrderEntry[]>([]);
+  const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const [orderForm, setOrderForm] = useState({
+    companyName: '',
+    companyCnpj: '',
+    purchaseOrderNumber: '',
+    grandTotal: '',
+    paymentMethod: 'Boleto 28/56 dias',
+    shippingTerms: 'CIF',
+    status: 'in_separation',
+  });
 
-  const orders = useMockData ? mockData.orders : [];
+  const handleCreateOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orderForm.companyName.trim()) return;
+    try {
+      const num = `PED-${Math.floor(10000 + Math.random() * 90000)}`;
+      await ordersRepo.create({
+        orderNumber: num,
+        purchaseOrderNumber: orderForm.purchaseOrderNumber.trim() || `OC-${Date.now().toString().slice(-4)}`,
+        companyName: orderForm.companyName.trim(),
+        companyCnpj: orderForm.companyCnpj.trim() || '—',
+        grandTotal: Number(orderForm.grandTotal || 0),
+        paymentMethod: orderForm.paymentMethod,
+        shippingTerms: orderForm.shippingTerms,
+        status: orderForm.status,
+        sourceType: 'manual_admin',
+        createdAtLabel: new Date().toLocaleDateString('pt-BR'),
+        items: [],
+      });
+      setOrderForm({
+        companyName: '',
+        companyCnpj: '',
+        purchaseOrderNumber: '',
+        grandTotal: '',
+        paymentMethod: 'Boleto 28/56 dias',
+        shippingTerms: 'CIF',
+        status: 'in_separation',
+      });
+      setNewOrderOpen(false);
+      toast.success(`Pedido ${num} registrado!`);
+    } catch (err) {
+      toast.error('Erro ao registrar pedido', {
+        description: err instanceof Error ? err.message : 'Tente novamente.',
+      });
+    }
+  };
+
+  useEffect(() => {
+    const unsub = ordersRepo.subscribe(
+      (items) => {
+        setOrders(
+          items.map((o) => ({
+            ...(o as unknown as OrderEntry),
+            id: o.id,
+            orderNumber: String(o.orderNumber || o.id),
+            purchaseOrderNumber: String(o.purchaseOrderNumber || '—'),
+            companyName: String(o.companyName || 'Cliente B2B'),
+            companyCnpj: String(o.companyCnpj || '—'),
+            status: String(o.status || 'pending_payment'),
+            grandTotal: Number(o.grandTotal ?? o.total ?? 0),
+            sourceType: String(o.sourceType || 'direct_cart'),
+            sourceQuoteNumber: o.sourceQuoteNumber ? String(o.sourceQuoteNumber) : null,
+            shippingTerms: String(o.shippingTerms || 'CIF'),
+            paymentMethod: String(o.paymentMethod || 'Boleto B2B'),
+            createdAt: String(o.createdAtLabel || '—'),
+            items: Array.isArray(o.items) ? o.items : [],
+          }))
+        );
+      },
+      () => setOrders([])
+    );
+    return () => unsub();
+  }, []);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((ord) => {
@@ -106,11 +182,21 @@ export default function OrdersListPage() {
     <AdminShell
       title="Pedidos de Venda"
       subtitle="Acompanhe compras da loja, pedidos aos fornecedores, notas fiscais e entregas"
+      actions={
+        <button
+          type="button"
+          onClick={() => setNewOrderOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold uppercase tracking-wide cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Novo Pedido</span>
+        </button>
+      }
     >
       <div className="space-y-5 max-w-[1680px] mx-auto">
         {/* KPIs de Pedidos */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Volume de Pedidos
@@ -119,12 +205,12 @@ export default function OrdersListPage() {
                 {formatCurrency(stats.totalVolume)}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
               <ShoppingCart className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Aguard. Fornecedor
@@ -134,12 +220,12 @@ export default function OrdersListPage() {
               </p>
               <p className="text-[10px] text-zinc-500 mt-0.5">Pedido ao fornecedor ou em trânsito</p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <Clock className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Em Separação (CD Local)
@@ -148,12 +234,12 @@ export default function OrdersListPage() {
                 {stats.inSeparation} pedidos
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <Package className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Total de Pedidos Ativos
@@ -162,14 +248,14 @@ export default function OrdersListPage() {
                 {stats.totalOrders} pedidos
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-orange-500/10 text-orange-400">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <Truck className="w-5 h-5" />
             </div>
           </div>
         </section>
 
         {/* Abas de Status + Busca e Filtro de Sourcing */}
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-3.5 space-y-3">
+        <section className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 space-y-3">
           <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-800 pb-3">
             {STATUS_TABS.map((tab) => {
               const count =
@@ -220,26 +306,13 @@ export default function OrdersListPage() {
         </section>
 
         {/* Lista de Cards de Pedidos */}
-        {!useMockData ? (
+        {filteredOrders.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
-            <h3 className="text-sm font-bold text-white">Nenhum pedido registrado ainda</h3>
+            <h3 className="text-sm font-bold text-white">Nenhum pedido encontrado no Firestore</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Compras feitas na loja ou cotações aprovadas aparecerão aqui automaticamente. Ative o
-              Modo Demonstração para visualizar exemplos de pedidos.
+              Compras feitas na loja ou cotações aprovadas aparecerão aqui em tempo real.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold transition cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
-          </div>
-        ) : filteredOrders.length === 0 ? (
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-12 text-center text-xs text-zinc-500">
-            Nenhum pedido encontrado para os filtros aplicados.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -336,6 +409,92 @@ export default function OrdersListPage() {
           </div>
         )}
       </div>
+
+      <SideDrawer
+        open={newOrderOpen}
+        onClose={() => setNewOrderOpen(false)}
+        title="Registrar Novo Pedido"
+        subtitle="Crie um pedido manual vinculado ao cliente B2B."
+        icon={<ShoppingCart className="w-4 h-4" />}
+        maxWidthClass="max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setNewOrderOpen(false)}
+              className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-300 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="new-order-form"
+              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+            >
+              Salvar Pedido
+            </button>
+          </div>
+        }
+      >
+        <form id="new-order-form" onSubmit={handleCreateOrder} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <input
+            type="text"
+            required
+            value={orderForm.companyName}
+            onChange={(e) => setOrderForm((f) => ({ ...f, companyName: e.target.value }))}
+            placeholder="Cliente / Razão Social *"
+            className="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="text"
+            value={orderForm.companyCnpj}
+            onChange={(e) => setOrderForm((f) => ({ ...f, companyCnpj: e.target.value }))}
+            placeholder="CNPJ"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
+          />
+          <input
+            type="text"
+            value={orderForm.purchaseOrderNumber}
+            onChange={(e) => setOrderForm((f) => ({ ...f, purchaseOrderNumber: e.target.value }))}
+            placeholder="Nº Ordem de Compra (OC)"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
+          />
+          <input
+            type="number"
+            step="0.01"
+            required
+            value={orderForm.grandTotal}
+            onChange={(e) => setOrderForm((f) => ({ ...f, grandTotal: e.target.value }))}
+            placeholder="Valor Total (R$) *"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
+          />
+          <select
+            value={orderForm.shippingTerms}
+            onChange={(e) => setOrderForm((f) => ({ ...f, shippingTerms: e.target.value }))}
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          >
+            <option value="CIF">Frete CIF</option>
+            <option value="FOB">Frete FOB</option>
+          </select>
+          <input
+            type="text"
+            value={orderForm.paymentMethod}
+            onChange={(e) => setOrderForm((f) => ({ ...f, paymentMethod: e.target.value }))}
+            placeholder="Forma de Pagamento"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <select
+            value={orderForm.status}
+            onChange={(e) => setOrderForm((f) => ({ ...f, status: e.target.value }))}
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          >
+            <option value="pending_payment">Aguard. Pagamento</option>
+            <option value="in_separation">Em Separação</option>
+            <option value="awaiting_supplier_po">Aguard. OC Fornecedor</option>
+            <option value="invoiced">Faturado (NF-e)</option>
+          </select>
+        </form>
+      </SideDrawer>
     </AdminShell>
   );
 }

@@ -20,11 +20,23 @@ interface AuthContextValue {
   profile: UserProfile | null;
   loading: boolean;
   signOut: () => Promise<void>;
+  isAuthModalOpen: boolean;
+  openAuthModal: (pendingAction?: () => void) => void;
+  closeAuthModal: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const PUBLIC_ROUTES = ['/login'];
+const AUTH_ROUTES = ['/entrar', '/cadastro', '/recuperar-senha', '/login'];
+const PRIVATE_ROUTES = [
+  '/perfil',
+  '/cotacoes',
+  '/favoritos',
+  '/carrinho',
+  '/checkout',
+  '/carteira',
+  '/pedidos',
+];
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -38,8 +50,20 @@ export function AuthProvider({
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const router = useRouter();
   const pathname = usePathname();
+
+  const openAuthModal = (action?: () => void) => {
+    setPendingAction(() => action ?? null);
+    setIsAuthModalOpen(true);
+  };
+
+  const closeAuthModal = () => {
+    setIsAuthModalOpen(false);
+    setPendingAction(null);
+  };
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthChanges(async (user) => {
@@ -68,13 +92,24 @@ export function AuthProvider({
   useEffect(() => {
     if (loading) return;
 
-    const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
+    const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
+    const isPrivateRoute = PRIVATE_ROUTES.some((route) =>
+      pathname.startsWith(route)
+    );
 
     if (!firebaseUser || !profile) {
-      if (!isPublicRoute) {
-        router.replace('/login');
+      if (isPrivateRoute) {
+        router.replace('/entrar');
       }
       return;
+    }
+
+    if (isAuthModalOpen) {
+      setIsAuthModalOpen(false);
+      if (pendingAction) {
+        pendingAction();
+        setPendingAction(null);
+      }
     }
 
     const decision = resolveRoleRedirect(profile.role, appEnv);
@@ -88,10 +123,10 @@ export function AuthProvider({
       return;
     }
 
-    if (isPublicRoute) {
+    if (isAuthRoute) {
       router.replace(decision.destination);
     }
-  }, [loading, firebaseUser, profile, pathname, router, appEnv]);
+  }, [loading, firebaseUser, profile, pathname, router, appEnv, isAuthModalOpen, pendingAction]);
 
   if (loading) {
     return <SplashScreen />;
@@ -104,6 +139,9 @@ export function AuthProvider({
         profile,
         loading,
         signOut: signOutUser,
+        isAuthModalOpen,
+        openAuthModal,
+        closeAuthModal,
       }}
     >
       {children}

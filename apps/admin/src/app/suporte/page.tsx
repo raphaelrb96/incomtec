@@ -19,7 +19,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { supportRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
 import { cn } from '@/lib/utils';
 
 type SupportTicketItem = AdminMockData['tickets'][number];
@@ -54,8 +55,6 @@ const QUICK_MACROS = [
 ];
 
 export default function SupportHelpdeskPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -66,18 +65,40 @@ export default function SupportHelpdeskPage() {
   const [isInternalNote, setIsInternalNote] = useState(false);
 
   useEffect(() => {
-    if (!useMockData) {
-      setTickets([]);
-      setSelectedTicketId(null);
-      return;
-    }
-    const list = mockData.tickets.map((t) => ({
-      ...t,
-      messages: t.messages.map((m) => ({ ...m })),
-    }));
-    setTickets(list);
-    if (list[0]) setSelectedTicketId(list[0].id);
-  }, [useMockData, mockData.tickets]);
+    const unsub = supportRepo.subscribe(
+      (docs) => {
+        const list: SupportTicketItem[] = docs.map((t) => ({
+          ...(t as unknown as SupportTicketItem),
+          id: t.id,
+          ticketNumber: String(t.ticketNumber || t.id),
+          subject: String(t.subject || 'Sem assunto'),
+          companyName: String(t.companyName || 'Cliente B2B'),
+          companyId: String(t.companyId || ''),
+          requesterName: String(t.requesterName || 'Solicitante'),
+          requesterEmail: String(t.requesterEmail || '—'),
+          category: String(t.category || 'technical_application'),
+          priority: String(t.priority || 'medium'),
+          status: String(t.status || 'open'),
+          assignedAgent: String(t.assignedAgent || t.assignedToName || 'Suporte'),
+          slaRemaining: String(t.slaRemaining || '4h'),
+          orderNumber: String(t.orderNumber || ''),
+          orderId: String(t.orderId || ''),
+          csat: typeof t.csat === 'number' ? t.csat : null,
+          createdAt: String(t.createdAtLabel || '—'),
+          messages: Array.isArray(t.messages)
+            ? (t.messages as SupportTicketItem['messages'])
+            : [],
+        }));
+        setTickets(list);
+        setSelectedTicketId((prev) => prev ?? list[0]?.id ?? null);
+      },
+      () => {
+        setTickets([]);
+        setSelectedTicketId(null);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   const filteredTickets = useMemo(() => {
     return tickets.filter((t) => {
@@ -141,24 +162,15 @@ export default function SupportHelpdeskPage() {
       subtitle="Central de chamados para dúvidas técnicas, trocas e garantias, comercial e financeiro"
     >
       <div className="max-w-[1680px] mx-auto">
-        {!useMockData ? (
+        {tickets.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <h3 className="text-sm font-bold text-white">
-              Nenhum chamado aberto no momento
+              Nenhum chamado aberto no Firestore
             </h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Chamados técnicos e solicitações de garantia abertas pelos clientes aparecerão aqui.
-              Ative o Modo Demonstração para visualizar exemplos.
+              Chamados técnicos e solicitações de garantia da coleção <code className="text-zinc-300">supportTickets</code> aparecerão aqui em tempo real.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:h-[calc(100vh-145px)]">

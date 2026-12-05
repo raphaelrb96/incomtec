@@ -17,7 +17,8 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { cmsRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
 import { cn } from '@/lib/utils';
 
 type BannerItem = AdminMockData['cmsBanners'][number];
@@ -25,8 +26,6 @@ type ShowcaseItem = AdminMockData['cmsShowcases'][number];
 type BlogPostItem = AdminMockData['cmsBlogPosts'][number];
 
 export default function CmsContentPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [activeTab, setActiveTab] = useState<'banners' | 'showcases' | 'blog'>('banners');
   const [banners, setBanners] = useState<BannerItem[]>([]);
   const [showcases, setShowcases] = useState<ShowcaseItem[]>([]);
@@ -39,16 +38,57 @@ export default function CmsContentPage() {
   const [bnLink, setBnLink] = useState('/categorias');
 
   useEffect(() => {
-    if (!useMockData) {
-      setBanners([]);
-      setShowcases([]);
-      setBlogPosts([]);
-      return;
-    }
-    setBanners(mockData.cmsBanners.map((b) => ({ ...b })));
-    setShowcases(mockData.cmsShowcases.map((s) => ({ ...s })));
-    setBlogPosts(mockData.cmsBlogPosts.map((p) => ({ ...p, relatedSkus: [...p.relatedSkus] })));
-  }, [useMockData, mockData.cmsBanners, mockData.cmsShowcases, mockData.cmsBlogPosts]);
+    const unsub = cmsRepo.subscribe(
+      (docs) => {
+        const bns: BannerItem[] = [];
+        const shws: ShowcaseItem[] = [];
+        const posts: BlogPostItem[] = [];
+        docs.forEach((d) => {
+          if (d.type === 'showcase') {
+            shws.push({
+              ...(d as unknown as ShowcaseItem),
+              id: d.id,
+              title: String(d.title || 'Vitrine'),
+              rule: String(d.rule || 'Destaques'),
+              limit: Number(d.limit ?? 8),
+              order: Number(d.order ?? 1),
+              isActive: Boolean(d.isActive ?? true),
+            });
+          } else if (d.type === 'blog') {
+            posts.push({
+              ...(d as unknown as BlogPostItem),
+              id: d.id,
+              title: String(d.title || 'Artigo'),
+              category: String(d.category || 'Técnico'),
+              author: String(d.author || 'Engenharia INCOMTEC'),
+              publishedAt: String(d.publishedAt || '—'),
+              relatedSkus: Array.isArray(d.relatedSkus) ? d.relatedSkus.map(String) : [],
+            });
+          } else {
+            bns.push({
+              ...(d as unknown as BannerItem),
+              id: d.id,
+              title: String(d.title || 'Banner'),
+              subtitle: String(d.subtitle || ''),
+              linkUrl: String(d.linkUrl || d.link || '/categorias'),
+              period: String(d.period || 'Contínuo'),
+              order: Number(d.order ?? 1),
+              isActive: Boolean(d.isActive ?? true),
+            });
+          }
+        });
+        setBanners(bns);
+        setShowcases(shws);
+        setBlogPosts(posts);
+      },
+      () => {
+        setBanners([]);
+        setShowcases([]);
+        setBlogPosts([]);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   const handleCreateBanner = (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,22 +154,13 @@ export default function CmsContentPage() {
           })}
         </div>
 
-        {!useMockData && banners.length === 0 ? (
+        {banners.length === 0 && showcases.length === 0 && blogPosts.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
-            <h3 className="text-sm font-bold text-white">Nenhum conteúdo cadastrado ainda</h3>
+            <h3 className="text-sm font-bold text-white">Nenhum conteúdo encontrado no Firestore</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Crie um novo banner acima ou ative o Modo Demonstração para visualizar campanhas,
-              vitrines e artigos de exemplo.
+              Crie um novo banner acima ou cadastre itens na coleção <code className="text-zinc-300">cms</code>.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
           </div>
         ) : activeTab === 'banners' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

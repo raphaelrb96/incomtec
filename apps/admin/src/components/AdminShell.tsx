@@ -1,11 +1,12 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Bell, X, Menu, Sun, Moon, Search } from 'lucide-react';
 import { AdminSidebar } from './AdminSidebar';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { auditRepo } from '@/lib/firestore/repository';
+import { limit, orderBy } from 'firebase/firestore';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/lib/utils';
 
@@ -18,13 +19,44 @@ interface AdminShellProps {
 
 export function AdminShell({ title, subtitle, actions, children }: AdminShellProps) {
   const router = useRouter();
-  const { useMockData, mockData } = useMockMode();
   const { theme, toggleTheme } = useTheme();
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: string;
+      title: string;
+      description: string;
+      severity: string;
+      time: string;
+      unread: boolean;
+      href?: string;
+    }>
+  >([]);
 
-  const notifications = useMockData ? mockData.notifications : [];
+  useEffect(() => {
+    const unsub = auditRepo.subscribe(
+      (items) => {
+        setNotifications(
+          items.map((item) => ({
+            id: item.id,
+            title: String(item.action || item.title || 'Evento do sistema'),
+            description: String(item.details || item.summary || item.actor || ''),
+            severity: String(item.severity || 'info'),
+            time: String(item.createdAtLabel || item.timestamp || ''),
+            unread: Boolean(item.unread),
+            href: item.href ? String(item.href) : '/auditoria',
+          }))
+        );
+      },
+      () => setNotifications([]),
+      orderBy('createdAt', 'desc'),
+      limit(8)
+    );
+    return () => unsub();
+  }, []);
+
   const unreadCount = notifications.filter((n) => n.unread).length;
 
   const handleSearchSubmit = (e: React.FormEvent) => {

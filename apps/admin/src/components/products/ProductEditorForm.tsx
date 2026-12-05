@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -24,7 +24,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { productsRepo, categoriesRepo } from '@/lib/firestore/repository';
 import { formatCurrency, cn } from '@/lib/utils';
 
 interface TierPriceRow {
@@ -68,16 +68,59 @@ const TABS: {
 
 export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
   const router = useRouter();
-  const { useMockData, mockData } = useMockMode();
+  const [existingProduct, setExistingProduct] = useState<any>(null);
+  const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
+  const [allCategories, setAllCategories] = useState<
+    Array<{
+      id: string;
+      name: string;
+      departmentId: string;
+      attributeTemplates?: Array<{ name: string; unit?: string; isFilterable: boolean }>;
+    }>
+  >([]);
+  const manufacturers: Array<{ id: string; name: string }> = [];
 
-  const existingProduct = useMemo(() => {
-    if (mode !== 'edit' || !productId || !useMockData) return null;
-    return mockData.products.find((p) => p.id === productId) ?? null;
-  }, [mode, productId, useMockData, mockData.products]);
+  useEffect(() => {
+    const unsubCat = categoriesRepo.subscribe(
+      (docs) => {
+        const depts: Array<{ id: string; name: string }> = [];
+        const cats: Array<{
+          id: string;
+          name: string;
+          departmentId: string;
+          attributeTemplates?: Array<{ name: string; unit?: string; isFilterable: boolean }>;
+        }> = [];
+        docs.forEach((d) => {
+          if (d.nodeType === 'department') {
+            depts.push({ id: d.id, name: String(d.name || d.id) });
+          } else {
+            cats.push({
+              id: d.id,
+              name: String(d.name || d.id),
+              departmentId: String(d.departmentId || 'geral'),
+              attributeTemplates: Array.isArray(d.attributeTemplates)
+                ? (d.attributeTemplates as Array<{ name: string; unit?: string; isFilterable: boolean }>)
+                : [],
+            });
+          }
+        });
+        setDepartments(depts);
+        setAllCategories(cats);
+      },
+      () => {}
+    );
 
-  const departments = mockData.departments;
-  const allCategories = mockData.categories;
-  const manufacturers = mockData.manufacturers;
+    if (mode === 'edit' && productId) {
+      productsRepo
+        .getById(productId)
+        .then((p) => {
+          if (p) setExistingProduct(p);
+        })
+        .catch(() => {});
+    }
+
+    return () => unsubCat();
+  }, [mode, productId]);
 
   const [activeTab, setActiveTab] = useState<EditorTab>('geral');
 

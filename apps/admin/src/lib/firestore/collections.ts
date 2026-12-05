@@ -5,6 +5,9 @@ import type { UserProfile } from '@/types/auth';
 export const COLLECTIONS = {
   USERS: 'users',
   CUSTOMERS: 'customers',
+  LEADS: 'leads',
+  PIPELINES: 'pipelines',
+  STAGES: 'stages',
   PRODUCTS: 'products',
   CATEGORIES: 'categories',
   QUOTES: 'quotes',
@@ -14,6 +17,7 @@ export const COLLECTIONS = {
   SUPPORT_TICKETS: 'supportTickets',
   CMS: 'cms',
   AUDIT_LOGS: 'auditLogs',
+  SETTINGS: 'settings',
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

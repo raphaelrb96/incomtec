@@ -1,15 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Package,
   Layers,
+  Download,
   FileText,
   ShoppingCart,
   Users,
+  UserPlus,
+  Kanban,
   Boxes,
   DollarSign,
   LifeBuoy,
@@ -24,7 +27,7 @@ import {
   Globe,
   X,
 } from 'lucide-react';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { quotesRepo, inventoryRepo } from '@/lib/firestore/repository';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -47,17 +50,38 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebarProps) {
   const pathname = usePathname();
-  const { useMockData, toggleMockData, mockData } = useMockMode();
   const [collapsed, setCollapsed] = useState(false);
+  const [pendingQuotesCount, setPendingQuotesCount] = useState(0);
+  const [rupturesCount, setRupturesCount] = useState(0);
 
-  const pendingQuotesCount = useMockData ? mockData.kpisByPeriod.today.pendingQuotes : 0;
-  const rupturesCount = useMockData ? mockData.kpisByPeriod.today.stockRuptures : 0;
+  useEffect(() => {
+    const unsubQuotes = quotesRepo.subscribe(
+      (items) => {
+        const pending = items.filter((q) => q.status === 'new' || q.status === 'in_review').length;
+        setPendingQuotesCount(pending);
+      },
+      () => setPendingQuotesCount(0)
+    );
+    const unsubInventory = inventoryRepo.subscribe(
+      (items) => {
+        const ruptures = items.filter((i) => Number(i.available ?? 0) <= Number(i.minStock ?? 0)).length;
+        setRupturesCount(ruptures);
+      },
+      () => setRupturesCount(0)
+    );
+    return () => {
+      unsubQuotes();
+      unsubInventory();
+    };
+  }, []);
 
   const navGroups: NavGroup[] = [
     {
       title: 'Vendas e Atendimento',
       items: [
         { label: 'Painel Principal', href: '/', icon: LayoutDashboard },
+        { label: 'CRM e Funil', href: '/crm', icon: Kanban },
+        { label: 'Leads e Contatos', href: '/leads', icon: UserPlus },
         {
           label: 'Cotações',
           href: '/cotacoes',
@@ -73,8 +97,8 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
       title: 'Catálogo e Estoque',
       items: [
         { label: 'Produtos', href: '/produtos', icon: Package },
-        { label: 'Categorias e Filtros', href: '/catalogo/categorias', icon: Layers },
-        { label: 'Importação (APIs)', href: '/catalogo/importacao', icon: Layers },
+        { label: 'Departamentos e Categorias', href: '/catalogo/categorias', icon: Layers },
+        { label: 'Importação de Produtos', href: '/catalogo/importacao', icon: Download },
         {
           label: 'Estoque',
           href: '/estoque',
@@ -239,55 +263,6 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
             </div>
           ))}
         </nav>
-
-        {/* Botão Inferior: Modo Demonstração */}
-        <div className="px-2.5 py-2.5 border-t border-zinc-800/90 bg-zinc-950 shrink-0">
-          <button
-            type="button"
-            onClick={toggleMockData}
-            aria-pressed={useMockData}
-            title={
-              useMockData
-                ? 'Modo demonstração ativo (clique para desativar)'
-                : 'Modo demonstração desativado (clique para visualizar dados de exemplo)'
-            }
-            className={cn(
-              'w-full flex items-center rounded-lg border text-xs font-semibold transition cursor-pointer',
-              useMockData
-                ? 'bg-amber-500/10 border-amber-500/35 text-amber-200 hover:bg-amber-500/20'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700',
-              isCompact ? 'justify-center p-2.5' : 'justify-between gap-2 px-2.5 py-2'
-            )}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <Database
-                className={cn(
-                  'w-4 h-4 shrink-0',
-                  useMockData ? 'text-amber-400' : 'text-zinc-500'
-                )}
-              />
-              {!isCompact && (
-                <div className="text-left min-w-0">
-                  <div className="text-[11px] font-bold leading-tight truncate">Demonstração</div>
-                  <div className="text-[10px] font-normal opacity-80 leading-tight truncate">
-                    {useMockData ? 'Dados de Exemplo' : 'Desativado'}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {!isCompact && (
-              <span
-                className={cn(
-                  'w-8 h-4.5 rounded-full p-0.5 transition-colors flex items-center shrink-0',
-                  useMockData ? 'bg-amber-500 justify-end' : 'bg-zinc-700 justify-start'
-                )}
-              >
-                <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs block" />
-              </span>
-            )}
-          </button>
-        </div>
 
         {/* Rodapé do Operador */}
         <div

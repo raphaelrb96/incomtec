@@ -5,23 +5,29 @@ import { toast } from 'sonner';
 import {
   Users,
   Building2,
-  Plug,
   ShieldCheck,
   Plus,
   Save,
   CheckCircle2,
-  KeyRound,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { usersRepo, settingsRepo } from '@/lib/firestore/repository';
 import { cn } from '@/lib/utils';
 
-type StaffUser = AdminMockData['adminUsers'][number];
+interface StaffUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  roleLabel: string;
+  twoFactor: boolean;
+  status: string;
+  lastLogin: string;
+}
 
 export default function SettingsPage() {
-  const { useMockData, mockData } = useMockMode();
 
-  const [section, setSection] = useState<'users' | 'company' | 'integrations' | 'security'>('users');
+  const [section, setSection] = useState<'users' | 'company' | 'security'>('users');
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('sales_rep');
@@ -38,45 +44,81 @@ export default function SettingsPage() {
   const [ipWhitelistEnabled, setIpWhitelistEnabled] = useState(false);
 
   useEffect(() => {
-    if (!useMockData) {
-      setUsers([]);
-      return;
-    }
-    setUsers(mockData.adminUsers.map((u) => ({ ...u })));
-  }, [useMockData, mockData.adminUsers]);
+    const unsubUsers = usersRepo.subscribe(
+      (items) => {
+        const roleMap: Record<string, string> = {
+          super_admin: 'Super Admin',
+          sub_admin: 'Sub-Admin',
+          commercial_manager: 'Gerente Comercial',
+          sales_rep: 'Vendedor / Cotador',
+          catalog_manager: 'Catálogo',
+          logistics_operator: 'Logística / Estoque',
+          financial_analyst: 'Financeiro',
+          support_agent: 'Suporte',
+        };
+        setUsers(
+          items
+            .filter((u) => u.role && !String(u.role).startsWith('customer_'))
+            .map((u) => ({
+              id: u.id,
+              name: String(u.displayName || u.name || u.email || 'Usuário'),
+              email: String(u.email || ''),
+              role: String(u.role || 'sub_admin'),
+              roleLabel: roleMap[String(u.role)] ?? String(u.role),
+              twoFactor: Boolean(u.twoFactor ?? true),
+              status: u.isActive === false ? 'inactive' : 'active',
+              lastLogin: String(u.lastLogin || '—'),
+            }))
+        );
+      },
+      () => setUsers([])
+    );
 
-  const handleInviteUser = (e: React.FormEvent) => {
+    settingsRepo
+      .getById('system')
+      .then((docData) => {
+        if (!docData) return;
+        if (docData.companyName) setCompanyName(String(docData.companyName));
+        if (docData.companyCnpj) setCompanyCnpj(String(docData.companyCnpj));
+        if (docData.companyIe) setCompanyIe(String(docData.companyIe));
+        if (docData.salesEmail) setSalesEmail(String(docData.salesEmail));
+        if (typeof docData.enforce2fa === 'boolean') setEnforce2fa(docData.enforce2fa);
+        if (typeof docData.sessionTimeoutMin === 'number')
+          setSessionTimeoutMin(docData.sessionTimeoutMin);
+        if (typeof docData.ipWhitelistEnabled === 'boolean')
+          setIpWhitelistEnabled(docData.ipWhitelistEnabled);
+      })
+      .catch(() => {});
+
+    return () => unsubUsers();
+  }, []);
+
+  const handleInviteUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail.trim()) return;
-    const roleMap: Record<string, string> = {
-      super_admin: 'Super Admin',
-      commercial_manager: 'Gerente Comercial',
-      sales_rep: 'Vendedor / Cotador',
-      catalog_manager: 'Catálogo',
-      logistics_operator: 'Logística / Estoque',
-      financial_analyst: 'Financeiro',
-    };
-    setUsers((prev) => [
-      ...prev,
-      {
-        id: `usr-${Date.now()}`,
-        name: inviteEmail.split('@')[0],
+    try {
+      await usersRepo.create({
+        displayName: inviteEmail.split('@')[0],
         email: inviteEmail.trim(),
         role: inviteRole,
-        roleLabel: roleMap[inviteRole] ?? inviteRole,
+        isActive: true,
+        isEmailVerified: false,
         twoFactor: true,
-        status: 'active',
         lastLogin: 'Convite pendente',
-      },
-    ]);
-    setInviteEmail('');
-    toast.success('Convite enviado com perfil de acesso atribuído!');
+      });
+      setInviteEmail('');
+      toast.success('Usuário administrativo registrado no Firestore!');
+    } catch (err) {
+      toast.error('Erro ao cadastrar usuário', {
+        description: err instanceof Error ? err.message : 'Tente novamente.',
+      });
+    }
   };
 
   return (
     <AdminShell
       title="Configurações do Sistema"
-      subtitle="Controle de usuários e permissões, dados fiscais da empresa, integrações e segurança"
+      subtitle="Controle de usuários e permissões, dados fiscais da empresa e segurança"
     >
       <div className="max-w-[1500px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Menu Lateral Secundário (3 cols) */}
@@ -84,7 +126,6 @@ export default function SettingsPage() {
           {[
             { id: 'users', label: 'Usuários e Permissões', icon: Users },
             { id: 'company', label: 'Dados da Empresa', icon: Building2 },
-            { id: 'integrations', label: 'Integrações', icon: Plug },
             { id: 'security', label: 'Segurança', icon: ShieldCheck },
           ].map((item) => {
             const Icon = item.icon;
@@ -93,7 +134,7 @@ export default function SettingsPage() {
                 key={item.id}
                 type="button"
                 onClick={() =>
-                  setSection(item.id as 'users' | 'company' | 'integrations' | 'security')
+                  setSection(item.id as 'users' | 'company' | 'security')
                 }
                 className={cn(
                   'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg transition cursor-pointer',
@@ -251,76 +292,6 @@ export default function SettingsPage() {
                 </button>
               </div>
             </form>
-          )}
-
-          {section === 'integrations' && (
-            <div className="space-y-4 text-xs">
-              <h2 className="text-sm font-bold text-white border-b border-zinc-800 pb-2.5">
-                Serviços Conectados e Integrações
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {[
-                  {
-                    name: 'Banco de Dados e Armazenamento',
-                    desc: 'Sincronização em tempo real de produtos, pedidos, documentos e acessos.',
-                    status: 'Conectado',
-                    ok: true,
-                  },
-                  {
-                    name: 'Busca Inteligente de Catálogo',
-                    desc: 'Pesquisa instantânea com filtros técnicos para milhares de produtos.',
-                    status: 'Aguardando Chave',
-                    ok: false,
-                  },
-                  {
-                    name: 'Meios de Pagamento Empresariais',
-                    desc: 'Conciliação automática de Pix, cartão corporativo e boletos faturados.',
-                    status: 'Pendente Configuração',
-                    ok: false,
-                  },
-                  {
-                    name: 'Emissor de Nota Fiscal (NF-e) e Gestão',
-                    desc: 'Sincronização de saldos, pedidos a fornecedores e emissão de notas fiscais.',
-                    status: 'Pendente Certificado Digital',
-                    ok: false,
-                  },
-                ].map((intg) => (
-                  <div
-                    key={intg.name}
-                    className="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-bold text-white">{intg.name}</h3>
-                        <span
-                          className={cn(
-                            'text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0',
-                            intg.ok
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                          )}
-                        >
-                          {intg.status}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-zinc-400 mt-1">{intg.desc}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        toast.info(`Configuração de ${intg.name}`, {
-                          description: 'Defina as variáveis de ambiente no arquivo .env.local.',
-                        })
-                      }
-                      className="self-start inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400 hover:text-amber-300 cursor-pointer"
-                    >
-                      <KeyRound className="w-3 h-3" />
-                      <span>Configurar credenciais</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
           )}
 
           {section === 'security' && (

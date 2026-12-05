@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
@@ -26,8 +26,16 @@ import {
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { DashboardCharts } from '@/components/dashboard/DashboardCharts';
-import { useMockMode, type DashboardPeriod } from '@/contexts/MockModeContext';
+import {
+  ordersRepo,
+  quotesRepo,
+  inventoryRepo,
+  customersRepo,
+  auditRepo,
+} from '@/lib/firestore/repository';
 import { formatCurrency, cn } from '@/lib/utils';
+
+type DashboardPeriod = 'today' | '7d' | '30d' | '90d';
 
 const PERIOD_OPTIONS: { id: DashboardPeriod; label: string }[] = [
   { id: 'today', label: 'Hoje' },
@@ -53,35 +61,150 @@ const EMPTY_KPI = {
 };
 
 export default function AdminDashboardPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
   const [period, setPeriod] = useState<DashboardPeriod>('30d');
   const [quoteSearch, setQuoteSearch] = useState('');
   const [onlyCriticalSla, setOnlyCriticalSla] = useState(false);
 
-  const kpis = useMockData ? mockData.kpisByPeriod[period] : EMPTY_KPI;
-  const salesTimeline = useMockData ? mockData.salesTimeline : [];
-  const quotesBySegment = useMockData ? mockData.quotesBySegment : [];
-  const quoteFunnel = useMockData ? mockData.quoteFunnel : [];
-  const stockAlerts = useMockData ? mockData.stockAlerts : [];
-  const zeroResultSearches = useMockData ? mockData.zeroResultSearches : [];
-  const activityFeed = useMockData ? mockData.activityFeed : [];
-  const topCustomers = useMockData ? mockData.topCustomers : [];
+  const [orders, setOrders] = useState<any[]>([]);
+  const [quotes, setQuotes] = useState<any[]>([]);
+  const [inventory, setInventory] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [audits, setAudits] = useState<any[]>([]);
+
+  useEffect(() => {
+    const u1 = ordersRepo.subscribe(setOrders, () => setOrders([]));
+    const u2 = quotesRepo.subscribe(setQuotes, () => setQuotes([]));
+    const u3 = inventoryRepo.subscribe(setInventory, () => setInventory([]));
+    const u4 = customersRepo.subscribe(setCustomers, () => setCustomers([]));
+    const u5 = auditRepo.subscribe(setAudits, () => setAudits([]));
+    return () => {
+      u1();
+      u2();
+      u3();
+      u4();
+      u5();
+    };
+  }, []);
+
+  const kpis = useMemo(() => {
+    const revenue = orders.reduce((acc, o) => acc + Number(o.total ?? 0), 0);
+    const pendingQuotes = quotes.filter((q) => q.status === 'submitted' || q.status === 'under_review' || q.status === 'new').length;
+    const criticalSlaQuotes = quotes.filter((q) => Number(q.slaRemainingHours ?? 24) <= 2).length;
+    const ordersInSeparation = orders.filter((o) => o.status === 'in_separation').length;
+    const ordersAwaitingPickup = orders.filter((o) => o.status === 'awaiting_pickup' || o.status === 'invoiced').length;
+    const stockRuptures = inventory.filter((i) => Number(i.available ?? 0) <= 0).length;
+    const lowStockItems = inventory.filter((i) => Number(i.available ?? 0) > 0 && Number(i.available ?? 0) <= Number(i.minStock ?? 0)).length;
+    const avgTicket = orders.length > 0 ? revenue / orders.length : 0;
+    const approvedQuotes = quotes.filter((q) => q.status === 'approved').length;
+    const quoteConversionRate = quotes.length > 0 ? Math.round((approvedQuotes / quotes.length) * 100) : 0;
+
+    return {
+      ...EMPTY_KPI,
+      revenue,
+      revenueTarget: 100000,
+      pendingQuotes,
+      criticalSlaQuotes,
+      ordersInSeparation,
+      ordersAwaitingPickup,
+      stockRuptures,
+      lowStockItems,
+      avgTicket,
+      quoteConversionRate,
+    };
+  }, [orders, quotes, inventory]);
+
+  const salesTimeline: Array<{ date: string; faturado: number; cotado: number; pedidos: number }> = [];
+  const quotesBySegment: Array<{ segment: string; cotacoes: number; valor: number }> = [];
+  const quoteFunnel = useMemo(() => {
+    const total = quotes.length || 1;
+    const stages = [
+      { stage: 'Novas', count: quotes.filter((q) => q.status === 'submitted' || q.status === 'new').length, color: 'bg-amber-500' },
+      { stage: 'Em Análise', count: quotes.filter((q) => q.status === 'under_review').length, color: 'bg-orange-500' },
+      { stage: 'Respondidas', count: quotes.filter((q) => q.status === 'responded').length, color: 'bg-blue-500' },
+      { stage: 'Aprovadas', count: quotes.filter((q) => q.status === 'approved').length, color: 'bg-emerald-500' },
+    ];
+    return stages.map((s) => ({
+      ...s,
+      percent: Math.round((s.count / total) * 100),
+      value: 0,
+    }));
+  }, [quotes]);
+
+  const stockAlerts = useMemo(
+    () =>
+      inventory
+        .filter((i) => Number(i.available ?? 0) <= Number(i.minStock ?? 0))
+        .slice(0, 6)
+        .map((i) => ({
+          sku: String(i.sku || i.id),
+          partNumber: String(i.partNumber || i.sku || '—'),
+          manufacturer: String(i.manufacturer || i.manufacturerName || 'Diversos'),
+          name: String(i.name || 'Item'),
+          available: Number(i.available ?? 0),
+          minStock: Number(i.minStock ?? 0),
+          warehouse: String(i.warehouseName || 'CD Principal'),
+          severity: Number(i.available ?? 0) <= 0 ? 'rupture' : 'low',
+        })),
+    [inventory]
+  );
+
+  const zeroResultSearches: Array<{ term: string; count: number; trend: string; lastSeen: string }> = [];
+
+  const activityFeed = useMemo(
+    () =>
+      audits.slice(0, 8).map((a) => ({
+        id: a.id,
+        actor: String(a.actor || 'Sistema'),
+        title: String(a.action || a.title || 'Atividade'),
+        description: String(a.summary || a.details || ''),
+        target: String(a.entityId || ''),
+        timeAgo: String(a.timestamp || a.createdAtLabel || 'Agora'),
+        type: String(a.entity || 'system'),
+      })),
+    [audits]
+  );
+
+  const topCustomers = useMemo(
+    () =>
+      customers.slice(0, 5).map((c) => ({
+        id: c.id,
+        name: String(c.tradeName || c.corporateName || c.companyName || 'Cliente'),
+        cnpj: String(c.cnpj || '—'),
+        orders: Number(c.totalOrders ?? 0),
+        spent: Number(c.totalSpent ?? c.usedLimit ?? 0),
+        share: Number(c.share ?? 0),
+      })),
+    [customers]
+  );
 
   const filteredQuotes = useMemo(() => {
-    if (!useMockData) return [];
-    return mockData.recentQuotes.filter((q) => {
-      const matchesSla = onlyCriticalSla ? q.slaStatus === 'critical' : true;
-      const term = quoteSearch.trim().toLowerCase();
-      if (!term) return matchesSla;
-      return (
-        matchesSla &&
-        (q.quoteNumber.toLowerCase().includes(term) ||
-          q.companyName.toLowerCase().includes(term) ||
-          q.companyCnpj.includes(term) ||
-          q.itemsSummary.toLowerCase().includes(term))
-      );
-    });
-  }, [useMockData, mockData.recentQuotes, quoteSearch, onlyCriticalSla]);
+    return quotes
+      .map((q) => ({
+        id: q.id,
+        quoteNumber: String(q.rfqNumber || q.quoteNumber || q.id),
+        companyName: String(q.companyName || 'Cliente B2B'),
+        companyCnpj: String(q.companyCnpj || '—'),
+        segment: String(q.segment || q.department || 'Industrial'),
+        itemsSummary: String(q.itemsSummary || `${q.itemsCount ?? 0} itens`),
+        estimatedAmount: Number(q.estimatedAmount ?? q.estimatedTotal ?? 0),
+        slaStatus: Number(q.slaRemainingHours ?? 24) <= 2 ? 'critical' : 'normal',
+        slaLabel: `${q.slaRemainingHours ?? 24}h`,
+        status: String(q.status || 'submitted'),
+        statusLabel: String(q.status || 'Nova'),
+      }))
+      .filter((q) => {
+        const matchesSla = onlyCriticalSla ? q.slaStatus === 'critical' : true;
+        const term = quoteSearch.trim().toLowerCase();
+        if (!term) return matchesSla;
+        return (
+          matchesSla &&
+          (q.quoteNumber.toLowerCase().includes(term) ||
+            q.companyName.toLowerCase().includes(term) ||
+            q.companyCnpj.includes(term) ||
+            q.itemsSummary.toLowerCase().includes(term))
+        );
+      });
+  }, [quotes, quoteSearch, onlyCriticalSla]);
 
   const targetProgress =
     kpis.revenueTarget > 0
@@ -117,9 +240,7 @@ export default function AdminDashboardPage() {
             type="button"
             onClick={() =>
               toast.success('Painel atualizado', {
-                description: useMockData
-                  ? 'Exibindo os dados de demonstração atualizados.'
-                  : 'Indicadores atualizados com os dados reais do sistema.',
+                description: 'Indicadores atualizados com os dados reais do Firestore.',
               })
             }
             className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 transition cursor-pointer"
@@ -408,14 +529,10 @@ export default function AdminDashboardPage() {
             <div className="py-12 text-center border border-dashed border-zinc-800 rounded-lg bg-zinc-900/20">
               <CheckCircle2 className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
               <p className="text-xs font-semibold text-zinc-300">
-                {useMockData
-                  ? 'Nenhuma cotação corresponde aos filtros aplicados.'
-                  : 'Nenhuma cotação pendente no momento.'}
+                Nenhuma cotação pendente no momento.
               </p>
               <p className="text-[11px] text-zinc-500 mt-1">
-                {useMockData
-                  ? 'Limpe o campo de busca ou desative o filtro de Prazo Urgente.'
-                  : 'Novas solicitações enviadas pela loja aparecerão aqui automaticamente.'}
+                Novas solicitações enviadas pela loja aparecerão aqui automaticamente.
               </p>
             </div>
           ) : (

@@ -21,7 +21,9 @@ import {
   Filter,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
+import { categoriesRepo } from '@/lib/firestore/repository';
 import { cn } from '@/lib/utils';
 
 interface DeptNode {
@@ -29,10 +31,21 @@ interface DeptNode {
   code: string;
   name: string;
   slug: string;
+  sectionType: string;
   categoryCount: number;
   productCount: number;
   isActive: boolean;
 }
+
+const SECTION_TYPE_OPTIONS = [
+  { value: 'Automação Industrial', label: 'Automação Industrial' },
+  { value: 'Electronic Components', label: 'Componentes Eletrônicos' },
+  { value: 'Energia & Acionamentos', label: 'Energia & Acionamentos' },
+  { value: 'Pneumática & Hidráulica', label: 'Pneumática & Hidráulica' },
+  { value: 'Segurança & EPIs', label: 'Segurança & EPIs' },
+  { value: 'Ferramentas & MRO', label: 'Ferramentas & MRO' },
+  { value: 'general', label: 'Geral / Outros' },
+];
 
 interface AttributeTemplate {
   code: string;
@@ -56,8 +69,6 @@ interface CatNode {
 }
 
 export default function CategoriesAndAttributesPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [departments, setDepartments] = useState<DeptNode[]>([]);
   const [categories, setCategories] = useState<CatNode[]>([]);
   const [expandedDeptIds, setExpandedDeptIds] = useState<string[]>([]);
@@ -73,34 +84,72 @@ export default function CategoriesAndAttributesPage() {
   const [newAttrName, setNewAttrName] = useState('');
   const [newAttrUnit, setNewAttrUnit] = useState('');
 
-  // Modal de criação rápida
+  // Modal lateral de criação rápida (todos os atributos)
   const [createModal, setCreateModal] = useState<'department' | 'category' | null>(null);
   const [newEntityName, setNewEntityName] = useState('');
   const [newEntityCode, setNewEntityCode] = useState('');
+  const [newEntitySlug, setNewEntitySlug] = useState('');
+  const [newDeptSectionType, setNewDeptSectionType] = useState('Automação Industrial');
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [newCatDeptId, setNewCatDeptId] = useState('');
+  const [newCatLevel, setNewCatLevel] = useState(1);
+  const [newEntityActive, setNewEntityActive] = useState(true);
+  const [newCatTemplates, setNewCatTemplates] = useState<AttributeTemplate[]>([]);
+  const [draftAttrName, setDraftAttrName] = useState('');
+  const [draftAttrUnit, setDraftAttrUnit] = useState('');
+  const [draftAttrFilterable, setDraftAttrFilterable] = useState(true);
+  const [draftAttrTable, setDraftAttrTable] = useState(true);
+  const [savingEntity, setSavingEntity] = useState(false);
 
   useEffect(() => {
-    if (!useMockData) {
-      setDepartments([]);
-      setCategories([]);
-      setSelectedNode(null);
-      return;
-    }
-    const depts = mockData.departments.map((d) => ({ ...d }));
-    const cats = mockData.categories.map((c) => ({
-      ...c,
-      attributeTemplates: c.attributeTemplates.map((a) => ({ ...a })),
-    }));
-    setDepartments(depts);
-    setCategories(cats);
-    setExpandedDeptIds(depts.slice(0, 3).map((d) => d.id));
-    if (cats[0]) {
-      setSelectedNode({ type: 'category', id: cats[0].id });
-    }
-    if (depts[0]) {
-      setNewCatDeptId(depts[0].id);
-    }
-  }, [useMockData, mockData.departments, mockData.categories]);
+    const unsub = categoriesRepo.subscribe(
+      (docs) => {
+        const depts: DeptNode[] = [];
+        const cats: CatNode[] = [];
+        docs.forEach((d) => {
+          if (d.nodeType === 'department') {
+            depts.push({
+              id: d.id,
+              name: String(d.name || 'Departamento'),
+              code: String(d.code || d.id),
+              slug: String(d.slug || d.id),
+              sectionType: String(d.sectionType || 'general'),
+              productCount: Number(d.productCount ?? 0),
+              categoryCount: Number(d.categoryCount ?? 0),
+              isActive: Boolean(d.isActive ?? true),
+            });
+          } else {
+            cats.push({
+              id: d.id,
+              departmentId: String(d.departmentId || 'geral'),
+              departmentName: String(d.departmentName || 'Geral'),
+              name: String(d.name || 'Categoria'),
+              code: String(d.code || d.id),
+              slug: String(d.slug || d.id),
+              level: Number(d.level ?? 1),
+              productCount: Number(d.productCount ?? 0),
+              isActive: Boolean(d.isActive ?? true),
+              attributeTemplates: Array.isArray(d.attributeTemplates)
+                ? (d.attributeTemplates as AttributeTemplate[])
+                : [],
+            });
+          }
+        });
+        setDepartments(depts);
+        setCategories(cats);
+        setExpandedDeptIds((prev) =>
+          prev.length > 0 ? prev : depts.slice(0, 3).map((d) => d.id)
+        );
+        setSelectedNode((prev) => prev ?? (cats[0] ? { type: 'category', id: cats[0].id } : null));
+        setNewCatDeptId((prev) => prev || depts[0]?.id || '');
+      },
+      () => {
+        setDepartments([]);
+        setCategories([]);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   const toggleDeptExpand = (deptId: string) => {
     setExpandedDeptIds((prev) =>
@@ -173,63 +222,112 @@ export default function CategoriesAndAttributesPage() {
     toast.success(`Atributo "${newAttrName.trim()}" adicionado à categoria`);
   };
 
-  const handleCreateEntity = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newEntityName.trim()) return;
-    const slug = newEntityName
+  const toSlug = (val: string) =>
+    val
       .trim()
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-');
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
 
-    if (createModal === 'department') {
-      const id = `dept-${Date.now()}`;
-      const newDept: DeptNode = {
-        id,
-        code: newEntityCode.trim().toUpperCase() || `DEPT-${departments.length + 1}`,
-        name: newEntityName.trim(),
-        slug,
-        categoryCount: 0,
-        productCount: 0,
-        isActive: true,
-      };
-      setDepartments((prev) => [...prev, newDept]);
-      setExpandedDeptIds((prev) => [...prev, id]);
-      setSelectedNode({ type: 'department', id });
-      toast.success(`Departamento "${newDept.name}" criado`);
-    } else if (createModal === 'category') {
-      const parentDept = departments.find((d) => d.id === newCatDeptId) ?? departments[0];
-      if (!parentDept) return;
-      const id = `cat-${Date.now()}`;
-      const newCat: CatNode = {
-        id,
-        code: newEntityCode.trim().toUpperCase() || `CAT-${categories.length + 1}`,
-        departmentId: parentDept.id,
-        departmentName: parentDept.name,
-        name: newEntityName.trim(),
-        slug,
-        level: 1,
-        productCount: 0,
-        isActive: true,
-        attributeTemplates: [],
-      };
-      setCategories((prev) => [...prev, newCat]);
-      setDepartments((prev) =>
-        prev.map((d) =>
-          d.id === parentDept.id ? { ...d, categoryCount: d.categoryCount + 1 } : d
-        )
-      );
-      if (!expandedDeptIds.includes(parentDept.id)) {
-        setExpandedDeptIds((prev) => [...prev, parentDept.id]);
-      }
-      setSelectedNode({ type: 'category', id });
-      toast.success(`Categoria "${newCat.name}" vinculada a ${parentDept.name}`);
-    }
+  const computedSlug = slugManuallyEdited ? toSlug(newEntitySlug) : toSlug(newEntityName);
+  const selectedParentDept = departments.find((d) => d.id === newCatDeptId) ?? departments[0];
+  const previewPath =
+    createModal === 'department'
+      ? `/catalogo/${computedSlug || 'departamento'}`
+      : `/catalogo/${selectedParentDept?.slug || 'departamento'}/${computedSlug || 'categoria'}`;
 
-    setCreateModal(null);
+  const openCreateDrawer = (type: 'department' | 'category') => {
+    setCreateModal(type);
     setNewEntityName('');
     setNewEntityCode('');
+    setNewEntitySlug('');
+    setSlugManuallyEdited(false);
+    setNewCatLevel(1);
+    setNewEntityActive(true);
+    setNewCatTemplates([]);
+    setDraftAttrName('');
+    setDraftAttrUnit('');
+    setDraftAttrFilterable(true);
+    setDraftAttrTable(true);
+  };
+
+  const handleAddDraftTemplate = () => {
+    if (!draftAttrName.trim()) return;
+    const code = toSlug(draftAttrName).replace(/-/g, '_');
+    setNewCatTemplates((prev) => [
+      ...prev,
+      {
+        code,
+        name: draftAttrName.trim(),
+        unit: draftAttrUnit.trim(),
+        isFilterable: draftAttrFilterable,
+        showInParametricTable: draftAttrTable,
+      },
+    ]);
+    setDraftAttrName('');
+    setDraftAttrUnit('');
+  };
+
+  const handleCreateEntity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEntityName.trim()) return;
+    const finalSlug = computedSlug || toSlug(newEntityName);
+    setSavingEntity(true);
+
+    try {
+      if (createModal === 'department') {
+        const code = newEntityCode.trim().toUpperCase() || `DEPT-${departments.length + 1}`;
+        const id = await categoriesRepo.create({
+          nodeType: 'department',
+          code,
+          name: newEntityName.trim(),
+          slug: finalSlug,
+          sectionType: newDeptSectionType,
+          categoryCount: 0,
+          productCount: 0,
+          isActive: newEntityActive,
+        });
+        setExpandedDeptIds((prev) => [...prev, id]);
+        setSelectedNode({ type: 'department', id });
+        toast.success(`Departamento "${newEntityName.trim()}" criado no Firestore!`);
+      } else if (createModal === 'category') {
+        if (!selectedParentDept) {
+          toast.error('Crie um Departamento antes de criar uma Categoria.');
+          return;
+        }
+        const code = newEntityCode.trim().toUpperCase() || `CAT-${categories.length + 1}`;
+        const id = await categoriesRepo.create({
+          nodeType: 'category',
+          code,
+          departmentId: selectedParentDept.id,
+          departmentName: selectedParentDept.name,
+          name: newEntityName.trim(),
+          slug: finalSlug,
+          level: newCatLevel,
+          productCount: 0,
+          isActive: newEntityActive,
+          attributeTemplates: newCatTemplates,
+        });
+        await categoriesRepo.update(selectedParentDept.id, {
+          categoryCount: selectedParentDept.categoryCount + 1,
+        });
+        if (!expandedDeptIds.includes(selectedParentDept.id)) {
+          setExpandedDeptIds((prev) => [...prev, selectedParentDept.id]);
+        }
+        setSelectedNode({ type: 'category', id });
+        toast.success(`Categoria "${newEntityName.trim()}" vinculada a ${selectedParentDept.name}!`);
+      }
+
+      setCreateModal(null);
+    } catch (err) {
+      toast.error('Erro ao salvar no Firestore', {
+        description: err instanceof Error ? err.message : 'Tente novamente.',
+      });
+    } finally {
+      setSavingEntity(false);
+    }
   };
 
   return (
@@ -240,17 +338,17 @@ export default function CategoriesAndAttributesPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setCreateModal('department')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
+            onClick={() => openCreateDrawer('department')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-500/40 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-amber-400" />
             <span>Departamento</span>
           </button>
           <button
             type="button"
-            onClick={() => setCreateModal('category')}
+            onClick={() => openCreateDrawer('category')}
             disabled={departments.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nova Categoria</span>
@@ -259,24 +357,15 @@ export default function CategoriesAndAttributesPage() {
       }
     >
       <div className="max-w-[1600px] mx-auto">
-        {!useMockData && departments.length === 0 ? (
+        {departments.length === 0 && categories.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <h3 className="text-sm font-bold text-white">
-              Nenhum Departamento ou Categoria cadastrado ainda
+              Nenhum Departamento ou Categoria encontrado no Firestore
             </h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Crie seu primeiro Departamento acima ou ative o Modo Demonstração para explorar uma
-              estrutura completa de exemplo.
+              Crie seu primeiro Departamento ou Categoria acima para estruturar o catálogo.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold transition cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -348,8 +437,8 @@ export default function CategoriesAndAttributesPage() {
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] font-mono text-zinc-500">
-                              {dept.code} • {deptCats.length} cat.
+                            <div className="text-[10px] font-mono text-zinc-500 truncate">
+                              {dept.code} • {deptCats.length} cat. • {dept.sectionType}
                             </div>
                           </div>
                         </div>
@@ -415,9 +504,16 @@ export default function CategoriesAndAttributesPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        toast.success(`Departamento "${selectedDepartment.name}" salvo!`)
-                      }
+                      onClick={async () => {
+                        await categoriesRepo.update(selectedDepartment.id, {
+                          name: selectedDepartment.name,
+                          code: selectedDepartment.code,
+                          slug: selectedDepartment.slug,
+                          sectionType: selectedDepartment.sectionType,
+                          isActive: selectedDepartment.isActive,
+                        });
+                        toast.success(`Departamento "${selectedDepartment.name}" salvo no Firestore!`);
+                      }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold cursor-pointer"
                     >
                       <Save className="w-3.5 h-3.5" />
@@ -459,7 +555,31 @@ export default function CategoriesAndAttributesPage() {
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-300 focus:outline-none focus:border-amber-500"
                       />
                     </div>
-                    <div className="flex items-end pb-1.5">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-300 block">
+                        Section Type (Seção da Loja)
+                      </label>
+                      <SelectDropdown
+                        value={selectedDepartment.sectionType}
+                        onChange={(val) => updateSelectedDepartment({ sectionType: val })}
+                        className="w-full"
+                        buttonClassName="w-full min-w-0 normal-case font-medium"
+                        options={
+                          SECTION_TYPE_OPTIONS.some(
+                            (o) => o.value === selectedDepartment.sectionType
+                          )
+                            ? SECTION_TYPE_OPTIONS
+                            : [
+                                ...SECTION_TYPE_OPTIONS,
+                                {
+                                  value: selectedDepartment.sectionType,
+                                  label: selectedDepartment.sectionType,
+                                },
+                              ]
+                        }
+                      />
+                    </div>
+                    <div className="sm:col-span-2 flex items-center pt-1">
                       <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 cursor-pointer">
                         <input
                           type="checkbox"
@@ -739,90 +859,247 @@ export default function CategoriesAndAttributesPage() {
         )}
       </div>
 
-      {/* Modal: Criar Novo Departamento ou Categoria */}
-      {createModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreateEntity}
-            className="bg-zinc-950 border border-zinc-800 rounded-xl w-full max-w-md shadow-2xl overflow-hidden"
-          >
-            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">
-                {createModal === 'department' ? 'Novo Departamento Industrial' : 'Nova Categoria'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setCreateModal(null)}
-                className="text-zinc-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {/* SideDrawer: Criar Novo Departamento ou Categoria (Header + Footer Fixos) */}
+      <SideDrawer
+        open={Boolean(createModal)}
+        onClose={() => setCreateModal(null)}
+        title={
+          createModal === 'department'
+            ? 'Novo Departamento Industrial'
+            : 'Nova Categoria Paramétrica'
+        }
+        subtitle={
+          createModal === 'department'
+            ? 'Cadastre um setor principal da loja e defina código, slug e visibilidade.'
+            : 'Vincule ao departamento pai, defina o path de URL e os atributos técnicos.'
+        }
+        icon={<Layers className="w-4 h-4" />}
+        maxWidthClass="max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateModal(null)}
+              className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="create-taxonomy-form"
+              disabled={savingEntity}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{savingEntity ? 'Salvando...' : 'Criar e Salvar'}</span>
+            </button>
+          </div>
+        }
+      >
+        <form id="create-taxonomy-form" onSubmit={handleCreateEntity} className="space-y-4 text-xs">
+          {createModal === 'department' && (
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-300 block">Section Type (Seção da Loja)</label>
+              <SelectDropdown
+                value={newDeptSectionType}
+                onChange={setNewDeptSectionType}
+                className="w-full"
+                buttonClassName="w-full min-w-0 normal-case font-medium"
+                options={SECTION_TYPE_OPTIONS}
+              />
             </div>
-            <div className="p-5 space-y-4 text-xs">
-              {createModal === 'category' && (
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-zinc-300 block">Departamento Pai</label>
-                  <select
-                    value={newCatDeptId}
-                    onChange={(e) => setNewCatDeptId(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200"
-                  >
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+          )}
+
+          {createModal === 'category' && (
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-300 block">Departamento Pai *</label>
+              <SelectDropdown
+                value={newCatDeptId}
+                onChange={setNewCatDeptId}
+                placeholder="Selecione o departamento"
+                className="w-full"
+                buttonClassName="w-full min-w-0 normal-case font-medium"
+                options={departments.map((d) => ({
+                  value: d.id,
+                  label: `${d.name} (${d.code})`,
+                }))}
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-300 block">Nome *</label>
+              <input
+                type="text"
+                required
+                value={newEntityName}
+                onChange={(e) => setNewEntityName(e.target.value)}
+                placeholder={
+                  createModal === 'department'
+                    ? 'Ex: Automação Industrial'
+                    : 'Ex: Sensores Indutivos'
+                }
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-300 block">Código Interno *</label>
+              <input
+                type="text"
+                value={newEntityCode}
+                onChange={(e) => setNewEntityCode(e.target.value.toUpperCase())}
+                placeholder={createModal === 'department' ? 'DEPT-AUT' : 'CAT-SEN-IND'}
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 font-mono text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          {/* Slug + Path Visual */}
+          <div className="space-y-1.5">
+            <label className="font-semibold text-zinc-300 block">Slug (URL amigável)</label>
+            <input
+              type="text"
+              value={slugManuallyEdited ? newEntitySlug : computedSlug}
+              onChange={(e) => {
+                setSlugManuallyEdited(true);
+                setNewEntitySlug(e.target.value);
+              }}
+              placeholder="ex: sensores-indutivos"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 font-mono text-zinc-100 focus:outline-none focus:border-amber-500"
+            />
+            <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+              <span className="text-[10px] uppercase font-bold text-zinc-500">Path na Loja</span>
+              <code className="text-[11px] font-mono text-amber-300 truncate">{previewPath}</code>
+            </div>
+          </div>
+
+          {createModal === 'category' && (
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-300 block">Nível Hierárquico</label>
+              <input
+                type="number"
+                min={1}
+                max={5}
+                value={newCatLevel}
+                onChange={(e) => setNewCatLevel(Math.max(1, Number(e.target.value || 1)))}
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 font-mono text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+          )}
+
+          {/* Switch Ativo */}
+          <div className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800">
+            <div>
+              <p className="font-semibold text-zinc-100">Visível na Vitrine (Ativo)</p>
+              <p className="text-[11px] text-zinc-400">
+                Exibe este item no mega-menu e filtros públicos.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={newEntityActive}
+              onClick={() => setNewEntityActive((v) => !v)}
+              className={cn(
+                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors',
+                newEntityActive
+                  ? 'bg-amber-500 border-amber-400'
+                  : 'bg-zinc-950 border-zinc-700'
               )}
+            >
+              <span
+                className={cn(
+                  'pointer-events-none inline-block h-4.5 w-4.5 rounded-full transition-transform mt-0.5',
+                  newEntityActive ? 'translate-x-5.5 bg-zinc-950' : 'translate-x-0.5 bg-zinc-400'
+                )}
+              />
+            </button>
+          </div>
 
-              <div className="space-y-1.5">
-                <label className="font-semibold text-zinc-300 block">Nome *</label>
+          {/* Atributos Paramétricos iniciais (para Categoria) */}
+          {createModal === 'category' && (
+            <div className="space-y-3 pt-2 border-t border-zinc-800">
+              <p className="font-bold text-amber-400 uppercase tracking-wider text-[11px]">
+                Atributos Paramétricos Iniciais ({newCatTemplates.length})
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input
                   type="text"
-                  required
-                  value={newEntityName}
-                  onChange={(e) => setNewEntityName(e.target.value)}
-                  placeholder={
-                    createModal === 'department'
-                      ? 'Ex: Hidráulica de Alta Pressão'
-                      : 'Ex: Sensores Fotoelétricos'
-                  }
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  value={draftAttrName}
+                  onChange={(e) => setDraftAttrName(e.target.value)}
+                  placeholder="Ex: Tensão de Operação"
+                  className="sm:col-span-2 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-white"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-zinc-300 block">Código Interno</label>
                 <input
                   type="text"
-                  value={newEntityCode}
-                  onChange={(e) => setNewEntityCode(e.target.value)}
-                  placeholder={createModal === 'department' ? 'DEPT-HID' : 'CAT-SEN-FOT'}
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:border-amber-500"
+                  value={draftAttrUnit}
+                  onChange={(e) => setDraftAttrUnit(e.target.value)}
+                  placeholder="Unidade (V, mm)"
+                  className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 font-mono text-white"
                 />
               </div>
-
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3 text-[11px] text-zinc-300">
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draftAttrFilterable}
+                      onChange={(e) => setDraftAttrFilterable(e.target.checked)}
+                      className="accent-amber-500"
+                    />
+                    Filtro facetado
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draftAttrTable}
+                      onChange={(e) => setDraftAttrTable(e.target.checked)}
+                      className="accent-amber-500"
+                    />
+                    Tabela paramétrica
+                  </label>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setCreateModal(null)}
-                  className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 font-semibold cursor-pointer"
+                  onClick={handleAddDraftTemplate}
+                  className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-300 font-bold cursor-pointer"
                 >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Criar</span>
+                  + Adicionar Atributo
                 </button>
               </div>
+
+              {newCatTemplates.length > 0 && (
+                <div className="space-y-1.5">
+                  {newCatTemplates.map((tpl, idx) => (
+                    <div
+                      key={`${tpl.code}-${idx}`}
+                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-900/70 border border-zinc-800"
+                    >
+                      <span className="text-zinc-200 font-semibold">
+                        {tpl.name}{' '}
+                        {tpl.unit && (
+                          <span className="text-amber-400 font-mono">({tpl.unit})</span>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNewCatTemplates((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="text-rose-400 hover:text-rose-300 text-[11px] cursor-pointer"
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          </form>
-        </div>
-      )}
+          )}
+        </form>
+      </SideDrawer>
     </AdminShell>
   );
 }

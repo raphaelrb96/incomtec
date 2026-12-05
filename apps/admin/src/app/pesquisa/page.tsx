@@ -17,7 +17,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { quotesRepo, ordersRepo, productsRepo, customersRepo } from '@/lib/firestore/repository';
 import { cn, formatCurrency } from '@/lib/utils';
 
 type DepartmentKey = 'todos' | 'cotacoes' | 'pedidos' | 'produtos' | 'clientes';
@@ -90,7 +90,24 @@ function SearchPageContent() {
   const [activeQuery, setActiveQuery] = useState(initialQuery);
   const [selectedDept, setSelectedDept] = useState<DepartmentKey>(initialDept);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { useMockData, mockData } = useMockMode();
+
+  const [allQuotes, setAllQuotes] = useState<any[]>([]);
+  const [allOrders, setAllOrders] = useState<any[]>([]);
+  const [allProducts, setAllProducts] = useState<any[]>([]);
+  const [allCustomers, setAllCustomers] = useState<any[]>([]);
+
+  useEffect(() => {
+    const u1 = quotesRepo.subscribe(setAllQuotes, () => setAllQuotes([]));
+    const u2 = ordersRepo.subscribe(setAllOrders, () => setAllOrders([]));
+    const u3 = productsRepo.subscribe(setAllProducts, () => setAllProducts([]));
+    const u4 = customersRepo.subscribe(setAllCustomers, () => setAllCustomers([]));
+    return () => {
+      u1();
+      u2();
+      u3();
+      u4();
+    };
+  }, []);
 
   // Sincroniza se os parâmetros da URL mudarem externamente
   useEffect(() => {
@@ -124,64 +141,61 @@ function SearchPageContent() {
   // Busca em Cotações
   const matchingQuotes = useMemo(() => {
     if (!cleanQuery) return [];
-    const list = useMockData ? mockData.rfqList : [];
-    return list.filter(
+    return allQuotes.filter(
       (q) =>
-        q.id.toLowerCase().includes(cleanQuery) ||
-        q.quoteNumber.toLowerCase().includes(cleanQuery) ||
-        q.companyName.toLowerCase().includes(cleanQuery) ||
-        q.buyerName.toLowerCase().includes(cleanQuery) ||
-        q.companyCnpj.replace(/\D/g, '').includes(cleanQuery.replace(/\D/g, ''))
+        String(q.id || '').toLowerCase().includes(cleanQuery) ||
+        String(q.quoteNumber || q.rfqNumber || '').toLowerCase().includes(cleanQuery) ||
+        String(q.companyName || '').toLowerCase().includes(cleanQuery) ||
+        String(q.buyerName || '').toLowerCase().includes(cleanQuery) ||
+        String(q.companyCnpj || '').replace(/\D/g, '').includes(cleanQuery.replace(/\D/g, ''))
     );
-  }, [cleanQuery, useMockData, mockData]);
+  }, [cleanQuery, allQuotes]);
 
   // Busca em Pedidos
   const matchingOrders = useMemo(() => {
     if (!cleanQuery) return [];
-    const list = useMockData ? mockData.orders : [];
-    return list.filter(
+    return allOrders.filter(
       (o) =>
-        o.id.toLowerCase().includes(cleanQuery) ||
-        o.orderNumber.toLowerCase().includes(cleanQuery) ||
-        o.companyName.toLowerCase().includes(cleanQuery) ||
-        o.buyerName.toLowerCase().includes(cleanQuery) ||
-        o.companyCnpj.replace(/\D/g, '').includes(cleanQuery.replace(/\D/g, '')) ||
-        (o.invoices && o.invoices.some((inv) => inv.nfeNumber.includes(cleanQuery)))
+        String(o.id || '').toLowerCase().includes(cleanQuery) ||
+        String(o.orderNumber || '').toLowerCase().includes(cleanQuery) ||
+        String(o.companyName || '').toLowerCase().includes(cleanQuery) ||
+        String(o.buyerName || '').toLowerCase().includes(cleanQuery) ||
+        String(o.companyCnpj || '').replace(/\D/g, '').includes(cleanQuery.replace(/\D/g, '')) ||
+        (Array.isArray(o.invoices) && o.invoices.some((inv: { nfeNumber?: string }) => String(inv.nfeNumber || '').includes(cleanQuery)))
     );
-  }, [cleanQuery, useMockData, mockData]);
+  }, [cleanQuery, allOrders]);
 
   // Busca em Produtos
   const matchingProducts = useMemo(() => {
     if (!cleanQuery) return [];
-    const list = useMockData ? mockData.products : [];
-    return list.filter(
+    return allProducts.filter(
       (p) =>
-        p.id.toLowerCase().includes(cleanQuery) ||
-        p.sku.toLowerCase().includes(cleanQuery) ||
-        p.partNumber.toLowerCase().includes(cleanQuery) ||
-        p.name.toLowerCase().includes(cleanQuery) ||
-        p.manufacturerName.toLowerCase().includes(cleanQuery) ||
-        p.categoryName.toLowerCase().includes(cleanQuery)
+        String(p.id || '').toLowerCase().includes(cleanQuery) ||
+        String(p.sku || '').toLowerCase().includes(cleanQuery) ||
+        String(p.partNumber || '').toLowerCase().includes(cleanQuery) ||
+        String(p.name || p.title || '').toLowerCase().includes(cleanQuery) ||
+        String(p.manufacturerName || p.manufacturer || '').toLowerCase().includes(cleanQuery) ||
+        String(p.categoryName || p.category || '').toLowerCase().includes(cleanQuery)
     );
-  }, [cleanQuery, useMockData, mockData]);
+  }, [cleanQuery, allProducts]);
 
   // Busca em Clientes
   const matchingCustomers = useMemo(() => {
     if (!cleanQuery) return [];
-    const list = useMockData ? mockData.customers : [];
-    return list.filter(
+    return allCustomers.filter(
       (c) =>
-        c.id.toLowerCase().includes(cleanQuery) ||
-        c.tradeName.toLowerCase().includes(cleanQuery) ||
-        c.corporateName.toLowerCase().includes(cleanQuery) ||
-        c.cnpj.replace(/\D/g, '').includes(cleanQuery.replace(/\D/g, '')) ||
-        c.contacts.some(
-          (contact) =>
-            contact.name.toLowerCase().includes(cleanQuery) ||
-            contact.email.toLowerCase().includes(cleanQuery)
-        )
+        String(c.id || '').toLowerCase().includes(cleanQuery) ||
+        String(c.tradeName || '').toLowerCase().includes(cleanQuery) ||
+        String(c.corporateName || c.companyName || '').toLowerCase().includes(cleanQuery) ||
+        String(c.cnpj || '').replace(/\D/g, '').includes(cleanQuery.replace(/\D/g, '')) ||
+        (Array.isArray(c.contacts) &&
+          c.contacts.some(
+            (contact: { name?: string; email?: string }) =>
+              String(contact.name || '').toLowerCase().includes(cleanQuery) ||
+              String(contact.email || '').toLowerCase().includes(cleanQuery)
+          ))
     );
-  }, [cleanQuery, useMockData, mockData]);
+  }, [cleanQuery, allCustomers]);
 
   const totalResults =
     matchingQuotes.length +

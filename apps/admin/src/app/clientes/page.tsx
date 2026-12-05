@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Users,
@@ -11,12 +11,17 @@ import {
   Clock,
   ArrowRight,
   Database,
-  Sparkles,
   MapPin,
+  Plus,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { SideDrawer } from '@/components/ui/SideDrawer';
+import { customersRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
+
+type CustomerItem = AdminMockData['customers'][number];
 
 const CUSTOMER_STATUS_META: Record<string, { label: string; style: string }> = {
   active: { label: 'Ativo / Aprovado', style: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
@@ -31,12 +36,92 @@ const CUSTOMER_STATUS_META: Record<string, { label: string; style: string }> = {
 };
 
 export default function CustomersListPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [customers, setCustomers] = useState<CustomerItem[]>([]);
+  const [newCustomerOpen, setNewCustomerOpen] = useState(false);
+  const [customerForm, setCustomerForm] = useState({
+    corporateName: '',
+    tradeName: '',
+    cnpj: '',
+    email: '',
+    phone: '',
+    city: '',
+    state: '',
+    segment: 'Industrial',
+    creditLimit: '50000',
+    priceTier: 'Padrão',
+  });
 
-  const customers = useMockData ? mockData.customers : [];
+  const handleCreateCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customerForm.corporateName.trim() || !customerForm.cnpj.trim()) return;
+    try {
+      await customersRepo.create({
+        corporateName: customerForm.corporateName.trim(),
+        tradeName: customerForm.tradeName.trim() || customerForm.corporateName.trim(),
+        cnpj: customerForm.cnpj.trim(),
+        email: customerForm.email.trim(),
+        phone: customerForm.phone.trim(),
+        city: customerForm.city.trim() || '—',
+        state: customerForm.state.trim() || '',
+        segment: customerForm.segment.trim() || 'Industrial',
+        status: 'active',
+        creditLimit: Number(customerForm.creditLimit || 0),
+        usedLimit: 0,
+        priceTier: customerForm.priceTier || 'Padrão',
+        assignedSalesperson: 'Equipe Comercial',
+        totalSpent: 0,
+        totalOrders: 0,
+      });
+      setCustomerForm({
+        corporateName: '',
+        tradeName: '',
+        cnpj: '',
+        email: '',
+        phone: '',
+        city: '',
+        state: '',
+        segment: 'Industrial',
+        creditLimit: '50000',
+        priceTier: 'Padrão',
+      });
+      setNewCustomerOpen(false);
+      toast.success('Cliente B2B cadastrado com sucesso!');
+    } catch (err) {
+      toast.error('Erro ao cadastrar cliente', {
+        description: err instanceof Error ? err.message : 'Tente novamente.',
+      });
+    }
+  };
+
+  useEffect(() => {
+    const unsub = customersRepo.subscribe(
+      (items) => {
+        setCustomers(
+          items.map((c) => ({
+            ...(c as unknown as CustomerItem),
+            id: c.id,
+            corporateName: String(c.corporateName || c.companyName || 'Empresa sem nome'),
+            tradeName: String(c.tradeName || c.corporateName || ''),
+            cnpj: String(c.cnpj || '—'),
+            city: String(c.city || '—'),
+            state: String(c.state || ''),
+            segment: String(c.segment || 'Industrial'),
+            status: String(c.status || 'active'),
+            creditLimit: Number(c.creditLimit ?? 0),
+            usedLimit: Number(c.usedLimit ?? 0),
+            priceTier: String(c.priceTier || 'Padrão'),
+            assignedSalesperson: String(c.assignedSalesperson || 'Equipe Comercial'),
+            totalSpent: Number(c.totalSpent ?? 0),
+            totalOrders: Number(c.totalOrders ?? 0),
+          }))
+        );
+      },
+      () => setCustomers([])
+    );
+    return () => unsub();
+  }, []);
 
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
@@ -65,11 +150,21 @@ export default function CustomersListPage() {
     <AdminShell
       title="Clientes B2B (Contas PJ)"
       subtitle="Carteira industrial, tabelas de preço especiais, aprovação cadastral e gestão de limite de crédito"
+      actions={
+        <button
+          type="button"
+          onClick={() => setNewCustomerOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold uppercase tracking-wide cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Novo Cliente</span>
+        </button>
+      }
     >
       <div className="space-y-5 max-w-[1680px] mx-auto">
         {/* KPIs de Clientes B2B */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Contas PJ Ativas
@@ -78,12 +173,12 @@ export default function CustomersListPage() {
                 {stats.activeCount} empresas
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
               <Building2 className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Pendentes de Aprovação
@@ -92,12 +187,12 @@ export default function CustomersListPage() {
                 {stats.pendingCount} cadastros
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <Clock className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Crédito B2B Concedido
@@ -106,12 +201,12 @@ export default function CustomersListPage() {
                 {formatCurrency(stats.totalCreditGranted)}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <CreditCard className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Limite em Utilização
@@ -120,22 +215,22 @@ export default function CustomersListPage() {
                 {formatCurrency(stats.totalCreditUsed)}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-orange-500/10 text-orange-400">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <ShieldCheck className="w-5 h-5" />
             </div>
           </div>
         </section>
 
         {/* Filtros e Busca */}
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <section className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[260px] max-w-md">
-            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar Razão Social, CNPJ, cidade ou segmento..."
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
             />
           </div>
 
@@ -151,9 +246,9 @@ export default function CustomersListPage() {
                 type="button"
                 onClick={() => setStatusFilter(opt.id)}
                 className={cn(
-                  'px-2.5 py-1.5 rounded-lg border transition cursor-pointer',
+                  'px-3 py-1.5 rounded-xl border transition cursor-pointer',
                   statusFilter === opt.id
-                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-200'
+                    ? 'bg-amber-500 border-amber-500 text-zinc-950 font-bold'
                     : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                 )}
               >
@@ -164,26 +259,13 @@ export default function CustomersListPage() {
         </section>
 
         {/* Grid de Cards de Clientes PJ */}
-        {!useMockData ? (
-          <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
-            <Database className="w-10 h-10 text-zinc-600 mx-auto" />
-            <h3 className="text-sm font-bold text-white">Nenhuma empresa cadastrada ainda</h3>
+        {filteredCustomers.length === 0 ? (
+          <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-2xl p-12 text-center space-y-3">
+            <Database className="w-9 h-9 text-amber-400/70 mx-auto" />
+            <h3 className="text-sm font-bold text-white">Nenhuma empresa encontrada no Firestore</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Empresas cadastradas pela loja aparecerão aqui para análise e liberação de crédito.
-              Ative o Modo Demonstração para visualizar exemplos.
+              Empresas cadastradas na coleção <code className="text-zinc-300">customers</code> aparecerão aqui para análise e gestão de crédito.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold transition cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
-          </div>
-        ) : filteredCustomers.length === 0 ? (
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-12 text-center text-xs text-zinc-500">
-            Nenhuma empresa encontrada para os filtros aplicados.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -285,6 +367,101 @@ export default function CustomersListPage() {
           </div>
         )}
       </div>
+
+      <SideDrawer
+        open={newCustomerOpen}
+        onClose={() => setNewCustomerOpen(false)}
+        title="Cadastrar Cliente B2B (PJ)"
+        subtitle="Adicione uma empresa à carteira com limite de crédito e tabela de preço."
+        icon={<Building2 className="w-4 h-4" />}
+        maxWidthClass="max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setNewCustomerOpen(false)}
+              className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-300 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="new-customer-form"
+              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+            >
+              Salvar Cliente
+            </button>
+          </div>
+        }
+      >
+        <form id="new-customer-form" onSubmit={handleCreateCustomer} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <input
+            type="text"
+            required
+            value={customerForm.corporateName}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, corporateName: e.target.value }))}
+            placeholder="Razão Social *"
+            className="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="text"
+            value={customerForm.tradeName}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, tradeName: e.target.value }))}
+            placeholder="Nome Fantasia"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="text"
+            required
+            value={customerForm.cnpj}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, cnpj: e.target.value }))}
+            placeholder="CNPJ *"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
+          />
+          <input
+            type="email"
+            value={customerForm.email}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, email: e.target.value }))}
+            placeholder="E-mail de Compras"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="text"
+            value={customerForm.phone}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, phone: e.target.value }))}
+            placeholder="Telefone / WhatsApp"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="text"
+            value={customerForm.city}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, city: e.target.value }))}
+            placeholder="Cidade"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="text"
+            value={customerForm.state}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, state: e.target.value }))}
+            placeholder="UF (ex: SP, SC)"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="text"
+            value={customerForm.segment}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, segment: e.target.value }))}
+            placeholder="Segmento Industrial"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+          <input
+            type="number"
+            value={customerForm.creditLimit}
+            onChange={(e) => setCustomerForm((f) => ({ ...f, creditLimit: e.target.value }))}
+            placeholder="Limite de Crédito (R$)"
+            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
+          />
+        </form>
+      </SideDrawer>
     </AdminShell>
   );
 }

@@ -26,11 +26,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { financeRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
 type Receivable = AdminMockData['receivables'][number];
 type Commission = AdminMockData['commissions'][number];
+type CashFlowEntry = AdminMockData['cashFlowForecast'][number];
 
 const REC_STATUS_META: Record<string, { label: string; style: string }> = {
   pending: { label: 'Pendente', style: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
@@ -40,25 +42,67 @@ const REC_STATUS_META: Record<string, { label: string; style: string }> = {
 };
 
 export default function FinancePage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [activeTab, setActiveTab] = useState<'receivables' | 'cashflow' | 'commissions'>('receivables');
   const [receivables, setReceivables] = useState<Receivable[]>([]);
   const [commissions, setCommissions] = useState<Commission[]>([]);
+  const [cashFlow, setCashFlow] = useState<CashFlowEntry[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    if (!useMockData) {
-      setReceivables([]);
-      setCommissions([]);
-      return;
-    }
-    setReceivables(mockData.receivables.map((r) => ({ ...r })));
-    setCommissions(mockData.commissions.map((c) => ({ ...c })));
-  }, [useMockData, mockData.receivables, mockData.commissions]);
-
-  const cashFlow = useMockData ? mockData.cashFlowForecast : [];
+    const unsub = financeRepo.subscribe(
+      (docs) => {
+        const recs: Receivable[] = [];
+        const comms: Commission[] = [];
+        const flows: CashFlowEntry[] = [];
+        docs.forEach((d) => {
+          if (d.type === 'commission') {
+            comms.push({
+              ...(d as unknown as Commission),
+              id: d.id,
+              salesperson: String(d.salesperson || d.repName || 'Vendedor'),
+              orderNumber: String(d.orderNumber || '—'),
+              orderTotal: Number(d.orderTotal ?? d.orderValue ?? 0),
+              marginPercent: Number(d.marginPercent ?? 24),
+              commissionPercent: Number(d.commissionPercent ?? d.commissionRate ?? 3),
+              commissionAmount: Number(d.commissionAmount ?? d.commissionValue ?? 0),
+              isPaid: Boolean(d.isPaid ?? d.status === 'paid'),
+            });
+          } else if (d.type === 'cashflow') {
+            flows.push({
+              ...(d as unknown as CashFlowEntry),
+              period: String(d.period || d.label || d.id),
+              previsto: Number(d.previsto ?? d.inflow ?? 0),
+              realizado: Number(d.realizado ?? d.outflow ?? 0),
+            });
+          } else {
+            recs.push({
+              ...(d as unknown as Receivable),
+              id: d.id,
+              invoiceNumber: String(d.invoiceNumber || d.id),
+              orderNumber: String(d.orderNumber || '—'),
+              companyName: String(d.companyName || 'Cliente B2B'),
+              companyCnpj: String(d.companyCnpj || '—'),
+              dueDate: String(d.dueDate || '—'),
+              amount: Number(d.amount ?? 0),
+              status: String(d.status || 'pending'),
+              paymentMethod: String(d.paymentMethod || 'Boleto'),
+              installment: String(d.installment || '1/1'),
+            });
+          }
+        });
+        setReceivables(recs);
+        setCommissions(comms);
+        setCashFlow(flows);
+      },
+      () => {
+        setReceivables([]);
+        setCommissions([]);
+        setCashFlow([]);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   const filteredReceivables = useMemo(() => {
     return receivables.filter((r) => {
@@ -193,24 +237,15 @@ export default function FinancePage() {
           })}
         </div>
 
-        {!useMockData ? (
+        {receivables.length === 0 && commissions.length === 0 && cashFlow.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <h3 className="text-sm font-bold text-white">
-              Nenhum título financeiro registrado ainda
+              Nenhum título financeiro encontrado no Firestore
             </h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Ative o Modo Demonstração para visualizar boletos faturados, fluxo de caixa previsto
-              e comissões da equipe.
+              Os lançamentos da coleção <code className="text-zinc-300">finance</code> aparecerão aqui em tempo real.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
           </div>
         ) : activeTab === 'receivables' ? (
           <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl overflow-hidden">

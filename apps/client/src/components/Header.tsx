@@ -35,12 +35,12 @@ export function Header() {
           </span>
         </div>
         <div className="flex items-center space-x-4">
-          <Link href="/cotacao/nova" className="text-amber-400 hover:text-amber-300 font-bold flex items-center gap-1">
+          <Link href="/cotacoes/nova" className="text-amber-400 hover:text-amber-300 font-bold flex items-center gap-1">
             <FileText className="w-3.5 h-3.5" />
             Upload de Planilha / BOM
           </Link>
           <span className="text-zinc-600">|</span>
-          <Link href="/ajuda" className="hover:text-zinc-200">Ajuda & Faturamento B2B</Link>
+          <Link href="/carteira" className="hover:text-zinc-200">Carteira & Faturamento PJ</Link>
         </div>
       </div>
 
@@ -84,14 +84,14 @@ export function Header() {
 
         {/* Ações Rápidas */}
         <div className="flex items-center space-x-1 sm:space-x-3">
-          <Link href="/cotacao/nova">
+          <Link href="/cotacoes/nova">
             <Button variant="quote" size="sm" className="hidden lg:flex items-center gap-1.5">
               <FileText className="w-4 h-4" />
               <span>Solicitar Cotação</span>
             </Button>
           </Link>
 
-          <Link href="/conta/favoritos">
+          <Link href="/favoritos">
             <button 
               title="Lista de Favoritos / Projetos"
               className="p-2 text-zinc-400 hover:text-amber-400 hover:bg-zinc-800 rounded-lg transition relative"
@@ -114,10 +114,10 @@ export function Header() {
 
           <div className="h-6 w-px bg-zinc-800 mx-1 hidden sm:block"></div>
 
-          <Link href="/conta">
+          <Link href="/entrar">
             <Button variant="outline" size="sm" className="flex items-center gap-1.5">
               <User className="w-4 h-4 text-amber-400" />
-              <span className="hidden sm:inline">Entrar PJ</span>
+              <span className="hidden sm:inline">Entrar PF / PJ</span>
             </Button>
           </Link>
         </div>

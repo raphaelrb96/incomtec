@@ -19,10 +19,12 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { inventoryRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
 import { cn } from '@/lib/utils';
 
 type InventoryItem = AdminMockData['inventoryItems'][number];
+type InventoryLocation = InventoryItem['locations'][number];
 type MovementRecord = AdminMockData['inventoryMovements'][number];
 
 const MOVEMENT_LABELS: Record<string, { label: string; tone: string }> = {
@@ -34,8 +36,6 @@ const MOVEMENT_LABELS: Record<string, { label: string; tone: string }> = {
 };
 
 export default function InventoryPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [movements, setMovements] = useState<MovementRecord[]>([]);
 
@@ -55,22 +55,47 @@ export default function InventoryPage() {
   const [moveReason, setMoveReason] = useState<string>('');
   const [moveWarehouseId, setMoveWarehouseId] = useState<string>('wh-jvl');
 
-  const warehouses = useMockData ? mockData.warehouses : [];
+  const warehouses = useMemo(() => {
+    const map = new Map<string, string>();
+    items.forEach((it) =>
+      it.locations.forEach((loc) => map.set(loc.warehouseId, loc.warehouseName))
+    );
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name, code: id.toUpperCase() }));
+  }, [items]);
 
   useEffect(() => {
-    if (!useMockData) {
-      setItems([]);
-      setMovements([]);
-      return;
-    }
-    setItems(
-      mockData.inventoryItems.map((it) => ({
-        ...it,
-        locations: it.locations.map((loc) => ({ ...loc })),
-      }))
+    const unsub = inventoryRepo.subscribe(
+      (docs) => {
+        setItems(
+          docs.map((d) => ({
+            ...(d as unknown as InventoryItem),
+            sku: String(d.sku || d.id),
+            partNumber: String(d.partNumber || d.sku || '—'),
+            name: String(d.name || 'Item sem nome'),
+            manufacturer: String(d.manufacturer || d.manufacturerName || 'Diversos'),
+            abcClass: String(d.abcClass || d.abcCurve || 'C'),
+            minStock: Number(d.minStock ?? 0),
+            supplierStock: Number(d.supplierStock ?? 0),
+            supplierLeadTimeDays: Number(d.supplierLeadTimeDays ?? 7),
+            locations: Array.isArray(d.locations)
+              ? (d.locations as InventoryLocation[])
+              : [
+                  {
+                    warehouseId: 'wh-jvl',
+                    warehouseName: 'CD Principal',
+                    bin: String(d.bin || 'A1'),
+                    onHand: Number(d.onHand ?? d.available ?? 0),
+                    reserved: Number(d.reserved ?? 0),
+                    available: Number(d.available ?? 0),
+                  },
+                ],
+          }))
+        );
+      },
+      () => setItems([])
     );
-    setMovements(mockData.inventoryMovements.map((m) => ({ ...m })));
-  }, [useMockData, mockData.inventoryItems, mockData.inventoryMovements]);
+    return () => unsub();
+  }, []);
 
   const enrichedItems = useMemo(() => {
     return items
@@ -380,24 +405,15 @@ export default function InventoryPage() {
         </section>
 
         {/* Lista de Cards de Estoque Multi-CD */}
-        {!useMockData ? (
+        {enrichedItems.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <h3 className="text-sm font-bold text-white">
-              Nenhum saldo de estoque registrado ainda
+              Nenhum saldo de estoque encontrado no Firestore
             </h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Ative o Modo Demonstração para visualizar saldos por depósito, movimentações e
-              histórico completo.
+              Os itens cadastrados na coleção <code className="text-zinc-300">inventory</code> aparecerão aqui em tempo real.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold transition cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

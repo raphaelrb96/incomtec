@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
@@ -25,7 +25,8 @@ import {
   Cpu,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { productsRepo, categoriesRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
 type MockProduct = AdminMockData['products'][number];
@@ -56,8 +57,6 @@ const CONDITION_LABELS: Record<string, string> = {
 };
 
 export default function ProductsCatalogPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -75,9 +74,79 @@ export default function ProductsCatalogPage() {
   const [bulkPriceModalOpen, setBulkPriceModalOpen] = useState(false);
   const [bulkPercent, setBulkPercent] = useState<string>('5');
 
-  const departments = useMockData ? mockData.departments : [];
-  const allCategories = useMockData ? mockData.categories : [];
-  const manufacturers = useMockData ? mockData.manufacturers : [];
+  const [rawProducts, setRawProducts] = useState<MockProduct[]>([]);
+  const [allCategories, setAllCategories] = useState<
+    Array<{ id: string; name: string; departmentId: string; productCount: number }>
+  >([]);
+
+  useEffect(() => {
+    const unsubProd = productsRepo.subscribe(
+      (items) => {
+        setRawProducts(
+          items.map((p) => ({
+            ...(p as unknown as MockProduct),
+            id: p.id,
+            sku: String(p.sku || p.id),
+            partNumber: String(p.partNumber || p.sku || '—'),
+            name: String(p.name || p.title || 'Produto sem nome'),
+            manufacturerName: String(p.manufacturerName || p.manufacturer || 'Diversos'),
+            departmentId: String(p.departmentId || 'geral'),
+            categoryId: String(p.categoryId || 'geral'),
+            categoryName: String(p.categoryName || p.category || 'Geral'),
+            condition: String(p.condition || 'new'),
+            status: String(p.status || 'draft'),
+            basePrice: Number(p.basePrice ?? p.price ?? 0),
+            stockAvailable: Number(p.stockAvailable ?? p.stock ?? 0),
+            minStock: Number(p.minStock ?? 0),
+            ncm: String(p.ncm || '—'),
+            moq: Number(p.moq ?? 1),
+            hasDatasheet: Boolean(p.datasheetUrl || p.hasDatasheet),
+            hasCad3d: Boolean(p.cad3dUrl || p.hasCad3d),
+            specsSummary: p.specsSummary ? String(p.specsSummary) : undefined,
+          }))
+        );
+      },
+      () => setRawProducts([])
+    );
+
+    const unsubCat = categoriesRepo.subscribe(
+      (items) => {
+        setAllCategories(
+          items.map((c) => ({
+            id: c.id,
+            name: String(c.name || c.id),
+            departmentId: String(c.departmentId || 'geral'),
+            productCount: Number(c.productCount ?? 0),
+          }))
+        );
+      },
+      () => setAllCategories([])
+    );
+
+    return () => {
+      unsubProd();
+      unsubCat();
+    };
+  }, []);
+
+  const departments = useMemo(() => {
+    const map = new Map<string, string>();
+    rawProducts.forEach((p) => map.set(p.departmentId, p.departmentId));
+    return Array.from(map.entries()).map(([id, name]) => ({
+      id,
+      name,
+      productCount: rawProducts.filter((p) => p.departmentId === id).length,
+      categoryCount: allCategories.filter((c) => c.departmentId === id).length,
+    }));
+  }, [rawProducts, allCategories]);
+
+  const manufacturers = useMemo(() => {
+    const set = new Set<string>();
+    rawProducts.forEach((p) => {
+      if (p.manufacturerName) set.add(p.manufacturerName);
+    });
+    return Array.from(set).map((name) => ({ id: name, name }));
+  }, [rawProducts]);
 
   // Categorias filtradas em cascata pelo Departamento selecionado
   const availableCategories = useMemo(() => {
@@ -86,8 +155,7 @@ export default function ProductsCatalogPage() {
   }, [allCategories, selectedDept]);
 
   const products = useMemo(() => {
-    if (!useMockData) return [];
-    return mockData.products.map((p) => {
+    return rawProducts.map((p) => {
       const mult = priceMultipliers[p.id] ?? 1;
       return {
         ...p,
@@ -95,7 +163,7 @@ export default function ProductsCatalogPage() {
         basePrice: Number((p.basePrice * mult).toFixed(2)),
       };
     });
-  }, [useMockData, mockData.products, statusOverrides, priceMultipliers]);
+  }, [rawProducts, statusOverrides, priceMultipliers]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -392,16 +460,14 @@ export default function ProductsCatalogPage() {
         </section>
 
         {/* Lista de Cards de Produtos */}
-        {!useMockData ? (
+        {filteredProducts.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <h3 className="text-sm font-bold text-white">
-              Nenhum produto cadastrado ainda
+              Nenhum produto encontrado no catálogo
             </h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Cadastre seu primeiro produto clicando em{' '}
-              <strong className="text-zinc-200">Novo Produto</strong> ou ative o Modo Demonstração
-              para visualizar um catálogo de exemplo.
+              Cadastre seu primeiro produto ou importe via APIs externas em Importação.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link
@@ -411,19 +477,7 @@ export default function ProductsCatalogPage() {
                 <Plus className="w-4 h-4" />
                 <span>Cadastrar Primeiro Produto</span>
               </Link>
-              <button
-                type="button"
-                onClick={() => setUseMockData(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold transition cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Ativar Demonstração</span>
-              </button>
             </div>
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-12 text-center text-xs text-zinc-500">
-            Nenhum SKU corresponde aos filtros aplicados.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

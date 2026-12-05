@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* ==========================================================================
@@ -202,7 +203,8 @@ html.light .bg-amber-600:not([class*="from-"]):not([class*="to-"]),
 html.light .bg-orange-600:not([class*="from-"]):not([class*="to-"]),
 html.light .bg-orange-700:not([class*="from-"]):not([class*="to-"]),
 html.light .bg-emerald-600:not([class*="from-"]):not([class*="to-"]),
-html.light .bg-rose-600:not([class*="from-"]):not([class*="to-"]) {
+html.light .bg-rose-600:not([class*="from-"]):not([class*="to-"]),
+html.light .bg-blue-600:not([class*="from-"]):not([class*="to-"]) {
   color: #ffffff !important;
 }
 

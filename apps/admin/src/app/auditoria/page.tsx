@@ -1,18 +1,19 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldAlert,
   Search,
   Eye,
   X,
   Database,
-  Sparkles,
   Clock,
   Globe,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { auditRepo } from '@/lib/firestore/repository';
+import type { AdminMockData } from '@/contexts/MockModeContext';
+import { orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 type AuditEntry = AdminMockData['auditLogs'][number];
@@ -37,13 +38,34 @@ const ACTION_META: Record<string, { label: string; style: string }> = {
 };
 
 export default function AuditLogsPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
-
   const [search, setSearch] = useState('');
   const [entityFilter, setEntityFilter] = useState<string>('all');
   const [selectedDiffLog, setSelectedDiffLog] = useState<AuditEntry | null>(null);
+  const [logs, setLogs] = useState<AuditEntry[]>([]);
 
-  const logs = useMockData ? mockData.auditLogs : [];
+  useEffect(() => {
+    const unsub = auditRepo.subscribe(
+      (items) => {
+        setLogs(
+          items.map((d) => ({
+            ...(d as unknown as AuditEntry),
+            id: d.id,
+            actor: String(d.actor || 'Sistema'),
+            role: String(d.role || 'admin'),
+            action: String(d.action || 'update'),
+            entity: String(d.entity || 'system'),
+            entityId: String(d.entityId || d.id),
+            summary: String(d.summary || ''),
+            ip: String(d.ip || '—'),
+            timestamp: String(d.timestamp || d.createdAtLabel || '—'),
+          }))
+        );
+      },
+      () => setLogs([]),
+      orderBy('createdAt', 'desc')
+    );
+    return () => unsub();
+  }, []);
 
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
@@ -91,24 +113,15 @@ export default function AuditLogsPage() {
         </section>
 
         {/* Lista de Cards de Histórico de Auditoria */}
-        {!useMockData ? (
+        {filteredLogs.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <h3 className="text-sm font-bold text-white">
-              Nenhum registro de atividade disponível ainda
+              Nenhum registro de atividade encontrado
             </h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Ative o Modo Demonstração para visualizar exemplos do histórico de alterações com
-              comparativo antes e depois.
+              As ações administrativas registradas no Firestore aparecerão aqui em tempo real.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
           </div>
         ) : (
           <div className="space-y-3">

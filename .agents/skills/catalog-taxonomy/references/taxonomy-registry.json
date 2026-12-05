@@ -1,0 +1,317 @@
+{
+  "lastSyncedAt": "2026-12-05T12:48:50-04:00",
+  "databaseId": "default",
+  "collection": "categories",
+  "standardUnits": [
+    "V",
+    "VAC",
+    "VCC",
+    "A",
+    "mA",
+    "kA",
+    "W",
+    "kW",
+    "J",
+    "Hz",
+    "dB",
+    "lm",
+    "nm",
+    "%",
+    "mm",
+    "cm",
+    "°C",
+    "°C/W",
+    "bar",
+    "IP",
+    "ms",
+    "RPM"
+  ],
+  "departments": [
+    {
+      "id": "g2nwn0HcP6Hcp8BpbPyO",
+      "code": "SEM",
+      "name": "Semicondutores",
+      "slug": "semicondutores",
+      "categoryCount": 66
+    },
+    {
+      "id": "uQUrtfbCLyU8fgwXE55B",
+      "code": "PRT",
+      "name": "Proteção de Circuitos",
+      "slug": "protecao-de-circuitos",
+      "categoryCount": 13
+    },
+    {
+      "id": "7CKdZbU1lM8AxELDeZw9",
+      "code": "CON",
+      "name": "Conectores",
+      "slug": "conectores",
+      "categoryCount": 32
+    },
+    {
+      "id": "dW9QdqLd0YX8peEXSCRF",
+      "code": "ELM",
+      "name": "Eletromecânica",
+      "slug": "eletromecanica",
+      "categoryCount": 8
+    },
+    {
+      "id": "93hZ7utBpZWvItJVoXmq",
+      "code": "EMB",
+      "name": "Soluções Embarcadas",
+      "slug": "solucoes-embarcadas",
+      "categoryCount": 15
+    },
+    {
+      "id": "6e68e0xjrMU9nurfaax0",
+      "code": "ENC",
+      "name": "Gabinetes e Caixas",
+      "slug": "gabinetes-e-caixas",
+      "categoryCount": 4
+    },
+    {
+      "id": "G5vikN6UdflHTUOP9KPY",
+      "code": "DEV",
+      "name": "Ferramentas de Desenvolvimento",
+      "slug": "ferramentas-de-desenvolvimento",
+      "categoryCount": 16
+    },
+    {
+      "id": "EIQp90LV6usbPcJARHOi",
+      "code": "LED",
+      "name": "Iluminação LED",
+      "slug": "iluminacao-led",
+      "categoryCount": 6
+    },
+    {
+      "id": "k5f0LL5qUc8SKjCMw8lN",
+      "code": "OPT",
+      "name": "Optoeletrônica",
+      "slug": "optoeletronica",
+      "categoryCount": 14
+    },
+    {
+      "id": "prVhpIg6Mybxbo51cISx",
+      "code": "PAS",
+      "name": "Componentes Passivos",
+      "slug": "componentes-passivos",
+      "categoryCount": 16
+    },
+    {
+      "id": "DPwKfJNuCz1GXzPpJPJb",
+      "code": "PWR",
+      "name": "Energia e Fontes",
+      "slug": "energia-e-fontes",
+      "categoryCount": 17
+    },
+    {
+      "id": "XiqI0yVUBtyFfgEQLR7c",
+      "code": "RFW",
+      "name": "RF e Wireless",
+      "slug": "rf-e-wireless",
+      "categoryCount": 12
+    },
+    {
+      "id": "Koin1QJcjkIDsFeK8n2p",
+      "code": "SEN",
+      "name": "Sensores",
+      "slug": "sensores",
+      "categoryCount": 18
+    },
+    {
+      "id": "bPORBxg4mgxSFbgabegL",
+      "code": "TST",
+      "name": "Teste e Medição",
+      "slug": "teste-e-medicao",
+      "categoryCount": 24
+    },
+    {
+      "id": "YQsnwBjioKi0RBjEXzjR",
+      "code": "THM",
+      "name": "Gerenciamento Térmico",
+      "slug": "gerenciamento-termico",
+      "categoryCount": 15
+    },
+    {
+      "id": "TzPzNmbdIHG9E91CYj47",
+      "code": "TLS",
+      "name": "Ferramentas e Suprimentos",
+      "slug": "ferramentas-e-suprimentos",
+      "categoryCount": 16
+    },
+    {
+      "id": "d6LeuccqtE1aH9ihiMQ9",
+      "code": "WIR",
+      "name": "Fios e Cabos",
+      "slug": "fios-e-cabos",
+      "categoryCount": 13
+    },
+    {
+      "id": "t8Rlm75NzZXMioWQUMnr",
+      "code": "AUT-BRK",
+      "sectionType": "Automação Industrial",
+      "name": "Disjuntores, DPS e Fusíveis Industriais",
+      "slug": "disjuntores-dps-e-fusiveis-industriais",
+      "categoryCount": 10
+    },
+    {
+      "id": "YBPJ1Ltz7vGLd7wlvRBc",
+      "code": "AUT-REL",
+      "sectionType": "Automação Industrial",
+      "name": "Contatores e Relés Industriais",
+      "slug": "contatores-e-reles-industriais",
+      "categoryCount": 11
+    },
+    {
+      "id": "ISGUaUfoz3O28TqOWbJe",
+      "code": "AUT-CTL",
+      "sectionType": "Automação Industrial",
+      "name": "Controladores e CLPs",
+      "slug": "controladores-e-clps",
+      "categoryCount": 11
+    },
+    {
+      "id": "j62VkUXlinkDR5mRqL2P",
+      "code": "AUT-ENC",
+      "sectionType": "Automação Industrial",
+      "name": "Painéis, Gabinetes e Racks Industriais",
+      "slug": "paineis-gabinetes-e-racks-industriais",
+      "categoryCount": 16
+    },
+    {
+      "id": "rJLQBd7k0LDnZi1j1pP5",
+      "code": "AUT-IO",
+      "sectionType": "Automação Industrial",
+      "name": "E/S de Campo e Condicionamento (Field I/O)",
+      "slug": "e-s-de-campo-e-condicionamento-field-io",
+      "categoryCount": 4
+    },
+    {
+      "id": "dVGLVugC6rYinPhztZVB",
+      "code": "AUT-HMI",
+      "sectionType": "Automação Industrial",
+      "name": "IHMs e PCs Industriais",
+      "slug": "ihms-e-pcs-industriais",
+      "categoryCount": 8
+    },
+    {
+      "id": "xwr7mZErFNGzYa0sO9ak",
+      "code": "AUT-LGT",
+      "sectionType": "Automação Industrial",
+      "name": "Iluminação e Sinalização Industrial",
+      "slug": "iluminacao-e-sinalizacao-industrial",
+      "categoryCount": 15
+    },
+    {
+      "id": "iMSowPn86utBRUSXNODF",
+      "code": "AUT-MOT",
+      "sectionType": "Automação Industrial",
+      "name": "Motores, Servoacionamentos e Inversores",
+      "slug": "motores-servoacionamentos-e-inversores",
+      "categoryCount": 12
+    },
+    {
+      "id": "5CV0FS42LKuk28aUNLDG",
+      "code": "AUT-NET",
+      "sectionType": "Automação Industrial",
+      "name": "Redes e Comunicação Industrial",
+      "slug": "redes-e-comunicacao-industrial",
+      "categoryCount": 12
+    },
+    {
+      "id": "wKBpvYjWOyeqsm0UQqGQ",
+      "code": "AUT-MTR",
+      "sectionType": "Automação Industrial",
+      "name": "Medidores de Painel",
+      "slug": "medidores-de-painel",
+      "categoryCount": 6
+    },
+    {
+      "id": "ZHfOafbkgluoowLc3l5E",
+      "code": "AUT-PWR",
+      "sectionType": "Automação Industrial",
+      "name": "Produtos de Energia Industrial",
+      "slug": "produtos-de-energia-industrial",
+      "categoryCount": 28
+    },
+    {
+      "id": "6gVemlmTNQokr7Boz7tm",
+      "code": "AUT-SWI",
+      "sectionType": "Automação Industrial",
+      "name": "Botoeiras e Chaves Industriais",
+      "slug": "botoeiras-e-chaves-industriais",
+      "categoryCount": 20
+    },
+    {
+      "id": "7yKeInZSjA2PW0IbarnO",
+      "code": "AUT-ROB",
+      "sectionType": "Automação Industrial",
+      "name": "Robótica Industrial",
+      "slug": "robotica-industrial",
+      "categoryCount": 4
+    },
+    {
+      "id": "tDbF33z49cb24LmfhOQU",
+      "code": "AUT-SEN",
+      "sectionType": "Automação Industrial",
+      "name": "Sensores e Transdutores Industriais",
+      "slug": "sensores-e-transdutores-industriais",
+      "categoryCount": 24
+    },
+    {
+      "id": "pHI7D2z91YyObwqDKQZJ",
+      "code": "AUT-TBL",
+      "sectionType": "Automação Industrial",
+      "name": "Bornes e Conectores Industriais",
+      "slug": "bornes-e-conectores-industriais",
+      "categoryCount": 10
+    },
+    {
+      "id": "zJRIU2s9rUUeO2lV5wLh",
+      "code": "AUT-THM",
+      "sectionType": "Automação Industrial",
+      "name": "Gerenciamento Térmico Industrial",
+      "slug": "gerenciamento-termico-industrial",
+      "categoryCount": 12
+    },
+    {
+      "id": "QsRdFFippOckNcoOWfdt",
+      "code": "AUT-TLS",
+      "sectionType": "Automação Industrial",
+      "name": "Ferramentas, Teste e Ferragens Industriais",
+      "slug": "ferramentas-teste-e-ferragens-industriais",
+      "categoryCount": 20
+    },
+    {
+      "id": "aYKoGI5yzYZn1bXxF5XZ",
+      "code": "AUT-VLV",
+      "sectionType": "Automação Industrial",
+      "name": "Válvulas Industriais",
+      "slug": "valvulas-industriais",
+      "categoryCount": 2
+    },
+    {
+      "id": "EdGOrwRywnOJD4JEEmmC",
+      "code": "AUT-WIR",
+      "sectionType": "Automação Industrial",
+      "name": "Fios e Conjuntos de Cabos Industriais",
+      "slug": "fios-e-conjuntos-de-cabos-industriais",
+      "categoryCount": 29
+    },
+    {
+      "id": "oWLcqYcYssbyHkJbUlTy",
+      "code": "AUT-WCM",
+      "sectionType": "Automação Industrial",
+      "name": "Organização e Proteção de Cabos Industriais",
+      "slug": "organizacao-e-protecao-de-cabos-industriais",
+      "categoryCount": 12
+    }
+  ],
+  "categories": [
+    { "code": "SEM-DIS", "name": "Semicondutores Discretos", "slug": "semicondutores-discretos", "departmentCode": "SEM", "level": 1 },
+    { "code": "SEM-EMB", "name": "Processadores e Controladores Embarcados", "slug": "processadores-e-controladores-embarcados", "departmentCode": "SEM", "level": 1 },
+    { "code": "SEM-ICS", "name": "Circuitos Integrados - CIs", "slug": "circuitos-integrados-cis", "departmentCode": "SEM", "level": 1 },
+    { "code": "SEM-MEM", "name": "CIs de Memória", "slug": "cis-de-memoria", "departmentCode": "SEM", "level": 1 },
+    { "code": "SEM-WIR", "name": "Semicondutores Wireless e RF", "slug": "semicondutores-wireless-e-rf", "departmentCode": "SEM", "level": 1 }
+  ]
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -22,15 +22,66 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { useMockMode } from '@/contexts/MockModeContext';
+import { ordersRepo, quotesRepo } from '@/lib/firestore/repository';
 import { formatCurrency } from '@/lib/utils';
 
 export default function ReportsBiPage() {
-  const { useMockData, setUseMockData, mockData } = useMockMode();
   const [period, setPeriod] = useState<'30d' | '90d' | 'ytd'>('30d');
+  const [orders, setOrders] = useState<Array<{ total: number; manufacturer?: string; department?: string }>>([]);
+  const [quotes, setQuotes] = useState<Array<{ estimatedTotal: number; status: string; department?: string }>>([]);
 
-  const byManufacturer = useMockData ? mockData.biByManufacturer : [];
-  const byDepartment = useMockData ? mockData.biByDepartment : [];
+  useEffect(() => {
+    const unsubOrders = ordersRepo.subscribe(
+      (docs) =>
+        setOrders(
+          docs.map((o) => ({
+            total: Number(o.total ?? 0),
+            manufacturer: String(o.manufacturer || 'Diversos'),
+            department: String(o.department || 'Geral'),
+          }))
+        ),
+      () => setOrders([])
+    );
+    const unsubQuotes = quotesRepo.subscribe(
+      (docs) =>
+        setQuotes(
+          docs.map((q) => ({
+            estimatedTotal: Number(q.estimatedTotal ?? 0),
+            status: String(q.status || 'submitted'),
+            department: String(q.department || 'Geral'),
+          }))
+        ),
+      () => setQuotes([])
+    );
+    return () => {
+      unsubOrders();
+      unsubQuotes();
+    };
+  }, []);
+
+  const byManufacturer = useMemo(() => {
+    const map = new Map<string, { name: string; revenue: number; margin: number; quotes: number }>();
+    orders.forEach((o) => {
+      const key = o.manufacturer || 'Diversos';
+      const curr = map.get(key) || { name: key, revenue: 0, margin: 24, quotes: 0 };
+      curr.revenue += o.total;
+      curr.quotes += 1;
+      map.set(key, curr);
+    });
+    return Array.from(map.values());
+  }, [orders]);
+
+  const byDepartment = useMemo(() => {
+    const map = new Map<string, { name: string; quoted: number; converted: number }>();
+    quotes.forEach((q) => {
+      const key = q.department || 'Geral';
+      const curr = map.get(key) || { name: key, quoted: 0, converted: 0 };
+      curr.quoted += q.estimatedTotal;
+      if (q.status === 'approved') curr.converted += q.estimatedTotal;
+      map.set(key, curr);
+    });
+    return Array.from(map.values());
+  }, [quotes]);
 
   const handleExportCsv = () => {
     if (byManufacturer.length === 0) {
@@ -89,24 +140,15 @@ export default function ReportsBiPage() {
       }
     >
       <div className="space-y-5 max-w-[1680px] mx-auto">
-        {!useMockData ? (
+        {byManufacturer.length === 0 && byDepartment.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <h3 className="text-sm font-bold text-white">
-              Sem dados de relatório disponíveis ainda
+              Sem dados de relatório disponíveis no Firestore
             </h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              Ative o Modo Demonstração para visualizar os gráficos de vendas por departamento e
-              margem por fabricante.
+              Os gráficos de vendas e conversão serão preenchidos automaticamente conforme pedidos e cotações forem registrados.
             </p>
-            <button
-              type="button"
-              onClick={() => setUseMockData(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Ativar Demonstração</span>
-            </button>
           </div>
         ) : (
           <>
