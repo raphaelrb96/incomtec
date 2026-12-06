@@ -40,8 +40,8 @@ export default function EntrarPage() {
       {/* Painel Esquerdo - Benefícios */}
       <div className="hidden lg:flex lg:w-1/2 bg-slate-900 text-white p-12 flex-col justify-between">
         <div>
-          <Link href="/" className="text-2xl font-bold tracking-tight text-white">
-            INCOMTEC <span className="text-blue-400 text-sm font-medium">B2B & PF</span>
+          <Link href="/" className="text-2xl font-black tracking-tight text-white">
+            INCOMTEC
           </Link>
           <h1 className="mt-12 text-3xl font-bold leading-tight">
             Portal do Comprador Industrial
@@ -156,7 +156,7 @@ export default function EntrarPage() {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 flex items-center justify-center gap-2"
+              className="w-full py-2.5 flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold"
             >
               {isSubmitting ? 'Entrando...' : 'Entrar'}
               <ArrowRight className="w-4 h-4" />
@@ -166,8 +166,8 @@ export default function EntrarPage() {
           <div className="mt-6 pt-6 border-t border-slate-200 text-center">
             <p className="text-sm text-slate-600">
               Ainda não tem cadastro?{' '}
-              <Link href="/cadastro" className="font-semibold text-blue-600 hover:text-blue-700">
-                Criar conta PF ou PJ
+              <Link href="/cadastro" className="font-bold text-amber-600 hover:text-amber-700">
+                Criar conta
               </Link>
             </p>
           </div>

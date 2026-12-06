@@ -1,69 +1,80 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="INCOMTEC Logo">
-  <!-- Background Dourado -->
-  <rect width="512" height="512" fill="#C89D28" />
+  <!-- Background Dourado Vibrante -->
+  <rect width="512" height="512" fill="#F5A600" />
 
-  <!-- Corpo Central (Foguete / Garra Superior) -->
-  <path
-    d="M256 84
-       C230 120 216 164 218 206
-       C220 232 232 252 243 268
-       L269 268
-       C280 252 292 232 294 206
-       C296 164 282 120 256 84 Z"
-    fill="#0F1115"
-  />
-  <!-- Detalhe interno (círculo/articulação) -->
-  <circle cx="256" cy="230" r="10" fill="#C89D28" />
-
-  <!-- Aletas Laterais Esquerda e Direita -->
-  <path
-    d="M214 142
-       C194 168 188 198 194 220
-       C200 212 206 202 210 190
-       C211 174 212 158 214 142 Z"
-    fill="#0F1115"
-  />
-  <path
-    d="M298 142
-       C318 168 324 198 318 220
-       C312 212 306 202 302 190
-       C301 174 300 158 298 142 Z"
-    fill="#0F1115"
+  <!-- Borda Arredondada Preta -->
+  <rect
+    x="38"
+    y="38"
+    width="436"
+    height="436"
+    rx="86"
+    ry="86"
+    fill="none"
+    stroke="#0F1115"
+    stroke-width="34"
   />
 
-  <!-- Braço Robótico Esquerdo -->
+  <!-- Braço/Garra Robótica Esquerda -->
   <path
-    d="M196 218
-       L154 276
-       C146 287 145 300 151 312
-       L182 374
-       C186 382 192 382 192 373
-       L192 344
-       L178 302
-       L212 246
+    d="M236 106
+       L208 118
+       L172 198
+       L206 232
+       L226 210
+       L204 188
+       L218 156
+       L236 164
        Z"
     fill="#0F1115"
   />
 
-  <!-- Braço Robótico Direito -->
+  <!-- Braço/Garra Robótica Direita -->
   <path
-    d="M316 218
-       L358 276
-       C366 287 367 300 361 312
-       L330 374
-       C326 382 320 382 320 373
-       L320 344
-       L334 302
-       L300 246
+    d="M276 106
+       L304 118
+       L340 198
+       L306 232
+       L286 210
+       L308 188
+       L294 156
+       L276 164
        Z"
     fill="#0F1115"
   />
 
-  <!-- Caixa / Encomenda Isométrica -->
-  <!-- Face Superior -->
-  <polygon points="256,292 314,325 256,358 198,325" fill="#0F1115" />
-  <!-- Face Esquerda -->
-  <polygon points="196,333 252,365 252,429 196,397" fill="#0F1115" />
-  <!-- Face Direita -->
-  <polygon points="316,333 260,365 260,429 316,397" fill="#0F1115" />
+  <!-- Fuselagem Central do Foguete -->
+  <path
+    d="M256 212
+       C224 236 212 272 212 314
+       L212 372
+       L232 372
+       L222 404
+       L290 404
+       L280 372
+       L300 372
+       L300 314
+       C300 272 288 236 256 212 Z"
+    fill="#0F1115"
+  />
+
+  <!-- Aleta Esquerda -->
+  <path
+    d="M198 308
+       L156 346
+       L156 404
+       L198 390
+       Z"
+    fill="#0F1115"
+  />
+
+  <!-- Aleta Direita -->
+  <path
+    d="M314 308
+       L356 346
+       L356 404
+       L314 390
+       Z"
+    fill="#0F1115"
+  />
 </svg>

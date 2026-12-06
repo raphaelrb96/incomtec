@@ -23,6 +23,9 @@ import {
   type CustomerAddress,
 } from '@/lib/firestore/consumerService';
 import { Button } from '@/components/ui/Button';
+import { DynamicHeader } from '@/components/renderer/DynamicHeader';
+import { DynamicFooter } from '@/components/renderer/DynamicFooter';
+import { ThemeTokenInjector } from '@/components/renderer/ThemeTokenInjector';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 
 type PaymentMethod = 'pix' | 'boleto_hibrido' | 'boleto_faturado' | 'cartao';
@@ -107,8 +110,10 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-8">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <ThemeTokenInjector>
+      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+        <DynamicHeader />
+        <div className="max-w-5xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
         <div>
           <Link
             href="/carrinho"
@@ -290,13 +295,15 @@ export default function CheckoutPage() {
             <Button
               onClick={handleConfirmOrder}
               disabled={submitting || cartItems.length === 0}
-              className="w-full py-3"
+              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold"
             >
               {submitting ? 'Processando...' : 'Confirmar Pedido'}
             </Button>
           </div>
         </div>
       </div>
+      <DynamicFooter />
     </div>
+    </ThemeTokenInjector>
   );
 }

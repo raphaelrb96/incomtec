@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const avoidList = existingMpns.slice(0, 50).join(', ');
 
     const startedAt = Date.now();
-    const modelName = 'gemini-2.5-flash';
+    const modelName = 'gemini-3.5-flash-lite';
     const response = await ai.generate({
       model: googleAI.model(modelName),
       output: { schema: OutputSchema },

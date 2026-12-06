@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserOrders, type OrderRecord } from '@/lib/firestore/consumerService';
-import { Button } from '@/components/ui/Button';
+import { DynamicHeader } from '@/components/renderer/DynamicHeader';
+import { DynamicFooter } from '@/components/renderer/DynamicFooter';
+import { ThemeTokenInjector } from '@/components/renderer/ThemeTokenInjector';
 
 type OrderStatus = OrderRecord['status'];
 
@@ -30,8 +32,10 @@ export default function PedidosPage() {
     filter === 'Todos' ? orders : orders.filter((o) => o.status === filter);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-8">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <ThemeTokenInjector>
+      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+        <DynamicHeader />
+        <div className="max-w-5xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
         <div>
           <Link
             href="/"
@@ -95,27 +99,36 @@ export default function PedidosPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 {order.hasNfe && (
                   <>
-                    <Button variant="outline" className="text-xs inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
                       <Download className="w-3.5 h-3.5" />
                       DANFE (PDF)
-                    </Button>
-                    <Button variant="outline" className="text-xs inline-flex items-center gap-1.5">
+                    </button>
+                    <button
+                      type="button"
+                      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
                       <FileText className="w-3.5 h-3.5" />
                       XML
-                    </Button>
+                    </button>
                   </>
                 )}
-                <Link href="/carrinho">
-                  <Button className="text-xs inline-flex items-center gap-1.5">
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Comprar novamente
-                  </Button>
+                <Link
+                  href="/carrinho"
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Comprar novamente
                 </Link>
               </div>
             </div>
           ))}
         </div>
       </div>
+      <DynamicFooter />
     </div>
+    </ThemeTokenInjector>
   );
 }

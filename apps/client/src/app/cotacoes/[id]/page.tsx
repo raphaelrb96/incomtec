@@ -16,7 +16,9 @@ import {
   updateQuoteStatus,
   type QuoteRecord,
 } from '@/lib/firestore/consumerService';
-import { Button } from '@/components/ui/Button';
+import { DynamicHeader } from '@/components/renderer/DynamicHeader';
+import { DynamicFooter } from '@/components/renderer/DynamicFooter';
+import { ThemeTokenInjector } from '@/components/renderer/ThemeTokenInjector';
 
 export default function DetalheCotacaoPage() {
   const params = useParams<{ id: string }>();
@@ -74,8 +76,10 @@ export default function DetalheCotacaoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-8">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <ThemeTokenInjector>
+      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+        <DynamicHeader />
+        <div className="max-w-4xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <Link
@@ -96,10 +100,13 @@ export default function DetalheCotacaoPage() {
             </p>
           </div>
 
-          <Button variant="outline" className="text-xs inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+          >
             <Download className="w-4 h-4" />
             Baixar Proposta (PDF)
-          </Button>
+          </button>
         </div>
 
         {actionMessage && (
@@ -172,10 +179,14 @@ export default function DetalheCotacaoPage() {
               </p>
             </div>
 
-            <Button onClick={handleApprove} className="inline-flex items-center gap-2 px-6 py-3">
+            <button
+              type="button"
+              onClick={handleApprove}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+            >
               <ShoppingBag className="w-4 h-4" />
               Aprovar e Converter em Pedido
-            </Button>
+            </button>
           </div>
         </div>
 
@@ -196,12 +207,17 @@ export default function DetalheCotacaoPage() {
             className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
           />
           <div className="flex justify-end">
-            <Button type="submit" variant="outline" className="text-xs">
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold text-slate-700 cursor-pointer"
+            >
               Enviar contraproposta
-            </Button>
+            </button>
           </div>
         </form>
       </div>
+      <DynamicFooter />
     </div>
+    </ThemeTokenInjector>
   );
 }

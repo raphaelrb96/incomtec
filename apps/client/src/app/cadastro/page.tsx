@@ -125,7 +125,7 @@ export default function CadastroPage() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 sm:p-10">
       <div className="w-full max-w-xl bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
         <div className="mb-6">
-          <Link href="/" className="text-sm font-bold text-blue-600">
+          <Link href="/" className="text-sm font-bold text-amber-600 hover:text-amber-700">
             ← Voltar para a loja
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 mt-3">Criar conta INCOMTEC</h1>
@@ -305,7 +305,7 @@ export default function CadastroPage() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-2.5 flex items-center justify-center gap-2 mt-2"
+            className="w-full py-2.5 flex items-center justify-center gap-2 mt-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold"
           >
             {isSubmitting ? 'Criando conta...' : 'Criar conta'}
             <ArrowRight className="w-4 h-4" />
@@ -315,7 +315,7 @@ export default function CadastroPage() {
         <div className="mt-6 pt-6 border-t border-slate-200 text-center">
           <p className="text-sm text-slate-600">
             Já possui cadastro?{' '}
-            <Link href="/entrar" className="font-semibold text-blue-600 hover:text-blue-700">
+            <Link href="/entrar" className="font-bold text-amber-600 hover:text-amber-700">
               Entrar
             </Link>
           </p>
