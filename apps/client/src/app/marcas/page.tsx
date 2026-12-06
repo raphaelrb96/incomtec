@@ -18,6 +18,7 @@ import { DynamicHeader } from '@/components/renderer/DynamicHeader';
 import { DynamicFooter } from '@/components/renderer/DynamicFooter';
 import { ThemeTokenInjector } from '@/components/renderer/ThemeTokenInjector';
 import { BrandLogo } from '@/components/renderer/BrandLogo';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
 import {
   getRealBrands,
@@ -154,18 +155,16 @@ export default function MarcasPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 {availableSections.length > 0 && (
-                  <select
+                  <FilterSelect
                     value={selectedSection}
-                    onChange={(e) => setSelectedSection(e.target.value)}
-                    className="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
-                  >
-                    <option value="ALL">Todas as Seções</option>
-                    {availableSections.map((sec) => (
-                      <option key={sec} value={sec}>
-                        {sec}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedSection}
+                    clearable={false}
+                    searchable={false}
+                    options={[
+                      { value: 'ALL', label: 'Todas as Seções' },
+                      ...availableSections.map((sec) => ({ value: sec, label: sec })),
+                    ]}
+                  />
                 )}
 
                 <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer hover:border-amber-400">

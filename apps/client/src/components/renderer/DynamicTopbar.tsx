@@ -29,8 +29,9 @@ export function DynamicTopbar() {
               className="w-1.5 h-1.5 rounded-full shrink-0"
             />
             <span className="truncate">
-              {topbar.announcementText === 'Mais de 120.000 componentes industriais a pronta entrega'
-                ? 'Soluções completas em tecnologia, automação e suprimentos para sua empresa'
+              {topbar.announcementText === 'Mais de 120.000 componentes industriais a pronta entrega' ||
+              topbar.announcementText === 'Soluções completas em tecnologia, automação e suprimentos para sua empresa'
+                ? '+100 mil produtos em tecnologia, automação e suprimentos'
                 : topbar.announcementText}
             </span>
           </span>

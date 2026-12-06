@@ -17,6 +17,7 @@ import {
 import { DynamicHeader } from '@/components/renderer/DynamicHeader';
 import { DynamicFooter } from '@/components/renderer/DynamicFooter';
 import { ThemeTokenInjector } from '@/components/renderer/ThemeTokenInjector';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import {
   getRealTaxonomy,
   normalizeSectionLabel,
@@ -203,35 +204,37 @@ function CategoriasPageContent() {
         <section className="bg-white border-b border-slate-200 sticky top-[112px] z-30 shadow-xs">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-3">
-              <select
+              <FilterSelect
                 value={selectedSection}
-                onChange={(e) => updateUrlFilter(e.target.value, 'ALL')}
-                className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
-              >
-                <option value="ALL">Todas as Seções</option>
-                {sectionOptions.map((sec) => (
-                  <option key={sec} value={sec}>
-                    {sec}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => updateUrlFilter(val, 'ALL')}
+                clearable={false}
+                searchable={false}
+                options={[
+                  { value: 'ALL', label: 'Todas as Seções' },
+                  ...sectionOptions.map((sec) => ({ value: sec, label: sec })),
+                ]}
+              />
             </div>
 
             <div className="md:col-span-4">
-              <select
+              <FilterSelect
                 value={selectedDeptSlug}
-                onChange={(e) => updateUrlFilter(selectedSection, e.target.value)}
-                className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
-              >
-                <option value="ALL">
-                  Todos os Departamentos ({departmentsInSection.length})
-                </option>
-                {departmentsInSection.map((dept) => (
-                  <option key={dept.id} value={dept.slug}>
-                    {dept.name} ({dept.categoryCount})
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => updateUrlFilter(selectedSection, val)}
+                clearable={false}
+                searchable
+                searchPlaceholder="Buscar departamento..."
+                options={[
+                  {
+                    value: 'ALL',
+                    label: `Todos os Departamentos (${departmentsInSection.length})`,
+                  },
+                  ...departmentsInSection.map((dept) => ({
+                    value: dept.slug,
+                    label: dept.name,
+                    count: dept.categoryCount,
+                  })),
+                ]}
+              />
             </div>
 
             <div className="md:col-span-5 relative">

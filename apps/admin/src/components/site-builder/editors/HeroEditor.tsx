@@ -140,6 +140,10 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
                 label="Imagem de Fundo da Hero"
                 value={value.backgroundImageUrl || ''}
                 folder="site-builder/hero"
+                aiContext={{
+                  entityType: 'department',
+                  entityName: 'Banner Principal Automação Industrial',
+                }}
                 onChange={(backgroundImageUrl) =>
                   onChange({ ...value, backgroundImageUrl })
                 }
@@ -472,6 +476,11 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
                 label="Imagem do Card"
                 value={card.imageUrl}
                 folder="site-builder/bento"
+                aiContext={{
+                  entityType: 'product',
+                  entityName: card.title || 'Componente Industrial',
+                  secondaryName: card.subtitle || undefined,
+                }}
                 onChange={(imageUrl) => updateBento(idx, { imageUrl })}
               />
 

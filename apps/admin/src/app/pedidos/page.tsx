@@ -20,6 +20,7 @@ import {
 import { toast } from 'sonner';
 import { AdminShell } from '@/components/AdminShell';
 import { SideDrawer } from '@/components/ui/SideDrawer';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { ordersRepo } from '@/lib/firestore/repository';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
@@ -255,7 +256,7 @@ export default function OrdersListPage() {
         </section>
 
         {/* Abas de Status + Busca e Filtro de Sourcing */}
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 space-y-3">
+        <section className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 space-y-3">
           <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-800 pb-3">
             {STATUS_TABS.map((tab) => {
               const count =
@@ -293,15 +294,16 @@ export default function OrdersListPage() {
               />
             </div>
 
-            <select
+            <FilterSelect
               value={sourcingFilter}
-              onChange={(e) => setSourcingFilter(e.target.value as 'all' | 'supplier' | 'local')}
-              className="w-full sm:w-auto bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-            >
-              <option value="all">Origem da Entrega: Todas</option>
-              <option value="supplier">Com Itens via Fornecedor</option>
-              <option value="local">100% Pronta Entrega (Estoque Local)</option>
-            </select>
+              onChange={(val) => setSourcingFilter(val as 'all' | 'supplier' | 'local')}
+              allLabel="Origem da Entrega: Todas"
+              searchable={false}
+              options={[
+                { value: 'supplier', label: 'Com Itens via Fornecedor' },
+                { value: 'local', label: '100% Pronta Entrega (Estoque Local)' },
+              ]}
+            />
           </div>
         </section>
 
@@ -468,14 +470,17 @@ export default function OrdersListPage() {
             placeholder="Valor Total (R$) *"
             className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
           />
-          <select
+          <FilterSelect
             value={orderForm.shippingTerms}
-            onChange={(e) => setOrderForm((f) => ({ ...f, shippingTerms: e.target.value }))}
-            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
-          >
-            <option value="CIF">Frete CIF</option>
-            <option value="FOB">Frete FOB</option>
-          </select>
+            onChange={(val) => setOrderForm((f) => ({ ...f, shippingTerms: val }))}
+            clearable={false}
+            searchable={false}
+            buttonClassName="w-full justify-between"
+            options={[
+              { value: 'CIF', label: 'Frete CIF' },
+              { value: 'FOB', label: 'Frete FOB' },
+            ]}
+          />
           <input
             type="text"
             value={orderForm.paymentMethod}
@@ -483,16 +488,19 @@ export default function OrdersListPage() {
             placeholder="Forma de Pagamento"
             className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
           />
-          <select
+          <FilterSelect
             value={orderForm.status}
-            onChange={(e) => setOrderForm((f) => ({ ...f, status: e.target.value }))}
-            className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
-          >
-            <option value="pending_payment">Aguard. Pagamento</option>
-            <option value="in_separation">Em Separação</option>
-            <option value="awaiting_supplier_po">Aguard. OC Fornecedor</option>
-            <option value="invoiced">Faturado (NF-e)</option>
-          </select>
+            onChange={(val) => setOrderForm((f) => ({ ...f, status: val }))}
+            clearable={false}
+            searchable={false}
+            buttonClassName="w-full justify-between"
+            options={[
+              { value: 'pending_payment', label: 'Aguard. Pagamento' },
+              { value: 'in_separation', label: 'Em Separação' },
+              { value: 'awaiting_supplier_po', label: 'Aguard. OC Fornecedor' },
+              { value: 'invoiced', label: 'Faturado (NF-e)' },
+            ]}
+          />
         </form>
       </SideDrawer>
     </AdminShell>

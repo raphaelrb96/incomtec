@@ -26,6 +26,7 @@ import {
 import { AdminShell } from '@/components/AdminShell';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { EntityDeleteGuardModal } from '@/components/ui/EntityDeleteGuardModal';
 import { ImageUploadField } from '@/components/site-builder/controls/ImageUploadField';
 import { categoriesRepo } from '@/lib/firestore/repository';
@@ -93,7 +94,7 @@ export default function CategoriesAndAttributesPage() {
   const [selectedNode, setSelectedNode] = useState<
     { type: 'department'; id: string } | { type: 'category'; id: string } | null
   >(null);
-  const [categoryTab, setCategoryTab] = useState<'dados' | 'atributos'>('atributos');
+  const [categoryTab, setCategoryTab] = useState<'dados' | 'atributos'>('dados');
 
   // Form para novo atributo paramétrico
   const [newAttrName, setNewAttrName] = useState('');
@@ -460,8 +461,13 @@ export default function CategoriesAndAttributesPage() {
                   return (
                     <div key={dept.id} className="space-y-1">
                       <div
+                        onClick={() => {
+                          if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                            toggleDeptExpand(dept.id);
+                          }
+                        }}
                         className={cn(
-                          'flex items-center justify-between px-2.5 py-2 rounded-lg border transition cursor-pointer',
+                          'flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border transition cursor-pointer',
                           isDeptSelected
                             ? 'bg-amber-500/15 border-amber-500/40 text-white'
                             : 'bg-zinc-900/60 border-zinc-800/80 text-zinc-200 hover:border-zinc-700'
@@ -483,7 +489,12 @@ export default function CategoriesAndAttributesPage() {
                             )}
                           </button>
                           <div
-                            onClick={() => handleSelectNode({ type: 'department', id: dept.id })}
+                            onClick={(e) => {
+                              if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                                e.stopPropagation();
+                                handleSelectNode({ type: 'department', id: dept.id });
+                              }
+                            }}
                             className="min-w-0 flex-1"
                           >
                             <div className="text-xs font-bold truncate flex items-center gap-1.5">
@@ -495,12 +506,28 @@ export default function CategoriesAndAttributesPage() {
                               )}
                             </div>
                             <div className="text-[10px] font-mono text-zinc-500 truncate">
-                              {dept.code} • {deptCats.length} cat. • {dept.sectionType}
+                              {dept.code} • {deptCats.length} cat.
+                              <span className="lg:hidden">
+                                {' '}
+                                • {dept.productCount.toLocaleString('pt-BR')} SKUs
+                              </span>
+                              <span className="hidden lg:inline"> • {dept.sectionType}</span>
                             </div>
                           </div>
                         </div>
 
-                        <span className="text-[10px] font-mono font-bold text-amber-300 bg-zinc-950 border border-zinc-800 px-2 py-0.5 rounded-full shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectNode({ type: 'department', id: dept.id });
+                          }}
+                          className="lg:hidden px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold shrink-0 cursor-pointer"
+                        >
+                          Editar
+                        </button>
+
+                        <span className="hidden lg:inline-flex text-[10px] font-mono font-bold text-amber-300 bg-zinc-950 border border-zinc-800 px-2 py-0.5 rounded-full shrink-0">
                           {dept.productCount.toLocaleString('pt-BR')} SKUs
                         </span>
                       </div>
@@ -537,10 +564,18 @@ export default function CategoriesAndAttributesPage() {
                                       )}
                                     </div>
                                     <div className="text-[10px] font-mono text-zinc-500">
-                                      {cat.attributeTemplates.length} atributos paramétricos
+                                      {cat.attributeTemplates.length} atributos
+                                      <span className="lg:hidden">
+                                        {' '}
+                                        • {cat.productCount.toLocaleString('pt-BR')} SKUs
+                                      </span>
+                                      <span className="hidden lg:inline"> paramétricos</span>
                                     </div>
                                   </div>
-                                  <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                                  <span className="lg:hidden px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-700 text-zinc-200 text-[11px] font-semibold shrink-0">
+                                    Editar
+                                  </span>
+                                  <span className="hidden lg:inline text-[10px] font-mono text-zinc-400 shrink-0">
                                     {cat.productCount.toLocaleString('pt-BR')}
                                   </span>
                                 </button>
@@ -875,24 +910,25 @@ export default function CategoriesAndAttributesPage() {
                         <label className="text-xs font-semibold text-zinc-300 block">
                           Departamento Pai
                         </label>
-                        <select
+                        <FilterSelect
                           value={selectedCategory.departmentId}
-                          onChange={(e) => {
-                            const nextDept = departments.find((d) => d.id === e.target.value);
+                          onChange={(val) => {
+                            const nextDept = departments.find((d) => d.id === val);
                             if (!nextDept) return;
                             updateSelectedCategory({
                               departmentId: nextDept.id,
                               departmentName: nextDept.name,
                             });
                           }}
-                          className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200"
-                        >
-                          {departments.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.name}
-                            </option>
-                          ))}
-                        </select>
+                          clearable={false}
+                          searchable
+                          searchPlaceholder="Buscar departamento..."
+                          buttonClassName="w-full justify-between"
+                          options={departments.map((d) => ({
+                            value: d.id,
+                            label: d.name,
+                          }))}
+                        />
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-xs font-semibold text-zinc-300 block">

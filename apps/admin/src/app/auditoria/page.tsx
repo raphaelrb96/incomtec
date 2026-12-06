@@ -15,6 +15,7 @@ import { auditRepo } from '@/lib/firestore/repository';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 
 type AuditEntry = AdminMockData['auditLogs'][number];
 
@@ -87,7 +88,7 @@ export default function AuditLogsPage() {
       subtitle="Registro de alterações importantes com data, responsável, endereço IP e comparativo antes e depois"
     >
       <div className="space-y-5 max-w-[1600px] mx-auto">
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <section className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-md w-full">
             <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -99,17 +100,18 @@ export default function AuditLogsPage() {
             />
           </div>
 
-          <select
+          <FilterSelect
             value={entityFilter}
-            onChange={(e) => setEntityFilter(e.target.value)}
-            className="w-full sm:w-auto bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-200 cursor-pointer"
-          >
-            <option value="all">Área: Todas</option>
-            <option value="products">Produtos</option>
-            <option value="quotes">Cotações</option>
-            <option value="orders">Pedidos e Notas Fiscais</option>
-            <option value="customers">Clientes e Crédito</option>
-          </select>
+            onChange={setEntityFilter}
+            allLabel="Área: Todas"
+            searchable={false}
+            options={[
+              { value: 'products', label: 'Produtos' },
+              { value: 'quotes', label: 'Cotações' },
+              { value: 'orders', label: 'Pedidos e Notas Fiscais' },
+              { value: 'customers', label: 'Clientes e Crédito' },
+            ]}
+          />
         </section>
 
         {/* Lista de Cards de Histórico de Auditoria */}

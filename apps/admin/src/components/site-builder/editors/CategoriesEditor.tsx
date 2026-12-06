@@ -239,6 +239,11 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
               label="Imagem da Categoria"
               value={cat.imageUrl}
               folder="site-builder/categories"
+              aiContext={
+                cat.title?.trim()
+                  ? { entityType: 'category', entityName: cat.title.trim() }
+                  : undefined
+              }
               onChange={(imageUrl) => updateCategory(idx, { imageUrl })}
             />
             <input

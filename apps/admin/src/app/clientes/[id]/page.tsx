@@ -24,6 +24,7 @@ import {
   Save,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -328,17 +329,20 @@ function Customer360Content() {
               </div>
               <div className="space-y-1.5">
                 <label className="font-semibold text-zinc-300 block">Tabela de Preços</label>
-                <select
+                <FilterSelect
                   value={priceTableInput}
-                  onChange={(e) => setPriceTableInput(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-zinc-200"
-                >
-                  <option value="Tabela Padrão">Tabela Padrão</option>
-                  <option value="Tabela Integrador">Tabela Integrador</option>
-                  <option value="Tabela Revenda">Tabela Revenda</option>
-                  <option value="Tabela OEM">Tabela OEM</option>
-                  <option value="Tabela Contrato">Tabela Contrato</option>
-                </select>
+                  onChange={setPriceTableInput}
+                  clearable={false}
+                  searchable={false}
+                  buttonClassName="w-full justify-between"
+                  options={[
+                    { value: 'Tabela Padrão', label: 'Tabela Padrão' },
+                    { value: 'Tabela Integrador', label: 'Tabela Integrador' },
+                    { value: 'Tabela Revenda', label: 'Tabela Revenda' },
+                    { value: 'Tabela OEM', label: 'Tabela OEM' },
+                    { value: 'Tabela Contrato', label: 'Tabela Contrato' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -479,15 +483,17 @@ function Customer360Content() {
                     placeholder="E-mail corporativo..."
                     className="flex-1 min-w-[180px] bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-white"
                   />
-                  <select
+                  <FilterSelect
                     value={contactRole}
-                    onChange={(e) => setContactRole(e.target.value)}
-                    className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-zinc-200"
-                  >
-                    <option value="Comprador Técnico">Comprador Técnico</option>
-                    <option value="Aprovador Financeiro">Aprovador Financeiro</option>
-                    <option value="Engenheiro de Automação">Engenheiro de Automação</option>
-                  </select>
+                    onChange={setContactRole}
+                    clearable={false}
+                    searchable={false}
+                    options={[
+                      { value: 'Comprador Técnico', label: 'Comprador Técnico' },
+                      { value: 'Aprovador Financeiro', label: 'Aprovador Financeiro' },
+                      { value: 'Engenheiro de Automação', label: 'Engenheiro de Automação' },
+                    ]}
+                  />
                   <button
                     type="submit"
                     className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"

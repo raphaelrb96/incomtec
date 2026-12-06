@@ -790,15 +790,18 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-300 block">Condição</label>
-                    <select
+                    <FilterSelect
                       value={condition}
-                      onChange={(e) => setCondition(e.target.value)}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                    >
-                      <option value="new">Novo (Lacrado)</option>
-                      <option value="refurbished">Recondicionado</option>
-                      <option value="surplus">Surplus (Excedente)</option>
-                    </select>
+                      onChange={setCondition}
+                      clearable={false}
+                      searchable={false}
+                      buttonClassName="w-full justify-between"
+                      options={[
+                        { value: 'new', label: 'Novo (Lacrado)' },
+                        { value: 'refurbished', label: 'Recondicionado' },
+                        { value: 'surplus', label: 'Surplus (Excedente)' },
+                      ]}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-300 block">
@@ -1175,16 +1178,18 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       placeholder="Título do documento (ex: Datasheet Oficial PDF)"
                       className="flex-1 min-w-[200px] bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white"
                     />
-                    <select
+                    <FilterSelect
                       value={newDocType}
-                      onChange={(e) => setNewDocType(e.target.value)}
-                      className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200"
-                    >
-                      <option value="datasheet">Datasheet PDF</option>
-                      <option value="manual">Manual Técnico</option>
-                      <option value="cad_step">Modelo 3D (.STEP)</option>
-                      <option value="certificate">Certificado NR-12 / CE / UL</option>
-                    </select>
+                      onChange={setNewDocType}
+                      clearable={false}
+                      searchable={false}
+                      options={[
+                        { value: 'datasheet', label: 'Datasheet PDF' },
+                        { value: 'manual', label: 'Manual Técnico' },
+                        { value: 'cad_step', label: 'Modelo 3D (.STEP)' },
+                        { value: 'certificate', label: 'Certificado NR-12 / CE / UL' },
+                      ]}
+                    />
                     <button
                       type="button"
                       onClick={() => setMediaModalMode('doc')}
@@ -1247,26 +1252,27 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     <label className="text-xs font-semibold text-zinc-300 block">
                       Forma de Atendimento
                     </label>
-                    <select
+                    <FilterSelect
                       value={fulfillmentMode}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setFulfillmentMode(
-                          e.target.value as
+                          val as
                             | 'hybrid'
                             | 'supplier_stock'
                             | 'local_stock'
                             | 'made_to_order'
                         )
                       }
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                    >
-                      <option value="hybrid">Híbrido (Estoque Próprio + Fornecedor)</option>
-                      <option value="supplier_stock">
-                        Somente Fornecedor (Sem Estoque Local)
-                      </option>
-                      <option value="local_stock">Somente Estoque Local</option>
-                      <option value="made_to_order">Sob Encomenda de Fábrica</option>
-                    </select>
+                      clearable={false}
+                      searchable={false}
+                      buttonClassName="w-full justify-between"
+                      options={[
+                        { value: 'hybrid', label: 'Híbrido (Estoque Próprio + Fornecedor)' },
+                        { value: 'supplier_stock', label: 'Somente Fornecedor (Sem Estoque Local)' },
+                        { value: 'local_stock', label: 'Somente Estoque Local' },
+                        { value: 'made_to_order', label: 'Sob Encomenda de Fábrica' },
+                      ]}
+                    />
                   </div>
 
                   <div className="flex items-center">

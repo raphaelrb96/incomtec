@@ -19,6 +19,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { inventoryRepo } from '@/lib/firestore/repository';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { cn } from '@/lib/utils';
@@ -330,7 +331,7 @@ export default function InventoryPage() {
         </section>
 
         {/* Barra de Filtros: Depósito, Saúde, Curva ABC e Busca */}
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <section className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-64">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -343,32 +344,29 @@ export default function InventoryPage() {
               />
             </div>
 
-            <div className="relative flex items-center">
-              <Warehouse className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 pointer-events-none" />
-              <select
-                value={warehouseFilter}
-                onChange={(e) => setWarehouseFilter(e.target.value)}
-                className="bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-6 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">Todos os Depósitos</option>
-                {warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FilterSelect
+              value={warehouseFilter}
+              onChange={setWarehouseFilter}
+              allLabel="Todos os Depósitos"
+              searchable={false}
+              icon={<Warehouse className="w-3.5 h-3.5" />}
+              options={warehouses.map((w) => ({
+                value: w.id,
+                label: w.name,
+              }))}
+            />
 
-            <select
+            <FilterSelect
               value={abcFilter}
-              onChange={(e) => setAbcFilter(e.target.value as 'all' | 'A' | 'B' | 'C')}
-              className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-            >
-              <option value="all">Curva ABC: Todas</option>
-              <option value="A">Classe A (Alto Giro)</option>
-              <option value="B">Classe B (Giro Médio)</option>
-              <option value="C">Classe C (Baixo Giro)</option>
-            </select>
+              onChange={(val) => setAbcFilter(val as 'all' | 'A' | 'B' | 'C')}
+              allLabel="Curva ABC: Todas"
+              searchable={false}
+              options={[
+                { value: 'A', label: 'Classe A (Alto Giro)' },
+                { value: 'B', label: 'Classe B (Giro Médio)' },
+                { value: 'C', label: 'Classe C (Baixo Giro)' },
+              ]}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
@@ -586,35 +584,38 @@ export default function InventoryPage() {
             <div className="p-5 space-y-4 text-xs">
               <div className="space-y-1.5">
                 <label className="font-semibold text-zinc-300 block">Tipo de Movimentação</label>
-                <select
+                <FilterSelect
                   value={moveType}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setMoveType(
-                      e.target.value as 'purchase_entry' | 'sales_dispatch' | 'manual_adjustment'
+                      val as 'purchase_entry' | 'sales_dispatch' | 'manual_adjustment'
                     )
                   }
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200"
-                >
-                  <option value="purchase_entry">Entrada por Compra / Recebimento (+)</option>
-                  <option value="sales_dispatch">Saída Manual / Expedição (-)</option>
-                  <option value="manual_adjustment">Ajuste Positivo de Inventário (+)</option>
-                </select>
+                  clearable={false}
+                  searchable={false}
+                  buttonClassName="w-full justify-between"
+                  options={[
+                    { value: 'purchase_entry', label: 'Entrada por Compra / Recebimento (+)' },
+                    { value: 'sales_dispatch', label: 'Saída Manual / Expedição (-)' },
+                    { value: 'manual_adjustment', label: 'Ajuste Positivo de Inventário (+)' },
+                  ]}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="font-semibold text-zinc-300 block">Depósito</label>
-                  <select
+                  <FilterSelect
                     value={moveWarehouseId}
-                    onChange={(e) => setMoveWarehouseId(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-zinc-200"
-                  >
-                    {warehouses.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.code}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setMoveWarehouseId}
+                    clearable={false}
+                    searchable={false}
+                    buttonClassName="w-full justify-between"
+                    options={warehouses.map((w) => ({
+                      value: w.id,
+                      label: w.code,
+                    }))}
+                  />
                 </div>
 
                 <div className="space-y-1.5">

@@ -592,8 +592,8 @@ export default function CatalogoImportacaoPage() {
       subtitle="Busque via APIs ou IA, organize no Kanban e edite atributos em massa"
     >
       {/* Barra Superior: Switch de Container + Contadores */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3">
-        <div className="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3">
+        <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
           <button
             type="button"
             onClick={() => handleSwitchContainer('search')}
@@ -605,7 +605,7 @@ export default function CatalogoImportacaoPage() {
             )}
           >
             <Search className="w-3.5 h-3.5" />
-            1. Busca (APIs / IA)
+            Busca
           </button>
           <button
             type="button"
@@ -698,11 +698,11 @@ export default function CatalogoImportacaoPage() {
         <div className="space-y-5">
           <form
             onSubmit={handleSearch}
-            className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-4"
+            className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Switch Manual vs IA */}
-              <div className="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+              <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
                 <button
                   type="button"
                   onClick={() => handleEngineSwitch('manual')}
@@ -712,7 +712,7 @@ export default function CatalogoImportacaoPage() {
                   )}
                 >
                   <Cpu className="w-3.5 h-3.5" />
-                  Busca Manual (APIs → Etapa 1)
+                  Manual
                 </button>
                 <button
                   type="button"
@@ -723,7 +723,7 @@ export default function CatalogoImportacaoPage() {
                   )}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Busca com IA (Completos → Etapa 3)
+                  Automatizado
                 </button>
               </div>
 
@@ -835,7 +835,7 @@ export default function CatalogoImportacaoPage() {
                       'cursor-pointer rounded-2xl border p-4 transition-all space-y-2.5',
                       selected
                         ? 'border-amber-500 bg-amber-500/5'
-                        : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
+                        : 'border-zinc-800/90 bg-zinc-950 hover:border-zinc-700'
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -969,7 +969,7 @@ export default function CatalogoImportacaoPage() {
       {viewContainer === 'grid' && (
         <div className="space-y-4">
           {/* Subcontainer de Filtros da Grade */}
-          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+          <div className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-zinc-200">
                 Filtros da Grade ({sortedGridItems.length} de {pipelineItems.length} produtos)

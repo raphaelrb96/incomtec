@@ -25,7 +25,11 @@ import {
   Cpu,
   FolderOpen,
   ChevronDown,
+  Loader2,
 } from 'lucide-react';
+import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { COLLECTIONS } from '@/lib/firestore/collections';
 import { AdminShell } from '@/components/AdminShell';
 import { productsRepo, categoriesRepo, brandsRepo } from '@/lib/firestore/repository';
 import { FilterSelect } from '@/components/ui/FilterSelect';
@@ -101,6 +105,51 @@ const IMPORT_SCHEMA_COLUMNS: Array<{
   { key: 'crossReferenceSkus', required: false, type: 'sku1;sku2', example: 'XS612B1PAL2' },
 ];
 
+function parseCsvRows(rawText: string): Array<Record<string, string>> {
+  const clean = rawText.replace(/^\uFEFF/, '').trim();
+  if (!clean) return [];
+  const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+
+  const firstLine = lines[0];
+  const delimiter =
+    (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+
+  const splitLine = (line: string): string[] => {
+    const out: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === delimiter && !inQuotes) {
+        out.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    out.push(current.trim());
+    return out;
+  };
+
+  const headers = splitLine(firstLine).map((h) => h.trim());
+  return lines.slice(1).map((line) => {
+    const cols = splitLine(line);
+    const row: Record<string, string> = {};
+    headers.forEach((h, idx) => {
+      if (h) row[h] = cols[idx] ?? '';
+    });
+    return row;
+  });
+}
+
 export default function ProductsCatalogPage() {
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('all');
@@ -110,16 +159,17 @@ export default function ProductsCatalogPage() {
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
   const [onlyOrphans, setOnlyOrphans] = useState(false);
 
-  // Seleção em lote e overrides locais da sessão
+  // Seleção em lote
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, string>>({});
-  const [priceMultipliers, setPriceMultipliers] = useState<Record<string, number>>({});
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   // Modais
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importMediaModalOpen, setImportMediaModalOpen] = useState(false);
   const [selectedImportFileName, setSelectedImportFileName] = useState('');
   const [selectedImportFileUrl, setSelectedImportFileUrl] = useState('');
+  const [selectedImportFileContent, setSelectedImportFileContent] = useState('');
+  const [importingCsv, setImportingCsv] = useState(false);
   const [promptDeptId, setPromptDeptId] = useState<string>('all');
   const [promptCatId, setPromptCatId] = useState<string>('all');
   const [schemaExpanded, setSchemaExpanded] = useState(false);
@@ -279,16 +329,7 @@ export default function ProductsCatalogPage() {
     return active.filter((c) => c.departmentId === selectedDept);
   }, [allCategories, selectedDept]);
 
-  const products = useMemo(() => {
-    return rawProducts.map((p) => {
-      const mult = priceMultipliers[p.id] ?? 1;
-      return {
-        ...p,
-        status: statusOverrides[p.id] ?? p.status,
-        basePrice: Number((p.basePrice * mult).toFixed(2)),
-      };
-    });
-  }, [rawProducts, statusOverrides, priceMultipliers]);
+  const products = rawProducts;
 
   const getProductOrphanFlags = React.useCallback(
     (prod: MockProduct) => {
@@ -388,33 +429,234 @@ export default function ProductsCatalogPage() {
     toast.success(`Código copiado: ${mpn}`);
   };
 
-  const handleBulkStatus = (nextStatus: string, label: string) => {
-    const updates: Record<string, string> = {};
-    selectedIds.forEach((id) => {
-      updates[id] = nextStatus;
-    });
-    setStatusOverrides((prev) => ({ ...prev, ...updates }));
-    toast.success(`${selectedIds.length} produtos atualizados para "${label}"`);
-    setSelectedIds([]);
+  const handleBulkStatus = async (nextStatus: string, label: string) => {
+    if (selectedIds.length === 0) return;
+    try {
+      setBulkSaving(true);
+      for (let i = 0; i < selectedIds.length; i += 420) {
+        const chunk = selectedIds.slice(i, i + 420);
+        const batch = writeBatch(db);
+        chunk.forEach((id) => {
+          batch.update(doc(db, COLLECTIONS.PRODUCTS, id), {
+            status: nextStatus,
+            updatedAt: serverTimestamp(),
+          });
+        });
+        await batch.commit();
+      }
+      toast.success(`${selectedIds.length} produto(s) atualizado(s) para "${label}" no Firestore`);
+      setSelectedIds([]);
+    } catch {
+      toast.error('Erro ao atualizar status em lote no Firestore.');
+    } finally {
+      setBulkSaving(false);
+    }
   };
 
-  const handleApplyBulkPrice = (e: React.FormEvent) => {
+  const handleApplyBulkPrice = async (e: React.FormEvent) => {
     e.preventDefault();
     const pct = Number(bulkPercent);
-    if (Number.isNaN(pct) || pct === 0) return;
+    if (Number.isNaN(pct) || pct === 0 || selectedIds.length === 0) return;
     const factor = 1 + pct / 100;
-    setPriceMultipliers((prev) => {
-      const next = { ...prev };
-      selectedIds.forEach((id) => {
-        next[id] = (next[id] ?? 1) * factor;
+    try {
+      setBulkSaving(true);
+      const selectedMap = new Map(products.map((p) => [p.id, p]));
+      for (let i = 0; i < selectedIds.length; i += 420) {
+        const chunk = selectedIds.slice(i, i + 420);
+        const batch = writeBatch(db);
+        chunk.forEach((id) => {
+          const current = selectedMap.get(id);
+          if (!current) return;
+          const nextPrice = Number((current.basePrice * factor).toFixed(2));
+          batch.update(doc(db, COLLECTIONS.PRODUCTS, id), {
+            basePrice: nextPrice,
+            price: nextPrice,
+            updatedAt: serverTimestamp(),
+          });
+        });
+        await batch.commit();
+      }
+      setBulkPriceModalOpen(false);
+      toast.success(`Reajuste de ${pct > 0 ? '+' : ''}${pct}% salvo no Firestore`, {
+        description: `${selectedIds.length} produto(s) atualizado(s) em lote.`,
       });
-      return next;
-    });
-    setBulkPriceModalOpen(false);
-    toast.success(`Reajuste de ${pct > 0 ? '+' : ''}${pct}% aplicado`, {
-      description: `${selectedIds.length} produtos selecionados foram recalculados.`,
-    });
-    setSelectedIds([]);
+      setSelectedIds([]);
+    } catch {
+      toast.error('Erro ao aplicar reajuste de preço em lote.');
+    } finally {
+      setBulkSaving(false);
+    }
+  };
+
+  const handleImportSpreadsheet = async () => {
+    if (!selectedImportFileContent && !selectedImportFileUrl) {
+      toast.error('Selecione uma planilha (.csv) do computador ou da Biblioteca de Mídia.');
+      return;
+    }
+
+    try {
+      setImportingCsv(true);
+      let csvText = selectedImportFileContent;
+      if (!csvText && selectedImportFileUrl) {
+        const res = await fetch(selectedImportFileUrl);
+        if (!res.ok) throw new Error('Não foi possível baixar a planilha da Biblioteca.');
+        csvText = await res.text();
+      }
+
+      const rows = parseCsvRows(csvText);
+      if (rows.length === 0) {
+        toast.error('Planilha vazia ou sem linhas válidas.');
+        return;
+      }
+
+      const validPayloads: Array<Record<string, unknown>> = [];
+      let skipped = 0;
+
+      rows.forEach((row) => {
+        const skuVal = (row.sku || '').trim();
+        const partVal = (row.partNumber || skuVal).trim();
+        const nameVal = (row.name || '').trim();
+        const brandVal = (row.manufacturerName || row.manufacturer || '').trim();
+        const deptNameVal = (row.departmentName || '').trim();
+        const catNameVal = (row.categoryName || '').trim();
+        const basePriceNum = Number(String(row.basePrice || '0').replace(',', '.')) || 0;
+
+        if (!skuVal || !partVal || !nameVal || !brandVal) {
+          skipped += 1;
+          return;
+        }
+
+        const matchedDept = departments.find(
+          (d) => d.name.toLowerCase() === deptNameVal.toLowerCase()
+        );
+        const matchedCat = allCategories.find(
+          (c) => !c.isDept && c.name.toLowerCase() === catNameVal.toLowerCase()
+        );
+        const matchedBrand = registeredBrands.find(
+          (b) => b.name.toLowerCase() === brandVal.toLowerCase()
+        );
+
+        const slug = `${partVal}-${nameVal}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+
+        const specs = (row.specifications || '')
+          .split(';')
+          .map((pair) => pair.trim())
+          .filter(Boolean)
+          .map((pair) => {
+            const [sName, ...rest] = pair.split(':');
+            return {
+              name: (sName || '').trim(),
+              value: rest.join(':').trim(),
+              unit: '',
+              isFilterable: true,
+            };
+          })
+          .filter((s) => s.name);
+
+        const tiers = (row.tierPrices || '')
+          .split('|')
+          .map((pair) => pair.trim())
+          .filter(Boolean)
+          .map((pair) => {
+            const [qtyStr, priceStr] = pair.split(':');
+            return {
+              minQuantity: Number(qtyStr) || 1,
+              unitPrice: Number(String(priceStr || '0').replace(',', '.')) || 0,
+            };
+          })
+          .filter((t) => t.minQuantity > 0 && t.unitPrice > 0);
+
+        const stockNum = Number(row.stockAvailable || 0) || 0;
+        const imgUrl = (row.imageUrl || '').trim();
+
+        validPayloads.push({
+          sku: skuVal,
+          partNumber: partVal,
+          partNumberNormalized: partVal.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(),
+          name: nameVal,
+          slug,
+          manufacturerId: matchedBrand?.id || '',
+          manufacturerName: matchedBrand?.name || brandVal,
+          departmentId: matchedDept?.id || 'geral',
+          departmentName: matchedDept?.name || deptNameVal || 'Geral',
+          categoryId: matchedCat?.id || 'geral',
+          categoryName: matchedCat?.name || catNameVal || 'Geral',
+          basePrice: basePriceNum,
+          price: basePriceNum,
+          condition: row.condition || 'new',
+          status: row.status || 'published',
+          ncm: (row.ncm || '').trim(),
+          ean: (row.ean || '').trim(),
+          originCountry: (row.originCountry || 'Brasil').trim(),
+          moq: Number(row.moq || 1) || 1,
+          orderMultiple: Number(row.orderMultiple || 1) || 1,
+          requiresQuoteOnly: String(row.requiresQuoteOnly).toLowerCase() === 'true',
+          tierPrices: tiers,
+          stockAvailable: stockNum,
+          stockQuantity: stockNum,
+          minStock: Number(row.minStock || 0) || 0,
+          leadTimeDays: Number(row.leadTimeDays || 3) || 3,
+          weightKg: Number(String(row.weightKg || '0').replace(',', '.')) || 0,
+          shortDescription: (row.shortDescription || '').trim(),
+          description: (row.description || '').trim(),
+          imageUrl: imgUrl,
+          thumbnailUrl: imgUrl,
+          images: imgUrl ? [imgUrl] : [],
+          datasheetUrl: (row.datasheetUrl || '').trim(),
+          hasDatasheet: Boolean((row.datasheetUrl || '').trim()),
+          specifications: specs,
+          relatedProductSkus: (row.relatedProductSkus || '')
+            .split(';')
+            .map((s) => s.trim())
+            .filter(Boolean),
+          crossReferenceSkus: (row.crossReferenceSkus || '')
+            .split(';')
+            .map((s) => s.trim())
+            .filter(Boolean),
+        });
+      });
+
+      if (validPayloads.length === 0) {
+        toast.error('Nenhuma linha válida encontrada. Verifique as colunas obrigatórias.');
+        return;
+      }
+
+      for (let i = 0; i < validPayloads.length; i += 420) {
+        const chunk = validPayloads.slice(i, i + 420);
+        const batch = writeBatch(db);
+        chunk.forEach((payload) => {
+          const ref = doc(collection(db, COLLECTIONS.PRODUCTS));
+          batch.set(ref, {
+            ...payload,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        });
+        await batch.commit();
+      }
+
+      setImportModalOpen(false);
+      setSelectedImportFileName('');
+      setSelectedImportFileUrl('');
+      setSelectedImportFileContent('');
+      toast.success(`${validPayloads.length} SKU(s) importado(s) no Firestore!`, {
+        description:
+          skipped > 0
+            ? `${skipped} linha(s) ignorada(s) por campos obrigatórios ausentes.`
+            : 'Todos os produtos já estão disponíveis no catálogo.',
+      });
+    } catch (err) {
+      toast.error('Erro ao importar planilha', {
+        description: err instanceof Error ? err.message : 'Verifique o formato do arquivo.',
+      });
+    } finally {
+      setImportingCsv(false);
+    }
   };
 
   const handleExportCsv = (rows: MockProduct[]) => {
@@ -860,12 +1102,13 @@ export default function ProductsCatalogPage() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => {
-                          setStatusOverrides((prev) => ({
-                            ...prev,
-                            [prod.id]: 'archived',
-                          }));
-                          toast.info(`SKU ${prod.sku} arquivado`);
+                        onClick={async () => {
+                          try {
+                            await productsRepo.update(prod.id, { status: 'archived' });
+                            toast.success(`SKU ${prod.sku} arquivado no Firestore`);
+                          } catch {
+                            toast.error(`Erro ao arquivar SKU ${prod.sku}`);
+                          }
                         }}
                         title="Arquivar SKU"
                         className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
@@ -1009,16 +1252,12 @@ export default function ProductsCatalogPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setImportModalOpen(false);
-                  toast.success('Validação de planilha iniciada', {
-                    description:
-                      'Os produtos serão processados em segundo plano e adicionados ao catálogo.',
-                  });
-                }}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+                disabled={importingCsv}
+                onClick={handleImportSpreadsheet}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-bold cursor-pointer"
               >
-                Validar Planilha
+                {importingCsv && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{importingCsv ? 'Importando...' : 'Validar e Importar Planilha'}</span>
               </button>
             </div>
           </div>
@@ -1044,12 +1283,14 @@ export default function ProductsCatalogPage() {
                 <input
                   type="file"
                   accept=".csv,.xlsx,.xls"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (file) {
                       setSelectedImportFileName(file.name);
                       setSelectedImportFileUrl('');
-                      toast.success(`Planilha "${file.name}" selecionada.`);
+                      const text = await file.text();
+                      setSelectedImportFileContent(text);
+                      toast.success(`Planilha "${file.name}" carregada e pronta para importação.`);
                     }
                   }}
                   className="hidden"

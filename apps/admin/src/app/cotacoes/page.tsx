@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { SideDrawer } from '@/components/ui/SideDrawer';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { quotesRepo, usersRepo } from '@/lib/firestore/repository';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
@@ -363,7 +364,7 @@ export default function QuotesPage() {
             </section>
 
             {/* Barra de Filtros, Busca e Departamento */}
-            <section className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <section className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-72">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -377,20 +378,21 @@ export default function QuotesPage() {
             </div>
 
             {/* Filtro por Departamento */}
-            <div className="relative flex items-center w-full sm:w-auto">
-              <Layers className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 pointer-events-none" />
-              <select
+            <div className="w-full sm:w-auto">
+              <FilterSelect
                 value={selectedDepartment}
-                onChange={(e) => setSelectedDepartment(e.target.value)}
-                className="w-full sm:w-auto bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-7 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">Todos os Departamentos</option>
-                {departments.map((dept) => (
-                  <option key={dept.id} value={dept.name}>
-                    {dept.name} ({dept.productCount.toLocaleString('pt-BR')} itens)
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedDepartment}
+                allLabel="Todos os Departamentos"
+                searchable
+                searchPlaceholder="Buscar departamento..."
+                icon={<Layers className="w-3.5 h-3.5" />}
+                buttonClassName="w-full sm:w-auto justify-between"
+                options={departments.map((dept) => ({
+                  value: dept.name,
+                  label: dept.name,
+                  count: dept.productCount,
+                }))}
+              />
             </div>
           </div>
 
@@ -543,24 +545,20 @@ export default function QuotesPage() {
 
                             {/* Mover Etapa + Abrir Editor */}
                             <div className="flex items-center justify-between gap-2 pt-1">
-                              <select
+                              <FilterSelect
                                 value={quote.status}
-                                onChange={(e) =>
-                                  handleMoveStage(
-                                    quote.id,
-                                    quote.quoteNumber,
-                                    e.target.value as RfqStage
-                                  )
+                                onChange={(val) =>
+                                  handleMoveStage(quote.id, quote.quoteNumber, val as RfqStage)
                                 }
-                                aria-label="Mover etapa da cotação"
-                                className="flex-1 bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-[10px] text-zinc-300 focus:outline-none focus:border-amber-500 cursor-pointer"
-                              >
-                                {KANBAN_COLUMNS.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    Mover: {c.label}
-                                  </option>
-                                ))}
-                              </select>
+                                clearable={false}
+                                searchable={false}
+                                className="flex-1 min-w-0"
+                                buttonClassName="w-full justify-between py-1 px-2 text-[10px]"
+                                options={KANBAN_COLUMNS.map((c) => ({
+                                  value: c.id,
+                                  label: `Mover: ${c.label}`,
+                                }))}
+                              />
 
                               <Link
                                 href={`/cotacoes/${quote.id}`}
@@ -639,23 +637,19 @@ export default function QuotesPage() {
                         {quote.departmentName} • {quote.items.length} itens
                       </span>
 
-                      <select
+                      <FilterSelect
                         value={quote.status}
-                        onChange={(e) =>
-                          handleMoveStage(
-                            quote.id,
-                            quote.quoteNumber,
-                            e.target.value as RfqStage
-                          )
+                        onChange={(val) =>
+                          handleMoveStage(quote.id, quote.quoteNumber, val as RfqStage)
                         }
-                        className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-[11px] text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-                      >
-                        {KANBAN_COLUMNS.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
+                        clearable={false}
+                        searchable={false}
+                        buttonClassName="py-1 px-2.5 text-[11px]"
+                        options={KANBAN_COLUMNS.map((c) => ({
+                          value: c.id,
+                          label: c.label,
+                        }))}
+                      />
                     </div>
                   </div>
 

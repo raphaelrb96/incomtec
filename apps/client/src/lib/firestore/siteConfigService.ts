@@ -26,7 +26,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     isVisible: true,
     bgColor: '#121215',
     accentColor: '#fbbf24',
-    announcementText: 'Soluções completas em tecnologia, automação e suprimentos para sua empresa',
+    announcementText: '+100 mil produtos em tecnologia, automação e suprimentos',
     phoneText: 'Atendimento Corporativo e Vendas: 0800 591 0000',
     rightLinks: [
       { label: 'Upload de Planilha / BOM', href: '/cotacoes/nova' },
@@ -38,7 +38,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     isSticky: true,
     logoText: 'INCOMTEC',
     logoBadgeText: '',
-    logoSubtitle: 'Soluções Corporativas & Tecnologia',
+    logoSubtitle: 'Soluções Corporativas',
     searchPlaceholder:
       'Busque por Part Number (MPN), SKU, Fabricante, ou Especificação (ex: Sensor M12 PNP)...',
     showSearchBar: true,
@@ -74,12 +74,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       textColor: '#fcd34d',
       borderColor: 'rgba(245, 158, 11, 0.35)',
     },
-    titlePrefix: 'Tecnologia industrial com',
-    titleHighlight: 'compra imediata',
-    titleSuffix: 'ou cotação em volume.',
+    titlePrefix: 'Tudo o que sua empresa precisa em',
+    titleHighlight: 'tecnologia e suprimentos',
+    titleSuffix: 'com agilidade, garantia e suporte.',
     titleSize: '5xl',
     subtitle:
-      'CLPs, sensores, redes industriais, componentes eletrônicos e suprimentos corporativos para indústrias, empresas e profissionais. Pague com segurança via Pix, Cartão ou Boleto.',
+      'Soluções Corporativas para Modernizar e automatizar sua Empresa. Compre em poucos cliques ou envie sua cotação para receber uma proposta comercial rápida.',
     primaryCta: {
       isVisible: true,
       label: 'Explorar Produtos',

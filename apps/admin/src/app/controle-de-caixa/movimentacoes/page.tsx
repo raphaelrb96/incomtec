@@ -320,7 +320,7 @@ export default function CashLedgerPage() {
         </section>
 
         {/* Barra de Filtros Combinados */}
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 space-y-3">
+        <section className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <PeriodFilterBar value={dateFilter} onChange={setDateFilter} />
 
@@ -362,17 +362,18 @@ export default function CashLedgerPage() {
               />
             </div>
 
-            <select
+            <FilterSelect
               value={natureFilter}
-              onChange={(e) => setNatureFilter(e.target.value as NatureFilter)}
-              className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60"
-            >
-              <option value="all">Natureza: Todas</option>
-              <option value="investimento">Saída: Investimento (OCs / Ads)</option>
-              <option value="despesa">Saída: Despesa Estrutural</option>
-              <option value="nao_operacional_entrada">Entrada: Aporte / Capital de Giro</option>
-              <option value="operacional_entrada">Entrada: Reembolso / Avulsa</option>
-            </select>
+              onChange={(val) => setNatureFilter(val as NatureFilter)}
+              allLabel="Natureza: Todas"
+              searchable={false}
+              options={[
+                { value: 'investimento', label: 'Saída: Investimento (OCs / Ads)' },
+                { value: 'despesa', label: 'Saída: Despesa Estrutural' },
+                { value: 'nao_operacional_entrada', label: 'Entrada: Aporte / Capital de Giro' },
+                { value: 'operacional_entrada', label: 'Entrada: Reembolso / Avulsa' },
+              ]}
+            />
 
             <FilterSelect
               value={categoryFilter}
@@ -391,15 +392,16 @@ export default function CashLedgerPage() {
               placeholder="Centro de Custo..."
             />
 
-            <select
+            <FilterSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'paid' | 'pending')}
-              className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60"
-            >
-              <option value="all">Status: Todos</option>
-              <option value="paid">Liquidado no Caixa</option>
-              <option value="pending">Pendente (A Pagar / Confirmar)</option>
-            </select>
+              onChange={(val) => setStatusFilter(val as 'all' | 'paid' | 'pending')}
+              allLabel="Status: Todos"
+              searchable={false}
+              options={[
+                { value: 'paid', label: 'Liquidado no Caixa' },
+                { value: 'pending', label: 'Pendente (A Pagar / Confirmar)' },
+              ]}
+            />
           </div>
         </section>
 

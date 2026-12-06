@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { formatCurrency, cn } from '@/lib/utils';
 import type { Lead, LeadNote, Pipeline, Stage } from '@/types/crm';
@@ -747,17 +748,18 @@ export default function CrmPipelinePage() {
                                     </p>
                                   )}
                                   <div className="flex items-center gap-1.5 pt-1">
-                                    <select
+                                    <FilterSelect
                                       value={lead.status}
-                                      onChange={(e) => handleMoveLead(lead.id, e.target.value)}
-                                      className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1 text-[10px] text-zinc-300 cursor-pointer"
-                                    >
-                                      {stages.map((s) => (
-                                        <option key={s.id} value={s.id}>
-                                          {s.name}
-                                        </option>
-                                      ))}
-                                    </select>
+                                      onChange={(val) => handleMoveLead(lead.id, val)}
+                                      clearable={false}
+                                      searchable={false}
+                                      className="flex-1 min-w-0"
+                                      buttonClassName="w-full justify-between py-1 px-2 text-[10px]"
+                                      options={stages.map((s) => ({
+                                        value: s.id,
+                                        label: s.name,
+                                      }))}
+                                    />
                                     <button
                                       type="button"
                                       onClick={() => setSelectedLead(lead)}

@@ -13,6 +13,7 @@ import {
 import { AdminShell } from '@/components/AdminShell';
 import { usersRepo, settingsRepo } from '@/lib/firestore/repository';
 import { cn } from '@/lib/utils';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 
 interface StaffUser {
   id: string;
@@ -170,18 +171,20 @@ export default function SettingsPage() {
                   placeholder="colaborador@incomtec.com.br"
                   className="flex-1 min-w-[220px] bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-white"
                 />
-                <select
+                <FilterSelect
                   value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value)}
-                  className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200"
-                >
-                  <option value="sales_rep">Vendedor / Cotador</option>
-                  <option value="commercial_manager">Gerente Comercial</option>
-                  <option value="catalog_manager">Catálogo</option>
-                  <option value="logistics_operator">Logística / Estoque</option>
-                  <option value="financial_analyst">Financeiro</option>
-                  <option value="super_admin">Super Admin</option>
-                </select>
+                  onChange={setInviteRole}
+                  clearable={false}
+                  searchable={false}
+                  options={[
+                    { value: 'sales_rep', label: 'Vendedor / Cotador' },
+                    { value: 'commercial_manager', label: 'Gerente Comercial' },
+                    { value: 'catalog_manager', label: 'Catálogo' },
+                    { value: 'logistics_operator', label: 'Logística / Estoque' },
+                    { value: 'financial_analyst', label: 'Financeiro' },
+                    { value: 'super_admin', label: 'Super Admin' },
+                  ]}
+                />
                 <button
                   type="submit"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"

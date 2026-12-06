@@ -23,6 +23,7 @@ import {
   type CustomerAddress,
 } from '@/lib/firestore/consumerService';
 import { Button } from '@/components/ui/Button';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 
 type PaymentMethod = 'pix' | 'boleto_hibrido' | 'boleto_faturado' | 'cartao';
 
@@ -218,16 +219,18 @@ export default function CheckoutPage() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Parcelamento
                   </label>
-                  <select
+                  <FilterSelect
                     value={installments}
-                    onChange={(e) => setInstallments(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  >
-                    <option>1x sem juros</option>
-                    <option>3x sem juros</option>
-                    <option>6x sem juros</option>
-                    <option>12x</option>
-                  </select>
+                    onChange={setInstallments}
+                    clearable={false}
+                    searchable={false}
+                    options={[
+                      { value: '1x sem juros', label: '1x sem juros' },
+                      { value: '3x sem juros', label: '3x sem juros' },
+                      { value: '6x sem juros', label: '6x sem juros' },
+                      { value: '12x', label: '12x' },
+                    ]}
+                  />
                 </div>
               )}
 

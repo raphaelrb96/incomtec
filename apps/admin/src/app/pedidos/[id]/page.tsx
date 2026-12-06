@@ -21,6 +21,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -447,17 +448,20 @@ function OrderDetailContent() {
                 )}
 
                 <form onSubmit={handleRegisterShipment} className="space-y-2.5 text-xs">
-                  <select
+                  <FilterSelect
                     value={carrierInput}
-                    onChange={(e) => setCarrierInput(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200"
-                  >
-                    <option value="Braspress Transportes">Braspress Transportes</option>
-                    <option value="Rodonaves">Rodonaves</option>
-                    <option value="Jadlog Corporativo">Jadlog Corporativo</option>
-                    <option value="DHL Express">DHL Express</option>
-                    <option value="Retirada no CD">Retirada no CD</option>
-                  </select>
+                    onChange={setCarrierInput}
+                    clearable={false}
+                    searchable={false}
+                    buttonClassName="w-full justify-between"
+                    options={[
+                      { value: 'Braspress Transportes', label: 'Braspress Transportes' },
+                      { value: 'Rodonaves', label: 'Rodonaves' },
+                      { value: 'Jadlog Corporativo', label: 'Jadlog Corporativo' },
+                      { value: 'DHL Express', label: 'DHL Express' },
+                      { value: 'Retirada no CD', label: 'Retirada no CD' },
+                    ]}
+                  />
                   <div className="flex gap-2">
                     <input
                       type="text"

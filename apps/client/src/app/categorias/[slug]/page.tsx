@@ -19,6 +19,7 @@ import {
 import { DynamicHeader } from '@/components/renderer/DynamicHeader';
 import { DynamicFooter } from '@/components/renderer/DynamicFooter';
 import { ThemeTokenInjector } from '@/components/renderer/ThemeTokenInjector';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useCommerce } from '@/contexts/CommerceContext';
 import {
   getCategoryBySlugOrId,
@@ -230,18 +231,17 @@ export default function CategoriaDetalhePage() {
                     <label className="text-[11px] font-bold text-slate-600 block mb-1">
                       Fabricante / Marca
                     </label>
-                    <select
+                    <FilterSelect
                       value={selectedBrand}
-                      onChange={(e) => setSelectedBrand(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"
-                    >
-                      <option value="ALL">Todas as marcas</option>
-                      {availableBrands.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setSelectedBrand}
+                      clearable={false}
+                      searchable
+                      searchPlaceholder="Buscar marca..."
+                      options={[
+                        { value: 'ALL', label: 'Todas as marcas' },
+                        ...availableBrands.map((b) => ({ value: b, label: b })),
+                      ]}
+                    />
                   </div>
 
                   <div>
@@ -289,23 +289,21 @@ export default function CategoriaDetalhePage() {
                             )}
                           </label>
                           {opts.length > 0 ? (
-                            <select
+                            <FilterSelect
                               value={selectedAttrFilters[tpl.code] || ''}
-                              onChange={(e) =>
+                              onChange={(val) =>
                                 setSelectedAttrFilters((prev) => ({
                                   ...prev,
-                                  [tpl.code]: e.target.value,
+                                  [tpl.code]: val,
                                 }))
                               }
-                              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"
-                            >
-                              <option value="">Qualquer valor</option>
-                              {opts.map((val) => (
-                                <option key={val} value={val}>
-                                  {val}
-                                </option>
-                              ))}
-                            </select>
+                              clearable={false}
+                              searchable={opts.length > 6}
+                              options={[
+                                { value: '', label: 'Qualquer valor' },
+                                ...opts.map((val) => ({ value: val, label: val })),
+                              ]}
+                            />
                           ) : (
                             <input
                               type="text"

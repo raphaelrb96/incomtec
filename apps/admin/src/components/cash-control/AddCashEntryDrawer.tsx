@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { SideDrawer } from '@/components/ui/SideDrawer';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useAuth } from '@/contexts/AuthContext';
 import { createCashEntryAction } from '@/app/actions/cash-entry-actions';
 import {
@@ -276,22 +277,29 @@ function AddCashEntryDrawerInner({
             <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Status no Caixa *
             </label>
-            <select
+            <FilterSelect
               value={status}
-              onChange={(e) => setStatus(e.target.value as CashEntryStatus)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
-            >
-              <option value="paid">
-                {direction === 'inflow'
-                  ? 'Liquidado (Entrou no Caixa)'
-                  : 'Liquidado (Saiu do Caixa)'}
-              </option>
-              <option value="pending">
-                {direction === 'inflow'
-                  ? 'Pendente (A Confirmar)'
-                  : 'Pendente (A Pagar / Provisionado)'}
-              </option>
-            </select>
+              onChange={(val) => setStatus(val as CashEntryStatus)}
+              clearable={false}
+              searchable={false}
+              buttonClassName="w-full justify-between"
+              options={[
+                {
+                  value: 'paid',
+                  label:
+                    direction === 'inflow'
+                      ? 'Liquidado (Entrou no Caixa)'
+                      : 'Liquidado (Saiu do Caixa)',
+                },
+                {
+                  value: 'pending',
+                  label:
+                    direction === 'inflow'
+                      ? 'Pendente (A Confirmar)'
+                      : 'Pendente (A Pagar / Provisionado)',
+                },
+              ]}
+            />
           </div>
         </div>
 
@@ -299,17 +307,18 @@ function AddCashEntryDrawerInner({
           <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
             Categoria Contábil *
           </label>
-          <select
+          <FilterSelect
             value={category}
-            onChange={(e) => setCategory(e.target.value as CashEntryCategory)}
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
-          >
-            {categoryOptions.map((cat) => (
-              <option key={cat.key} value={cat.key}>
-                {cat.label}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setCategory(val as CashEntryCategory)}
+            clearable={false}
+            searchable
+            searchPlaceholder="Buscar categoria..."
+            buttonClassName="w-full justify-between"
+            options={categoryOptions.map((cat) => ({
+              value: cat.key,
+              label: cat.label,
+            }))}
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -317,34 +326,34 @@ function AddCashEntryDrawerInner({
             <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Centro de Custo
             </label>
-            <select
+            <FilterSelect
               value={costCenter}
-              onChange={(e) => setCostCenter(e.target.value as CostCenter)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
-            >
-              {Object.entries(COST_CENTER_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setCostCenter(val as CostCenter)}
+              clearable={false}
+              searchable={false}
+              buttonClassName="w-full justify-between"
+              options={Object.entries(COST_CENTER_LABELS).map(([k, label]) => ({
+                value: k,
+                label,
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Forma de Pagamento / Recebimento
             </label>
-            <select
+            <FilterSelect
               value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value as CashPaymentMethod)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
-            >
-              {Object.entries(PAYMENT_METHOD_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setPaymentMethod(val as CashPaymentMethod)}
+              clearable={false}
+              searchable={false}
+              buttonClassName="w-full justify-between"
+              options={Object.entries(PAYMENT_METHOD_LABELS).map(([k, label]) => ({
+                value: k,
+                label,
+              }))}
+            />
           </div>
         </div>
 

@@ -22,6 +22,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { ordersRepo, quotesRepo } from '@/lib/firestore/repository';
 import { formatCurrency } from '@/lib/utils';
 
@@ -108,15 +109,17 @@ export default function ReportsBiPage() {
       subtitle="Acompanhe vendas por fabricante, fechamento de cotações por departamento e margens"
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <FilterSelect
             value={period}
-            onChange={(e) => setPeriod(e.target.value as '30d' | '90d' | 'ytd')}
-            className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 cursor-pointer"
-          >
-            <option value="30d">Últimos 30 dias</option>
-            <option value="90d">Últimos 90 dias</option>
-            <option value="ytd">Acumulado no Ano</option>
-          </select>
+            onChange={(val) => setPeriod(val as '30d' | '90d' | 'ytd')}
+            clearable={false}
+            searchable={false}
+            options={[
+              { value: '30d', label: 'Últimos 30 dias' },
+              { value: '90d', label: 'Últimos 90 dias' },
+              { value: 'ytd', label: 'Acumulado no Ano' },
+            ]}
+          />
           <button
             type="button"
             onClick={handleExportCsv}

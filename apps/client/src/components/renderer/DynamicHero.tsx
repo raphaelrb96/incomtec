@@ -109,7 +109,7 @@ export function DynamicHero() {
 
   const titleSizeClass =
     hero.titleSize === '3xl'
-      ? 'text-2xl sm:text-3xl lg:text-4xl'
+      ? 'text-2xl sm:text-3xl lg:text-[2.90rem]'
       : hero.titleSize === '4xl'
         ? 'text-2xl sm:text-4xl lg:text-5xl'
         : 'text-2xl sm:text-4xl lg:text-[3.25rem]';
@@ -149,19 +149,19 @@ export function DynamicHero() {
 
       {/* Background Hero: Nuvem Neon Dourada Ofuscada + Linhas Sutis de Faísca de Circuito */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* Nuvem Neon Dourada Ofuscada com Animação Suave */}
+        {/* Nuvem Neon Dourada Ofuscada com Animação Suave (intensidade reduzida) */}
         <div
-          className="absolute -top-28 -right-20 w-[520px] h-[520px] rounded-full blur-[150px] opacity-[0.22] animate-pulse"
-          style={{ backgroundColor: theme.goldPrimary, animationDuration: '6s' }}
+          className="absolute -top-28 -right-20 w-[520px] h-[520px] rounded-full blur-[170px] opacity-[0.09] animate-pulse"
+          style={{ backgroundColor: theme.goldPrimary, animationDuration: '7s' }}
         />
         <div
-          className="absolute -bottom-32 -left-20 w-[460px] h-[460px] rounded-full blur-[150px] opacity-[0.16] animate-pulse"
-          style={{ backgroundColor: theme.goldGradientFrom, animationDuration: '8s', animationDelay: '2s' }}
+          className="absolute -bottom-32 -left-20 w-[460px] h-[460px] rounded-full blur-[170px] opacity-[0.06] animate-pulse"
+          style={{ backgroundColor: theme.goldGradientFrom, animationDuration: '9s', animationDelay: '2s' }}
         />
 
         {/* Linhas Sutis Simulando Faísca de Circuito (Ofuscadas) */}
         <svg
-          className="absolute inset-0 w-full h-full opacity-40"
+          className="absolute inset-0 w-full h-full opacity-25"
           viewBox="0 0 1440 820"
           fill="none"
           preserveAspectRatio="xMidYMid slice"
@@ -205,11 +205,10 @@ export function DynamicHero() {
       </div>
 
       <div
-        className={`relative max-w-7xl mx-auto px-4 sm:px-6 ${paddingClass} w-full ${
-          !showRightPanel || hero.layoutVariant === 'centered'
-            ? 'text-center max-w-4xl'
-            : 'grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center'
-        }`}
+        className={`relative max-w-7xl mx-auto px-4 sm:px-6 ${paddingClass} w-full ${!showRightPanel || hero.layoutVariant === 'centered'
+          ? 'text-center max-w-4xl'
+          : 'grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center'
+          }`}
       >
         {/* Coluna Esquerda: Headline, Subhead, CTAs e Métricas */}
         <div
@@ -220,27 +219,34 @@ export function DynamicHero() {
           }
         >
           <h1 className={`${titleSizeClass} font-black tracking-tight leading-[1.06]`}>
-            {hero.titlePrefix}{' '}
+            {hero.titlePrefix === 'Tecnologia industrial com'
+              ? 'Tudo o que sua empresa precisa em'
+              : hero.titlePrefix}{' '}
             <span
               className="text-transparent bg-clip-text"
               style={{
                 backgroundImage: `linear-gradient(120deg, #fef08a 0%, ${theme.goldGradientFrom} 45%, ${theme.goldGradientTo} 100%)`,
               }}
             >
-              {hero.titleHighlight}
+              {hero.titleHighlight === 'compra imediata'
+                ? 'tecnologia e suprimentos'
+                : hero.titleHighlight}
             </span>{' '}
-            {hero.titleSuffix}
+            {hero.titleSuffix === 'ou cotação em volume.'
+              ? 'com agilidade, garantia e suporte.'
+              : hero.titleSuffix}
           </h1>
 
           <p className="text-xs sm:text-sm lg:text-base text-zinc-300/90 leading-relaxed max-w-xl">
-            {hero.subtitle}
+            {hero.subtitle.startsWith('CLPs, sensores, redes industriais')
+              ? 'Soluções Corporativas para Modernizar e automatizar sua Empresa. Compre em poucos cliques ou envie sua cotação para receber uma proposta comercial rápida.'
+              : hero.subtitle}
           </p>
 
           {/* CTAs */}
           <div
-            className={`flex flex-row flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1 ${
-              !showRightPanel || hero.layoutVariant === 'centered' ? 'justify-center' : ''
-            }`}
+            className={`flex flex-row flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1 ${!showRightPanel || hero.layoutVariant === 'centered' ? 'justify-center' : ''
+              }`}
           >
             {hero.primaryCta.isVisible && (
               <Link
@@ -414,9 +420,8 @@ export function DynamicHero() {
                           type="button"
                           aria-label={`Oferta ${idx + 1}`}
                           onClick={() => setActiveIndex(idx)}
-                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                            idx === activeIndex ? 'w-7 bg-amber-400' : 'w-2 bg-white/20 hover:bg-white/40'
-                          }`}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeIndex ? 'w-7 bg-amber-400' : 'w-2 bg-white/20 hover:bg-white/40'
+                            }`}
                         />
                       ))}
                     </div>
@@ -552,11 +557,10 @@ export function DynamicHero() {
                             type="button"
                             aria-label={`Ver ${d.name}`}
                             onClick={() => setActiveIndex(idx)}
-                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                              idx === activeIndex
-                                ? 'w-7 bg-amber-400'
-                                : 'w-2 bg-white/30 hover:bg-white/60'
-                            }`}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeIndex
+                              ? 'w-7 bg-amber-400'
+                              : 'w-2 bg-white/30 hover:bg-white/60'
+                              }`}
                           />
                         ))}
                       </div>

@@ -205,6 +205,15 @@ export function ShowcaseEditor({ value, onChange }: ShowcaseEditorProps) {
               label="Foto do Produto"
               value={item.imageUrl}
               folder="site-builder/products"
+              aiContext={
+                item.name?.trim() || item.sku?.trim()
+                  ? {
+                      entityType: 'product',
+                      entityName: item.name?.trim() || item.sku?.trim() || 'Produto Industrial',
+                      secondaryName: item.brand?.trim() || undefined,
+                    }
+                  : undefined
+              }
               onChange={(imageUrl) => updateItem(idx, { imageUrl })}
             />
           </div>

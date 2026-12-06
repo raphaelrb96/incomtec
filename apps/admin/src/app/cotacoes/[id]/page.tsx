@@ -31,6 +31,7 @@ import {
   Database,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useMockMode } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -666,15 +667,18 @@ function QuoteDetailEditorContent() {
                     <Truck className="w-3.5 h-3.5 text-amber-400" />
                     Modalidade de Frete
                   </label>
-                  <select
+                  <FilterSelect
                     value={shippingTerms}
-                    onChange={(e) => setShippingTerms(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                  >
-                    <option value="CIF">CIF (Frete pago pela INCOMTEC)</option>
-                    <option value="FOB">FOB (Por conta do cliente)</option>
-                    <option value="client_carrier">Transportadora indicada pelo cliente</option>
-                  </select>
+                    onChange={setShippingTerms}
+                    clearable={false}
+                    searchable={false}
+                    buttonClassName="w-full justify-between"
+                    options={[
+                      { value: 'CIF', label: 'CIF (Frete pago pela INCOMTEC)' },
+                      { value: 'FOB', label: 'FOB (Por conta do cliente)' },
+                      { value: 'client_carrier', label: 'Transportadora indicada pelo cliente' },
+                    ]}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -682,18 +686,21 @@ function QuoteDetailEditorContent() {
                     <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
                     Condição de Pagamento
                   </label>
-                  <select
+                  <FilterSelect
                     value={paymentTerms}
-                    onChange={(e) => setPaymentTerms(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                  >
-                    <option value="Boleto 28/56 dias">Boleto 28/56 dias (Faturado B2B)</option>
-                    <option value="Boleto 28/56/84 dias">Boleto 28/56/84 dias</option>
-                    <option value="Boleto 30 dias">Boleto 30 dias</option>
-                    <option value="Boleto 45 dias">Boleto 45 dias</option>
-                    <option value="Pix à vista">Pix à vista (3% desconto)</option>
-                    <option value="Cartão Corporativo">Cartão Corporativo (até 6x)</option>
-                  </select>
+                    onChange={setPaymentTerms}
+                    clearable={false}
+                    searchable={false}
+                    buttonClassName="w-full justify-between"
+                    options={[
+                      { value: 'Boleto 28/56 dias', label: 'Boleto 28/56 dias (Faturado B2B)' },
+                      { value: 'Boleto 28/56/84 dias', label: 'Boleto 28/56/84 dias' },
+                      { value: 'Boleto 30 dias', label: 'Boleto 30 dias' },
+                      { value: 'Boleto 45 dias', label: 'Boleto 45 dias' },
+                      { value: 'Pix à vista', label: 'Pix à vista (3% desconto)' },
+                      { value: 'Cartão Corporativo', label: 'Cartão Corporativo (até 6x)' },
+                    ]}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -701,17 +708,20 @@ function QuoteDetailEditorContent() {
                     <Calendar className="w-3.5 h-3.5 text-amber-400" />
                     Validade da Proposta
                   </label>
-                  <select
-                    value={validityDays}
-                    onChange={(e) => setValidityDays(Number(e.target.value))}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                  >
-                    <option value={7}>7 dias corridos</option>
-                    <option value={10}>10 dias corridos</option>
-                    <option value={15}>15 dias corridos</option>
-                    <option value={20}>20 dias corridos</option>
-                    <option value={30}>30 dias corridos</option>
-                  </select>
+                  <FilterSelect
+                    value={String(validityDays)}
+                    onChange={(val) => setValidityDays(Number(val))}
+                    clearable={false}
+                    searchable={false}
+                    buttonClassName="w-full justify-between"
+                    options={[
+                      { value: '7', label: '7 dias corridos' },
+                      { value: '10', label: '10 dias corridos' },
+                      { value: '15', label: '15 dias corridos' },
+                      { value: '20', label: '20 dias corridos' },
+                      { value: '30', label: '30 dias corridos' },
+                    ]}
+                  />
                 </div>
               </div>
 
