@@ -156,14 +156,11 @@ export function DynamicHeader() {
       {/* Barra Principal */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3 shrink-0 group">
-          <div
-            style={{
-              background: `linear-gradient(135deg, ${theme.goldGradientFrom}, ${theme.goldPrimary}, ${theme.goldHover})`,
-            }}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-950 font-black text-lg tracking-tighter shadow-lg shadow-amber-500/20 ring-1 ring-amber-300/40 group-hover:scale-105 transition-transform"
-          >
-            {header.logoText.slice(0, 2).toUpperCase()}
-          </div>
+          <img
+            src="/incomtec-logo.svg"
+            alt={header.logoText || 'INCOMTEC'}
+            className="w-10 h-10 rounded-xl shadow-lg shadow-amber-500/20 ring-1 ring-amber-300/40 group-hover:scale-105 transition-transform object-cover"
+          />
           <div className="leading-tight">
             <div className="flex items-center gap-2">
               <span className="text-lg sm:text-xl font-black text-white tracking-tight">

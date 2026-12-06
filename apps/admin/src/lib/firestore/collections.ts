@@ -20,6 +20,8 @@ export const COLLECTIONS = {
   CMS: 'cms',
   AUDIT_LOGS: 'auditLogs',
   SETTINGS: 'settings',
+  AI_USAGE_LOGS: 'aiUsageLogs',
+  AI_PRICING_CATALOG: 'aiPricingCatalog',
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

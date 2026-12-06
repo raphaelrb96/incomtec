@@ -158,6 +158,14 @@ export const INFLOW_CATEGORY_META: Record<InflowCategory, CategoryMeta> = {
     direction: 'inflow',
     nature: 'operating_inflow',
   },
+  venda_pedido: {
+    key: 'venda_pedido',
+    label: 'Recebimento de Pedido / Venda B2B',
+    shortLabel: 'Venda Pedido',
+    color: '#10b981',
+    direction: 'inflow',
+    nature: 'operating_inflow',
+  },
   receita_avulsa: {
     key: 'receita_avulsa',
     label: 'Receita Avulsa / Serviços Técnicos',

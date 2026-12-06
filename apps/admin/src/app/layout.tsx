@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { AdminPersistentLayout } from '@/components/AdminShell';
 import './globals.css';
 
 const geistSans = Geist({
@@ -35,7 +36,9 @@ export default function RootLayout({
       <body className="min-h-full bg-zinc-950 text-zinc-100 font-sans selection:bg-amber-500/30 selection:text-amber-200 transition-colors duration-300">
         <ThemeProvider>
           <Suspense fallback={null}>
-            <AuthProvider appEnv="admin">{children}</AuthProvider>
+            <AuthProvider appEnv="admin">
+              <AdminPersistentLayout>{children}</AdminPersistentLayout>
+            </AuthProvider>
           </Suspense>
         </ThemeProvider>
       </body>

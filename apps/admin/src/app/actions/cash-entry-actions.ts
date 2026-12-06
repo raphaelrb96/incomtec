@@ -35,7 +35,12 @@ const createCashEntrySchema = z.object({
     'outro',
   ]),
   status: z.enum(['paid', 'pending']),
-  entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida (use YYYY-MM-DD).'),
+  entryDate: z
+    .string()
+    .regex(
+      /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/,
+      'Data/hora inválida (use YYYY-MM-DDTHH:mm).'
+    ),
   dueDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -55,12 +60,22 @@ export interface ActionResult<T = unknown> {
   error?: string;
 }
 
-function parseDateNoonLocal(dateIso: string): Timestamp {
-  const [yearStr, monthStr, dayStr] = dateIso.split('-');
+function parseDateTimeLocal(dateInput: string): Timestamp {
+  const [datePart, timePart] = dateInput.split('T');
+  const [yearStr, monthStr, dayStr] = datePart.split('-');
   const year = Number(yearStr);
   const month = Number(monthStr);
   const day = Number(dayStr);
-  const dateObj = new Date(year, month - 1, day, 12, 0, 0);
+
+  let hour = 12;
+  let minute = 0;
+  if (timePart) {
+    const [hStr, mStr] = timePart.split(':');
+    hour = Number(hStr);
+    minute = Number(mStr);
+  }
+
+  const dateObj = new Date(year, month - 1, day, hour, minute, 0);
   return Timestamp.fromDate(dateObj);
 }
 
@@ -107,8 +122,8 @@ export async function createCashEntryAction(
     const db = getAdminDb();
 
     const docRef = db.collection('cashEntries').doc();
-    const entryTimestamp = parseDateNoonLocal(input.entryDate);
-    const dueTimestamp = input.dueDate ? parseDateNoonLocal(input.dueDate) : null;
+    const entryTimestamp = parseDateTimeLocal(input.entryDate);
+    const dueTimestamp = input.dueDate ? parseDateTimeLocal(input.dueDate) : null;
 
     const payload = {
       id: docRef.id,
@@ -165,6 +180,96 @@ export async function createCashEntryAction(
     return {
       success: false,
       error: err instanceof Error ? err.message : 'Falha ao registrar lançamento no caixa.',
+    };
+  }
+}
+
+export async function updateCashEntryAction(
+  rawInput: CreateCashEntryInput & { entryId: string }
+): Promise<ActionResult> {
+  try {
+    if (!rawInput.entryId) {
+      return { success: false, error: 'ID do lançamento é obrigatório.' };
+    }
+    const parsed = createCashEntrySchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message || 'Dados inválidos para atualização.',
+      };
+    }
+
+    const input = parsed.data;
+    const actor = await authenticateFinancialOperator(input.idToken);
+    const db = getAdminDb();
+
+    const docRef = db.collection('cashEntries').doc(rawInput.entryId);
+    const snap = await docRef.get();
+    if (!snap.exists) {
+      return { success: false, error: 'Lançamento não encontrado.' };
+    }
+
+    const current = snap.data() || {};
+    const entryTimestamp = parseDateTimeLocal(input.entryDate);
+    const dueTimestamp = input.dueDate ? parseDateTimeLocal(input.dueDate) : null;
+
+    const updates = {
+      direction: input.direction as CashDirection,
+      description: input.description,
+      amount: Number(input.amount.toFixed(2)),
+      category: input.category as CashEntryCategory,
+      costCenter: (input.costCenter || 'administrativo') as CostCenter,
+      paymentMethod: input.paymentMethod as CashPaymentMethod,
+      status: input.status as CashEntryStatus,
+      entryDate: entryTimestamp,
+      paidAt: input.status === 'paid' ? entryTimestamp : null,
+      dueDate: dueTimestamp,
+      counterparty: input.counterparty || '',
+      relatedOrderNumber: input.relatedOrderNumber || '',
+      invoiceOrDocNumber: input.invoiceOrDocNumber || '',
+      notes: input.notes || '',
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    const auditRef = db.collection('auditLogs').doc();
+    const batch = db.batch();
+    batch.update(docRef, updates);
+    batch.set(auditRef, {
+      actor: actor.displayName,
+      actorUid: actor.uid,
+      role: actor.role,
+      action: 'update',
+      entity: 'cashEntries',
+      entityId: rawInput.entryId,
+      summary: `Lançamento atualizado: "${input.description}" (R$ ${updates.amount.toFixed(2)})`,
+      severity: 'info',
+      unread: false,
+      href: `/controle-de-caixa/movimentacoes?edit=${rawInput.entryId}`,
+      before: {
+        direction: current.direction,
+        description: current.description,
+        amount: current.amount,
+        category: current.category,
+        status: current.status,
+      },
+      after: {
+        direction: updates.direction,
+        description: updates.description,
+        amount: updates.amount,
+        category: updates.category,
+        status: updates.status,
+      },
+      createdAt: FieldValue.serverTimestamp(),
+      createdAtLabel: new Date().toLocaleString('pt-BR'),
+    });
+
+    await batch.commit();
+    return { success: true };
+  } catch (err) {
+    console.error('[updateCashEntryAction] erro:', err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Falha ao atualizar lançamento.',
     };
   }
 }
@@ -276,6 +381,201 @@ export async function deleteCashEntryAction(input: {
     return {
       success: false,
       error: err instanceof Error ? err.message : 'Falha ao excluir lançamento.',
+    };
+  }
+}
+
+const recordOrderPaymentSchema = z.object({
+  idToken: z.string().min(10, 'Sessão inválida. Faça login novamente.'),
+  orderId: z.string().min(1, 'ID do pedido é obrigatório.'),
+});
+
+function mapOrderPaymentMethodToCash(raw?: unknown): CashPaymentMethod {
+  const normalized = String(raw || '').toLowerCase().trim();
+  if (normalized === 'pix' || normalized.includes('pix')) return 'pix';
+  if (
+    normalized === 'bank_slip' ||
+    normalized === 'b2b_credit_invoice' ||
+    normalized.includes('boleto') ||
+    normalized.includes('faturad')
+  ) {
+    return 'boleto';
+  }
+  if (
+    normalized === 'wire_transfer' ||
+    normalized.includes('transfer') ||
+    normalized.includes('ted') ||
+    normalized.includes('doc')
+  ) {
+    return 'transferencia';
+  }
+  if (
+    normalized === 'credit_card' ||
+    normalized.includes('cart') ||
+    normalized.includes('crédito') ||
+    normalized.includes('credito')
+  ) {
+    return 'cartao_credito';
+  }
+  return 'outro';
+}
+
+export async function recordOrderPaymentInCashAction(input: {
+  idToken: string;
+  orderId: string;
+}): Promise<
+  ActionResult<{
+    alreadyRecorded: boolean;
+    cashEntryId: string;
+    amount: number;
+  }>
+> {
+  try {
+    const parsed = recordOrderPaymentSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message || 'Dados inválidos.',
+      };
+    }
+
+    const { idToken, orderId } = parsed.data;
+    const actor = await authenticateFinancialOperator(idToken);
+    const db = getAdminDb();
+
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      return { success: false, error: 'Pedido não encontrado no Firestore.' };
+    }
+
+    const orderData = orderSnap.data() || {};
+    const amount = Number(orderData.grandTotal ?? orderData.total ?? 0);
+    if (!(amount > 0)) {
+      return {
+        success: false,
+        error: 'O pedido não possui valor válido (grandTotal > 0) para lançar no caixa.',
+      };
+    }
+
+    const orderNumber = String(orderData.orderNumber || orderId);
+    const companyName = String(orderData.companyName || 'Cliente B2B');
+    const existingCashEntryId =
+      typeof orderData.cashEntryId === 'string' && orderData.cashEntryId
+        ? orderData.cashEntryId
+        : null;
+
+    let duplicatedId = existingCashEntryId;
+    if (!duplicatedId) {
+      const existingSnap = await db
+        .collection('cashEntries')
+        .where('relatedOrderId', '==', orderId)
+        .limit(1)
+        .get();
+      if (!existingSnap.empty) {
+        duplicatedId = existingSnap.docs[0].id;
+      }
+    }
+
+    if (duplicatedId) {
+      const patch: Record<string, unknown> = {
+        paymentStatus: 'paid',
+        cashEntryId: duplicatedId,
+        updatedAt: FieldValue.serverTimestamp(),
+      };
+      if (orderData.status === 'pending_payment') {
+        patch.status = 'payment_approved';
+      }
+      if (!orderData.paidAt) {
+        patch.paidAt = FieldValue.serverTimestamp();
+      }
+      await orderRef.update(patch);
+      return {
+        success: true,
+        data: {
+          alreadyRecorded: true,
+          cashEntryId: duplicatedId,
+          amount,
+        },
+      };
+    }
+
+    const paymentMethod = mapOrderPaymentMethodToCash(orderData.paymentMethod);
+    const cashEntryRef = db.collection('cashEntries').doc();
+    const auditRef = db.collection('auditLogs').doc();
+    const now = Timestamp.now();
+    const batch = db.batch();
+
+    batch.set(cashEntryRef, {
+      direction: 'inflow' satisfies CashDirection,
+      description: `Recebimento Pedido ${orderNumber} — ${companyName}`,
+      amount,
+      category: 'venda_pedido' satisfies CashEntryCategory,
+      costCenter: 'comercial' satisfies CostCenter,
+      paymentMethod,
+      status: 'paid' satisfies CashEntryStatus,
+      entryDate: now,
+      paidAt: FieldValue.serverTimestamp(),
+      counterparty: companyName,
+      relatedOrderId: orderId,
+      relatedOrderNumber: orderNumber,
+      notes: `Lançamento automático ao definir o pedido ${orderNumber} como pago.`,
+      createdBy: actor.uid,
+      createdByName: actor.displayName,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const orderUpdate: Record<string, unknown> = {
+      paymentStatus: 'paid',
+      paidAt: FieldValue.serverTimestamp(),
+      cashEntryId: cashEntryRef.id,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (orderData.status === 'pending_payment') {
+      orderUpdate.status = 'payment_approved';
+    }
+    batch.update(orderRef, orderUpdate);
+
+    batch.set(auditRef, {
+      actor: actor.displayName,
+      actorUid: actor.uid,
+      role: actor.role,
+      action: 'order_payment_recorded_in_cash',
+      entity: 'orders',
+      entityId: orderId,
+      summary: `Pedido ${orderNumber} marcado como pago e lançado no Caixa (+R$ ${amount.toFixed(2)})`,
+      severity: 'info',
+      unread: true,
+      href: `/pedidos/${orderId}`,
+      after: {
+        cashEntryId: cashEntryRef.id,
+        amount,
+        paymentStatus: 'paid',
+        paymentMethod,
+      },
+      createdAt: FieldValue.serverTimestamp(),
+      createdAtLabel: new Date().toLocaleString('pt-BR'),
+    });
+
+    await batch.commit();
+
+    return {
+      success: true,
+      data: {
+        alreadyRecorded: false,
+        cashEntryId: cashEntryRef.id,
+        amount,
+      },
+    };
+  } catch (err) {
+    console.error('[recordOrderPaymentInCashAction] erro:', err);
+    return {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Falha ao registrar pagamento do pedido no caixa.',
     };
   }
 }

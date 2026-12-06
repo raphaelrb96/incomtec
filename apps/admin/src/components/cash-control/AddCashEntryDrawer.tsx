@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Loader2, Save } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Info, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useAuth } from '@/contexts/AuthContext';
-import { createCashEntryAction } from '@/app/actions/cash-entry-actions';
+import {
+  createCashEntryAction,
+  updateCashEntryAction,
+} from '@/app/actions/cash-entry-actions';
+import type { NormalizedCashEntry } from '@/lib/cash-control/engine';
 import {
   COST_CENTER_LABELS,
   INFLOW_CATEGORY_META,
@@ -25,48 +29,82 @@ import { cn } from '@/lib/utils';
 interface AddCashEntryDrawerProps {
   open: boolean;
   initialDirection?: CashDirection;
+  editingEntry?: NormalizedCashEntry | null;
   onClose: () => void;
   onCreated?: () => void;
 }
 
-function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+function formatDateTimeLocal(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${day}T${hh}:${mm}`;
+}
+
+function formatDateOnly(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getNowDateTimeLocal(): string {
+  return formatDateTimeLocal(new Date());
 }
 
 export function AddCashEntryDrawer(props: AddCashEntryDrawerProps) {
   if (!props.open) return null;
-  return <AddCashEntryDrawerInner key={props.initialDirection || 'outflow'} {...props} />;
+  const drawerKey = props.editingEntry
+    ? `edit-${props.editingEntry.id}`
+    : `new-${props.initialDirection || 'outflow'}`;
+  return <AddCashEntryDrawerInner key={drawerKey} {...props} />;
 }
 
 function AddCashEntryDrawerInner({
   open,
   initialDirection = 'outflow',
+  editingEntry,
   onClose,
   onCreated,
 }: AddCashEntryDrawerProps) {
   const { firebaseUser } = useAuth();
+  const isEditing = Boolean(editingEntry);
 
-  const [direction, setDirection] = useState<CashDirection>(initialDirection);
-  const [description, setDescription] = useState('');
-  const [amountInput, setAmountInput] = useState('');
+  const [direction, setDirection] = useState<CashDirection>(
+    editingEntry?.direction ?? initialDirection
+  );
+  const [description, setDescription] = useState(editingEntry?.description ?? '');
+  const [amountInput, setAmountInput] = useState(
+    editingEntry ? String(editingEntry.amount) : ''
+  );
   const [category, setCategory] = useState<CashEntryCategory>(
-    initialDirection === 'inflow' ? 'aporte_socios' : 'cmv_fornecedores'
+    editingEntry?.category ??
+      (initialDirection === 'inflow' ? 'aporte_socios' : 'cmv_fornecedores')
   );
   const [costCenter, setCostCenter] = useState<CostCenter>(
-    initialDirection === 'inflow' ? 'societario' : 'compras'
+    editingEntry?.costCenter ??
+      (initialDirection === 'inflow' ? 'societario' : 'compras')
   );
-  const [paymentMethod, setPaymentMethod] = useState<CashPaymentMethod>('pix');
-  const [status, setStatus] = useState<CashEntryStatus>('paid');
-  const [entryDate, setEntryDate] = useState(getTodayIso);
-  const [dueDate, setDueDate] = useState('');
-  const [counterparty, setCounterparty] = useState('');
-  const [relatedOrderNumber, setRelatedOrderNumber] = useState('');
-  const [invoiceOrDocNumber, setInvoiceOrDocNumber] = useState('');
-  const [notes, setNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<CashPaymentMethod>(
+    editingEntry?.paymentMethod ?? 'pix'
+  );
+  const [status, setStatus] = useState<CashEntryStatus>(editingEntry?.status ?? 'paid');
+  const [entryDate, setEntryDate] = useState(
+    editingEntry ? formatDateTimeLocal(editingEntry.entryDate) : getNowDateTimeLocal
+  );
+  const [dueDate, setDueDate] = useState(
+    editingEntry?.dueDate ? formatDateOnly(editingEntry.dueDate) : ''
+  );
+  const [counterparty, setCounterparty] = useState(editingEntry?.counterparty ?? '');
+  const [relatedOrderNumber, setRelatedOrderNumber] = useState(
+    editingEntry?.relatedOrderNumber ?? ''
+  );
+  const [invoiceOrDocNumber, setInvoiceOrDocNumber] = useState(
+    editingEntry?.invoiceOrDocNumber ?? ''
+  );
+  const [notes, setNotes] = useState(editingEntry?.notes ?? '');
   const [submitting, setSubmitting] = useState(false);
 
   const handleDirectionSwitch = (nextDir: CashDirection) => {
@@ -115,7 +153,7 @@ function AddCashEntryDrawerInner({
     setSubmitting(true);
     try {
       const idToken = await firebaseUser.getIdToken();
-      const result = await createCashEntryAction({
+      const payload = {
         idToken,
         direction,
         description: description.trim(),
@@ -130,19 +168,28 @@ function AddCashEntryDrawerInner({
         relatedOrderNumber: relatedOrderNumber.trim(),
         invoiceOrDocNumber: invoiceOrDocNumber.trim(),
         notes: notes.trim(),
-      });
+      };
+
+      const result = editingEntry
+        ? await updateCashEntryAction({ ...payload, entryId: editingEntry.id })
+        : await createCashEntryAction(payload);
 
       if (!result.success) {
-        toast.error('Não foi possível registrar o lançamento', {
-          description: result.error,
-        });
+        toast.error(
+          isEditing
+            ? 'Não foi possível atualizar a movimentação'
+            : 'Não foi possível registrar o lançamento',
+          { description: result.error }
+        );
         return;
       }
 
       toast.success(
-        direction === 'inflow'
-          ? 'Entrada registrada no Controle de Caixa!'
-          : 'Saída registrada no Controle de Caixa!'
+        isEditing
+          ? 'Movimentação atualizada com sucesso!'
+          : direction === 'inflow'
+            ? 'Entrada registrada no Controle de Caixa!'
+            : 'Saída registrada no Controle de Caixa!'
       );
       resetForm();
       onCreated?.();
@@ -160,7 +207,13 @@ function AddCashEntryDrawerInner({
     <SideDrawer
       open={open}
       onClose={onClose}
-      title={direction === 'inflow' ? 'Registrar Entrada em Caixa' : 'Registrar Saída de Caixa'}
+      title={
+        isEditing
+          ? 'Editar Movimentação de Caixa'
+          : direction === 'inflow'
+            ? 'Registrar Entrada em Caixa'
+            : 'Registrar Saída de Caixa'
+      }
       subtitle="Movimentação real auditável com registro automático em Histórico de Ações"
       icon={
         direction === 'inflow' ? (
@@ -199,9 +252,11 @@ function AddCashEntryDrawerInner({
             <span>
               {submitting
                 ? 'Salvando...'
-                : direction === 'inflow'
-                  ? 'Confirmar Entrada'
-                  : 'Confirmar Saída'}
+                : isEditing
+                  ? 'Salvar Alterações'
+                  : direction === 'inflow'
+                    ? 'Confirmar Entrada'
+                    : 'Confirmar Saída'}
             </span>
           </button>
         </div>
@@ -221,7 +276,7 @@ function AddCashEntryDrawerInner({
             )}
           >
             <ArrowDownLeft className="w-3.5 h-3.5" />
-            <span>Entrada (+ Caixa)</span>
+            <span>Entrada</span>
           </button>
           <button
             type="button"
@@ -234,7 +289,7 @@ function AddCashEntryDrawerInner({
             )}
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>Saída (- Caixa)</span>
+            <span>Saída</span>
           </button>
         </div>
 
@@ -360,10 +415,10 @@ function AddCashEntryDrawerInner({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Data do Lançamento *
+              Data e Hora do Lançamento *
             </label>
             <input
-              type="date"
+              type="datetime-local"
               required
               value={entryDate}
               onChange={(e) => setEntryDate(e.target.value)}
@@ -442,6 +497,30 @@ function AddCashEntryDrawerInner({
             placeholder="Detalhes adicionais para auditoria contábil..."
             className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60 resize-none"
           />
+        </div>
+
+        {/* Componente Informativo / Dicas de Controladoria */}
+        <div className="rounded-xl bg-zinc-900/70 border border-zinc-800 p-3.5 space-y-2 text-[11px] text-zinc-400">
+          <div className="flex items-center gap-1.5 text-amber-400 font-bold uppercase tracking-wider text-[10px]">
+            <Info className="w-3.5 h-3.5 shrink-0" />
+            <span>Guia Rápido de Movimentação</span>
+          </div>
+          <ul className="space-y-1 leading-relaxed list-disc pl-4">
+            <li>
+              <strong className="text-zinc-200">Entrada:</strong> registra aportes de sócios,
+              capital de giro, reembolsos de fornecedores ou receitas avulsas. Aportes e
+              empréstimos somam no <em>Saldo de Caixa</em>, sem inflar o <em>Lucro Líquido</em>.
+            </li>
+            <li>
+              <strong className="text-zinc-200">Saída:</strong> separa automaticamente{' '}
+              <em>Investimentos</em> (OCs/Estoque e Marketing) de <em>Despesas Estruturais</em>.
+            </li>
+            <li>
+              <strong className="text-zinc-200">Liquidado vs. Pendente:</strong> apenas lançamentos
+              liquidados alteram o saldo real do caixa no momento; pendentes ficam visíveis para
+              controle e baixa futura.
+            </li>
+          </ul>
         </div>
       </form>
     </SideDrawer>

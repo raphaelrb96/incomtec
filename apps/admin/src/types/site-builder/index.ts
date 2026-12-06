@@ -4,6 +4,8 @@ export type SectionKey =
   | 'visualCategories'
   | 'featuredProducts'
   | 'bomCtaBanner'
+  | 'howItWorks'
+  | 'guidesSection'
   | 'partnerBrands'
   | 'newsletter';
 
@@ -217,11 +219,57 @@ export interface BrandsStripConfig {
   brands: Array<{ name: string; logoUrl?: string; href?: string }>;
 }
 
-export interface NewsletterConfig {
+export interface HowItWorksStep {
+  id: string;
+  stepNumber: string;
+  title: string;
+  description: string;
+  icon: 'search' | 'file' | 'shield' | 'truck';
+}
+
+export interface HowItWorksConfig {
   isVisible: boolean;
+  eyebrowText: string;
   title: string;
   subtitle: string;
+  bgColor: string;
+  accentColor: string;
+  steps: HowItWorksStep[];
+}
+
+export interface GuideCardItem {
+  id: string;
+  slug: string;
+  isVisible: boolean;
+  isFeatured?: boolean;
+  publishedAtMs?: number;
+  category: string;
+  readTime: string;
+  title: string;
+  summary: string;
+  content: string;
+  href: string;
+}
+
+export interface GuidesSectionConfig {
+  isVisible: boolean;
+  eyebrowText: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  items: GuideCardItem[];
+}
+
+export interface NewsletterConfig {
+  isVisible: boolean;
+  eyebrowText?: string;
+  title: string;
+  subtitle: string;
+  placeholder?: string;
   buttonLabel: string;
+  bgColor?: string;
+  accentColor?: string;
 }
 
 export interface FooterConfig {
@@ -249,6 +297,8 @@ export interface SiteConfig {
   visualCategories: CategoriesGridConfig;
   featuredProducts: ProductShowcaseConfig;
   bomCtaBanner: BomBannerConfig;
+  howItWorks: HowItWorksConfig;
+  guidesSection: GuidesSectionConfig;
   partnerBrands: BrandsStripConfig;
   newsletter: NewsletterConfig;
   footer: FooterConfig;
@@ -263,6 +313,8 @@ export const ADMIN_SECTION_LABELS: Record<AdminSectionId, string> = {
   visualCategories: 'Categorias Industriais Visuais',
   featuredProducts: 'Vitrine de Produtos em Destaque',
   bomCtaBanner: 'Banner CTA Cotação / BOM',
+  howItWorks: 'Como Funciona (4 Passos)',
+  guidesSection: 'Guias & Dicas Técnicas',
   partnerBrands: 'Marcas Parceiras',
   newsletter: 'Newsletter B2B / PF',
   footer: 'Rodapé (Footer)',
@@ -313,8 +365,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     { key: 'visualCategories', label: 'Categorias Industriais Visuais', isVisible: true },
     { key: 'featuredProducts', label: 'Vitrine de Produtos em Destaque', isVisible: true },
     { key: 'bomCtaBanner', label: 'Banner CTA Cotação / BOM', isVisible: true },
+    { key: 'howItWorks', label: 'Como Funciona (4 Passos)', isVisible: true },
+    { key: 'guidesSection', label: 'Guias & Dicas Técnicas', isVisible: true },
     { key: 'partnerBrands', label: 'Marcas Parceiras', isVisible: true },
-    { key: 'newsletter', label: 'Newsletter B2B / PF', isVisible: false },
+    { key: 'newsletter', label: 'Newsletter B2B / PF', isVisible: true },
   ],
   hero: {
     isVisible: true,
@@ -588,6 +642,112 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       isVisible: true,
     },
   },
+  howItWorks: {
+    isVisible: true,
+    eyebrowText: 'PROCESSO SIMPLIFICADO',
+    title: 'Como Funciona a Compra & Cotação B2B',
+    subtitle:
+      'Do levantamento da lista de materiais ao recebimento no seu parque fabril em 4 etapas ágeis.',
+    bgColor: '#09090b',
+    accentColor: '#f59e0b',
+    steps: [
+      {
+        id: 'step-1',
+        stepNumber: '01',
+        title: 'Busque por Part Number',
+        description: 'Encontre componentes exatos por código MPN, fabricante ou especificação técnica.',
+        icon: 'search',
+      },
+      {
+        id: 'step-2',
+        stepNumber: '02',
+        title: 'Compre ou Envie sua BOM',
+        description: 'Feche o pedido direto ou anexe sua planilha para cotação corporativa rápida.',
+        icon: 'file',
+      },
+      {
+        id: 'step-3',
+        stepNumber: '03',
+        title: 'Garantia & Procedência',
+        description: 'Produtos originais homologados com nota fiscal, certificado e suporte técnico.',
+        icon: 'shield',
+      },
+      {
+        id: 'step-4',
+        stepNumber: '04',
+        title: 'Entrega em Todo Brasil',
+        description: 'Despacho ágil com rastreamento completo direto para sua planta ou escritório.',
+        icon: 'truck',
+      },
+    ],
+  },
+  guidesSection: {
+    isVisible: true,
+    eyebrowText: 'CONTEÚDO TÉCNICO',
+    title: 'Guias & Dicas Técnicas de Engenharia',
+    subtitle:
+      'Boas práticas de especificação, substituição de componentes e automação industrial.',
+    ctaLabel: 'Ver Catálogo Completo',
+    ctaHref: '/categorias',
+    items: [
+      {
+        id: 'guide-1',
+        slug: 'como-especificar-sensores-indutivos-pnp-vs-npn',
+        isVisible: true,
+        isFeatured: true,
+        publishedAtMs: 1733400000000,
+        category: 'Sensores',
+        readTime: '4 min',
+        title: 'Como especificar Sensores Indutivos PNP vs NPN',
+        summary: 'Entenda a compatibilidade com entradas digitais de CLPs e evite erros de ligação.',
+        content:
+          'Ao especificar sensores indutivos para painéis de automação industrial, a escolha entre saída PNP (fonte) e NPN (dreno) depende diretamente da arquitetura do cartão de entrada digital do CLP.\n\n1. Verifique se o comum das entradas digitais do CLP está ligado ao 0VDC (padrão PNP) ou ao +24VDC (padrão NPN).\n2. Confira a distância sensora nominal (Sn) e se a montagem é faceada (flush) ou não-faceada.\n3. Valide o grau de proteção IP67/IP68 para ambientes com fluido de corte ou poeira.',
+        href: '/guias/como-especificar-sensores-indutivos-pnp-vs-npn',
+      },
+      {
+        id: 'guide-2',
+        slug: 'checklist-adequacao-paineis-nr-12',
+        isVisible: true,
+        isFeatured: true,
+        publishedAtMs: 1733300000000,
+        category: 'Segurança NR-12',
+        readTime: '6 min',
+        title: 'Checklist para adequação de painéis à NR-12',
+        summary: 'Critérios essenciais para escolha de relés de segurança, cortinas de luz e botões.',
+        content:
+          'A adequação de máquinas e painéis elétricos à norma NR-12 exige componentes certificados e redundância de canal.\n\n1. Utilize botões de emergência com trava mecânica e contatos normalmente fechados (NF) de ruptura positiva.\n2. Integre relés ou CLPs de segurança para monitoramento de duplo canal e reset manual supervisionado.\n3. Dimensione cortinas de luz conforme a resolução (dedo/mão/corpo) e distância mínima de parada.',
+        href: '/guias/checklist-adequacao-paineis-nr-12',
+      },
+      {
+        id: 'guide-3',
+        slug: 'como-acelerar-cotacoes-enviando-lista-bom',
+        isVisible: true,
+        isFeatured: true,
+        publishedAtMs: 1733200000000,
+        category: 'Compras B2B',
+        readTime: '3 min',
+        title: 'Como acelerar cotações enviando sua lista BOM',
+        summary: 'Padronize Part Numbers e quantidades para receber propostas comerciais em minutos.',
+        content:
+          'Enviar uma lista de materiais (BOM) bem estruturada reduz drasticamente o prazo de resposta comercial.\n\n1. Informe sempre o Part Number completo do fabricante (MPN), incluindo sufixos de tensão e encapsulamento.\n2. Indique a quantidade exata e se há flexibilidade para equivalentes homologados.\n3. Anexe sua planilha diretamente pela página Nova Cotação (/cotacoes/nova).',
+        href: '/guias/como-acelerar-cotacoes-enviando-lista-bom',
+      },
+      {
+        id: 'guide-4',
+        slug: 'dimensionamento-fontes-24vdc-e-disjuntores',
+        isVisible: true,
+        isFeatured: true,
+        publishedAtMs: 1733100000000,
+        category: 'Acionamentos',
+        readTime: '5 min',
+        title: 'Dimensionamento de Fontes 24VDC e Disjuntores',
+        summary: 'Calcule folga de corrente, proteção contra surtos e seletividade no painel.',
+        content:
+          'O dimensionamento correto da alimentação 24VDC evita quedas de tensão em CLPs, válvulas solenoides e sensores.\n\n1. Some o consumo nominal de todas as cargas e aplique uma margem de segurança de 25% a 30%.\n2. Utilize disjuntores eletrônicos ou fusíveis seletivos por ramo para isolar curtos sem derrubar o barramento principal.\n3. Considere fontes redundantes com diodo ORing para processos contínuos críticos.',
+        href: '/guias/dimensionamento-fontes-24vdc-e-disjuntores',
+      },
+    ],
+  },
   partnerBrands: {
     isVisible: true,
     title: 'Distribuição & Procedência Garantida das Principais Marcas',
@@ -607,17 +767,21 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     ],
   },
   newsletter: {
-    isVisible: false,
-    title: 'Receba novidades técnicas e ofertas industriais',
+    isVisible: true,
+    eyebrowText: 'OFERTAS & LANÇAMENTOS',
+    title: 'Receba Ofertas e Novidades no seu E-mail',
     subtitle: 'Lançamentos de CLPs, sensores e condições exclusivas para CNPJ e PF.',
-    buttonLabel: 'Inscrever-se',
+    placeholder: 'Digite seu melhor e-mail corporativo...',
+    buttonLabel: 'Quero Receber',
+    bgColor: '#09090b',
+    accentColor: '#f59e0b',
   },
   footer: {
     isVisible: true,
     bgColor: '#09090b',
     brandTitle: 'INCOMTEC',
     brandDescription:
-      'Soluções em automação industrial, elétrica, componentes eletrônicos e suprimentos corporativos para indústrias, empresas e profissionais.',
+      'Soluções corporativas em tecnologia, automação e suprimentos para empresas de todos os portes, com agilidade, garantia e suporte especializado.',
     columns: [
       {
         title: 'Portal do Comprador',

@@ -109,7 +109,7 @@ export function DynamicHero() {
 
   const titleSizeClass =
     hero.titleSize === '3xl'
-      ? 'text-2xl sm:text-3xl lg:text-[2.90rem]'
+      ? 'text-2xl sm:text-3xl lg:text-4xl'
       : hero.titleSize === '4xl'
         ? 'text-2xl sm:text-4xl lg:text-5xl'
         : 'text-2xl sm:text-4xl lg:text-[3.25rem]';

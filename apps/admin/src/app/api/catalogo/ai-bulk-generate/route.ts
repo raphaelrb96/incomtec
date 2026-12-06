@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'genkit';
 import { ai } from '@/lib/genkit';
 import { googleAI } from '@genkit-ai/googleai';
+import { recordAiUsage } from '@/lib/ai-telemetry/logger';
 
 const ProductSchema = z.object({
   title: z.string().describe('Título técnico em PT-BR claro para catálogo B2B'),
@@ -40,8 +41,10 @@ export async function POST(req: Request) {
 
     const avoidList = existingMpns.slice(0, 50).join(', ');
 
-    const { output } = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash'),
+    const startedAt = Date.now();
+    const modelName = 'gemini-2.5-flash';
+    const response = await ai.generate({
+      model: googleAI.model(modelName),
       output: { schema: OutputSchema },
       prompt: `Você é um engenheiro especialista em catálogo B2B industrial e eletrônico (INCOMTEC).
 Gere uma lista de ${safeCount} produtos REAIS e comerciais de mercado para:
@@ -56,7 +59,30 @@ ${attrDesc}
 4. NÃO repita nenhum destes MPNs já existentes: ${avoidList || 'nenhum'}.`,
     });
 
-    return NextResponse.json({ products: output?.products || [] });
+    const products = response.output?.products || [];
+    const usage = response.usage;
+
+    await recordAiUsage({
+      provider: 'gemini',
+      model: modelName,
+      category: 'products',
+      feature: 'bulk_product_enrichment',
+      status: 'success',
+      latencyMs: Date.now() - startedAt,
+      tokens: {
+        input: usage?.inputTokens ?? 0,
+        output: usage?.outputTokens ?? 0,
+        thinking: usage?.thoughtsTokens ?? 0,
+        cached: usage?.cachedContentTokens ?? 0,
+        total: usage?.totalTokens ?? 0,
+      },
+      inputSummary: `Gerar ${safeCount} produtos para ${departmentName} > ${categoryName}`,
+      outputSummary: `${products.length} produtos gerados com especificações técnicas.`,
+      inputPayload: { departmentName, categoryName, count: safeCount },
+      outputPayload: { generatedCount: products.length },
+    });
+
+    return NextResponse.json({ products });
   } catch (err) {
     console.error('Erro em ai-bulk-generate:', err);
     return NextResponse.json(

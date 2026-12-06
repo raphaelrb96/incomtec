@@ -10,7 +10,8 @@ import {
 import { formatCurrency, cn } from '@/lib/utils';
 
 export type AuditCardKey =
-  | 'entradas_reais'
+  | 'receita_vendas'
+  | 'entradas_manuais'
   | 'lucro_liquido'
   | 'fluxo_caixa'
   | 'lucro_bruto'
@@ -24,9 +25,13 @@ interface CalculationAuditModalProps {
 }
 
 const MODAL_TITLES: Record<AuditCardKey, { title: string; subtitle: string }> = {
-  entradas_reais: {
-    title: 'Memória de Cálculo — Entradas Reais em Caixa',
-    subtitle: 'Soma apenas dinheiro efetivamente recebido no período (sem vendas a prazo em aberto)',
+  receita_vendas: {
+    title: 'Memória de Cálculo — Receita em Vendas (Caixa)',
+    subtitle: 'Soma apenas vendas e boletos efetivamente liquidados no período',
+  },
+  entradas_manuais: {
+    title: 'Memória de Cálculo — Movimentação de Entrada em Caixa',
+    subtitle: 'Total consolidado de entradas: Receita em Vendas + Entradas Manuais Recebidas',
   },
   lucro_liquido: {
     title: 'Memória de Cálculo — Lucro Líquido Real (DRE)',
@@ -126,10 +131,40 @@ export function CalculationAuditModal({
         </div>
 
         <div className="p-5 space-y-2 max-h-[70vh] overflow-y-auto">
-          {cardKey === 'entradas_reais' && (
+          {cardKey === 'receita_vendas' && (
             <>
               <AuditRow
                 label={`(+) Vendas e Boletos Liquidados (${metrics.salesCount} recebimentos)`}
+                value={metrics.salesCashInflows}
+                signed
+                highlight
+              />
+              <div className="pt-2 space-y-1">
+                <AuditRow
+                  label="Ticket Médio das Vendas Liquidadas"
+                  value={metrics.avgTicketPaid}
+                  muted
+                />
+                <AuditRow
+                  label="(-) Tributos Destacados nas NF-e"
+                  value={-metrics.ordersTaxesSum}
+                  signed
+                  muted
+                />
+                <AuditRow
+                  label="(-) CMV dos Itens Vendidos"
+                  value={-metrics.ordersItemsCmvSum}
+                  signed
+                  muted
+                />
+              </div>
+            </>
+          )}
+
+          {cardKey === 'entradas_manuais' && (
+            <>
+              <AuditRow
+                label={`(+) Receita em Vendas Liquidadas (${metrics.salesCount} recebimentos)`}
                 value={metrics.salesCashInflows}
                 signed
               />
@@ -144,17 +179,12 @@ export function CalculationAuditModal({
                 signed
               />
               <AuditRow
-                label="(=) Total de Entradas Reais em Caixa"
+                label="(=) Movimentação Total de Entrada em Caixa"
                 value={metrics.totalCashInflows}
                 signed
                 highlight
               />
               <div className="pt-2 space-y-1">
-                <AuditRow
-                  label="Ticket Médio das Vendas Liquidadas"
-                  value={metrics.avgTicketPaid}
-                  muted
-                />
                 <AuditRow
                   label="Entradas Manuais ainda Pendentes (não entraram no caixa)"
                   value={metrics.manualInflowsPending}

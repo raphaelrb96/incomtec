@@ -2,8 +2,10 @@ export type SectionKey =
   | 'hero'
   | 'trustBar'
   | 'visualCategories'
+  | 'howItWorks'
   | 'featuredProducts'
   | 'bomCtaBanner'
+  | 'guidesSection'
   | 'partnerBrands'
   | 'newsletter';
 
@@ -210,11 +212,55 @@ export interface BrandsStripConfig {
   brands: Array<{ name: string; logoUrl?: string; href?: string }>;
 }
 
-export interface NewsletterConfig {
+export interface HowItWorksStep {
+  id: string;
+  stepNumber: string;
+  title: string;
+  description: string;
+  icon: 'search' | 'file' | 'shield' | 'truck';
+}
+
+export interface HowItWorksConfig {
   isVisible: boolean;
+  eyebrowText: string;
   title: string;
   subtitle: string;
+  bgColor: string;
+  accentColor: string;
+  steps: HowItWorksStep[];
+}
+
+export interface GuideCardItem {
+  id: string;
+  slug?: string;
+  isVisible: boolean;
+  category: string;
+  readTime: string;
+  title: string;
+  summary: string;
+  content?: string;
+  href: string;
+}
+
+export interface GuidesSectionConfig {
+  isVisible: boolean;
+  eyebrowText: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  items: GuideCardItem[];
+}
+
+export interface NewsletterConfig {
+  isVisible: boolean;
+  eyebrowText?: string;
+  title: string;
+  subtitle: string;
+  placeholder?: string;
   buttonLabel: string;
+  bgColor?: string;
+  accentColor?: string;
 }
 
 export interface FooterConfig {
@@ -242,6 +288,8 @@ export interface SiteConfig {
   visualCategories: CategoriesGridConfig;
   featuredProducts: ProductShowcaseConfig;
   bomCtaBanner: BomBannerConfig;
+  howItWorks?: HowItWorksConfig;
+  guidesSection?: GuidesSectionConfig;
   partnerBrands: BrandsStripConfig;
   newsletter: NewsletterConfig;
   footer: FooterConfig;

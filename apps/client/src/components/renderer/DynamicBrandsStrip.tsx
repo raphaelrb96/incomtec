@@ -18,9 +18,12 @@ export function DynamicBrandsStrip() {
 
   if (!partnerBrands.isVisible) return null;
 
+  const featuredBrands = realBrands.filter((b) => b.isFeatured);
+  const sourceRealBrands = featuredBrands.length > 0 ? featuredBrands : realBrands;
+
   const brandsToShow: RealBrandItem[] =
-    realBrands.length > 0
-      ? realBrands.slice(0, 18)
+    sourceRealBrands.length > 0
+      ? sourceRealBrands.slice(0, 18)
       : partnerBrands.brands.map((b, idx) => ({
           id: `cfg-${idx}`,
           name: b.name,

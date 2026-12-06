@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { recordAiUsage } from '@/lib/ai-telemetry/logger';
 
 type AiProvider = 'gemini' | 'openai';
 type MediaKind = 'image' | 'video';
@@ -260,11 +261,17 @@ async function generateImageWithOpenAI(params: {
 }
 
 export async function POST(request: NextRequest) {
+  const startedAt = Date.now();
+  let mediaKind: MediaKind = 'image';
+  let provider: AiProvider = 'gemini';
+  let activeModel = '';
+  let prompt = '';
+
   try {
     const body = (await request.json()) as GenerateMediaBody;
-    const mediaKind: MediaKind = body.mediaKind === 'video' ? 'video' : 'image';
-    const provider: AiProvider = body.provider === 'openai' ? 'openai' : 'gemini';
-    const prompt = (body.prompt || '').trim();
+    mediaKind = body.mediaKind === 'video' ? 'video' : 'image';
+    provider = body.provider === 'openai' ? 'openai' : 'gemini';
+    prompt = (body.prompt || '').trim();
     const aspectRatio = body.aspectRatio || (mediaKind === 'video' ? '16:9' : '1:1');
 
     if (!prompt) {
@@ -281,42 +288,100 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
-      const videoModel = body.model || 'gemini-omni-1.2-flash';
+      activeModel = body.model || 'gemini-omni-1.2-flash';
       const result = await generateWithGeminiInteractions({
         mediaKind: 'video',
-        model: videoModel,
+        model: activeModel,
         prompt,
         aspectRatio,
         referenceImageUrl: body.referenceImageUrl,
         apiKey: body.apiKey,
       });
+
+      await recordAiUsage({
+        provider,
+        model: activeModel,
+        category: 'video',
+        feature: 'media_studio_generate',
+        status: 'success',
+        latencyMs: Date.now() - startedAt,
+        media: { videoSeconds: 5 },
+        inputSummary: prompt,
+        outputSummary: `Vídeo gerado (${result.mimeType})`,
+        inputPayload: { aspectRatio, hasReference: Boolean(body.referenceImageUrl) },
+      });
+
       return NextResponse.json(result);
     }
 
     if (provider === 'openai') {
+      activeModel = body.model || 'gpt-image-2.6-sunburst';
       const result = await generateImageWithOpenAI({
-        model: body.model || 'gpt-image-2.6-sunburst',
+        model: activeModel,
         prompt,
         aspectRatio,
         referenceImageUrl: body.referenceImageUrl,
         apiKey: body.apiKey,
       });
+
+      await recordAiUsage({
+        provider,
+        model: activeModel,
+        category: 'image',
+        feature: 'media_studio_generate',
+        status: 'success',
+        latencyMs: Date.now() - startedAt,
+        media: { imagesCount: 1 },
+        inputSummary: prompt,
+        outputSummary: `Imagem gerada (${result.mimeType})`,
+        inputPayload: { aspectRatio, hasReference: Boolean(body.referenceImageUrl) },
+      });
+
       return NextResponse.json(result);
     }
 
-    const imageModel = body.model || 'gemini-nano-banana-2.1';
+    activeModel = body.model || 'gemini-nano-banana-2.1';
     const result = await generateWithGeminiInteractions({
       mediaKind: 'image',
-      model: imageModel,
+      model: activeModel,
       prompt,
       aspectRatio,
       referenceImageUrl: body.referenceImageUrl,
       apiKey: body.apiKey,
     });
+
+    await recordAiUsage({
+      provider,
+      model: activeModel,
+      category: 'image',
+      feature: 'media_studio_generate',
+      status: 'success',
+      latencyMs: Date.now() - startedAt,
+      media: { imagesCount: 1 },
+      inputSummary: prompt,
+      outputSummary: `Imagem gerada (${result.mimeType})`,
+      inputPayload: { aspectRatio, hasReference: Boolean(body.referenceImageUrl) },
+    });
+
     return NextResponse.json(result);
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Erro interno ao gerar mídia com IA.';
+
+    if (activeModel) {
+      await recordAiUsage({
+        provider,
+        model: activeModel,
+        category: mediaKind,
+        feature: 'media_studio_generate',
+        status: 'error',
+        latencyMs: Date.now() - startedAt,
+        inputSummary: prompt || '(sem prompt)',
+        outputSummary: 'Falha na geração de mídia',
+        errorMessage: message,
+      });
+    }
+
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -5,11 +5,37 @@ import { Award, CheckCircle2 } from 'lucide-react';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
 import { Button } from '@/components/ui/Button';
 
+const FORBIDDEN_PATTERN = /mouser|digikey|equipnet|d\+30|d\+45|d\+60|crédito|limite pj|faturamento|faturada|volume industrial|cnpj/i;
+
 export function DynamicBomBanner() {
   const { config } = useSiteConfig();
   const { bomCtaBanner } = config;
 
   if (!bomCtaBanner.isVisible) return null;
+
+  const eyebrow = FORBIDDEN_PATTERN.test(bomCtaBanner.eyebrowText)
+    ? 'Atendimento Corporativo & Engenharia'
+    : bomCtaBanner.eyebrowText;
+
+  const title = FORBIDDEN_PATTERN.test(bomCtaBanner.title)
+    ? 'Precisa cotar uma lista de materiais (BOM) ou projeto para sua empresa?'
+    : bomCtaBanner.title;
+
+  const subtitle = FORBIDDEN_PATTERN.test(bomCtaBanner.subtitle)
+    ? 'Envie sua planilha Excel/CSV ou adicione os códigos diretamente no portal. Nossa equipe atende empresas de todos os portes — grandes, médias, pequenas e micros — com proposta personalizada e pagamento seguro.'
+    : bomCtaBanner.subtitle;
+
+  const checklist = bomCtaBanner.checklistItems.some((item) => FORBIDDEN_PATTERN.test(item))
+    ? [
+        'Proposta formal em PDF com condições sob medida',
+        'Aprovação online em 1 clique',
+        'Atendimento dedicado para empresas de todos os portes',
+      ]
+    : bomCtaBanner.checklistItems;
+
+  const secondaryLabel = FORBIDDEN_PATTERN.test(bomCtaBanner.secondaryButton.label)
+    ? 'Acessar Carteira Digital'
+    : bomCtaBanner.secondaryButton.label;
 
   return (
     <section className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-12">
@@ -21,12 +47,12 @@ export function DynamicBomBanner() {
       >
         <div className="space-y-4 max-w-2xl">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
-            <Award className="w-4 h-4" /> {bomCtaBanner.eyebrowText}
+            <Award className="w-4 h-4" /> {eyebrow}
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold">{bomCtaBanner.title}</h2>
-          <p className="text-sm text-zinc-300 leading-relaxed">{bomCtaBanner.subtitle}</p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold">{title}</h2>
+          <p className="text-sm text-zinc-300 leading-relaxed">{subtitle}</p>
           <div className="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
-            {bomCtaBanner.checklistItems.map((item, idx) => (
+            {checklist.map((item, idx) => (
               <span key={idx} className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-amber-400" /> {item}
               </span>
@@ -52,7 +78,7 @@ export function DynamicBomBanner() {
                 variant="outline"
                 className="w-full border-white/25 bg-white/5 hover:bg-white/10 text-white px-7 py-3.5 rounded-xl text-xs"
               >
-                {bomCtaBanner.secondaryButton.label}
+                {secondaryLabel}
               </Button>
             </Link>
           )}

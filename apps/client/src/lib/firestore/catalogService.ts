@@ -21,6 +21,8 @@ export interface RealDepartmentItem {
   imageUrl?: string;
   categoryCount: number;
   productCount: number;
+  isFeatured?: boolean;
+  sortTimestamp: number;
 }
 
 export interface RealCategoryItem {
@@ -36,6 +38,8 @@ export interface RealCategoryItem {
   imageUrl?: string;
   productCount?: number;
   attributeTemplates: CategoryAttributeSpec[];
+  isFeatured?: boolean;
+  sortTimestamp: number;
 }
 
 export interface RealBrandItem {
@@ -102,6 +106,24 @@ export function getRealTaxonomy(forceRefresh = false): Promise<{
           data.coverImageUrl || data.bannerUrl || data.imageUrl || ''
         ).trim();
 
+        const toMs = (val: unknown): number => {
+          if (typeof val === 'number') return val;
+          if (val && typeof val === 'object' && 'toMillis' in val && typeof (val as { toMillis: () => number }).toMillis === 'function') {
+            return (val as { toMillis: () => number }).toMillis();
+          }
+          if (val && typeof val === 'object' && 'seconds' in val) {
+            return Number((val as { seconds: number }).seconds) * 1000;
+          }
+          return 0;
+        };
+
+        const sortTimestamp = Math.max(
+          toMs(data.updatedAt),
+          toMs(data.updatedAtMs),
+          toMs(data.createdAt),
+          toMs(data.createdAtMs)
+        );
+
         const isDept =
           data.nodeType === 'department' ||
           data.type === 'department' ||
@@ -120,6 +142,8 @@ export function getRealTaxonomy(forceRefresh = false): Promise<{
             imageUrl: cover || undefined,
             categoryCount: Number(data.categoryCount ?? 0),
             productCount: Number(data.productCount ?? 0),
+            isFeatured: Boolean(data.isFeatured ?? false),
+            sortTimestamp,
           });
         } else {
           const templates = Array.isArray(data.attributeTemplates)
@@ -145,6 +169,8 @@ export function getRealTaxonomy(forceRefresh = false): Promise<{
             imageUrl: cover || undefined,
             productCount: typeof data.productCount === 'number' ? data.productCount : undefined,
             attributeTemplates: templates,
+            isFeatured: Boolean(data.isFeatured ?? false),
+            sortTimestamp,
           });
         }
       });

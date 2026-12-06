@@ -22,6 +22,7 @@ import {
   X,
   Table2,
   Filter,
+  Star,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { SideDrawer } from '@/components/ui/SideDrawer';
@@ -50,6 +51,7 @@ interface DeptNode {
   categoryCount: number;
   productCount: number;
   isActive: boolean;
+  isFeatured: boolean;
 }
 
 const SECTION_TYPE_OPTIONS = [
@@ -81,6 +83,7 @@ interface CatNode {
   level: number;
   productCount: number;
   isActive: boolean;
+  isFeatured: boolean;
   attributeTemplates: AttributeTemplate[];
 }
 
@@ -111,6 +114,7 @@ export default function CategoriesAndAttributesPage() {
   const [newCatDeptId, setNewCatDeptId] = useState('');
   const [newCatLevel, setNewCatLevel] = useState(1);
   const [newEntityActive, setNewEntityActive] = useState(true);
+  const [newEntityFeatured, setNewEntityFeatured] = useState(false);
   const [newCatTemplates, setNewCatTemplates] = useState<AttributeTemplate[]>([]);
   const [draftAttrName, setDraftAttrName] = useState('');
   const [draftAttrUnit, setDraftAttrUnit] = useState('');
@@ -140,6 +144,7 @@ export default function CategoriesAndAttributesPage() {
               productCount: Number(d.productCount ?? 0),
               categoryCount: Number(d.categoryCount ?? 0),
               isActive: Boolean(d.isActive ?? true),
+              isFeatured: Boolean(d.isFeatured ?? false),
             });
           } else {
             cats.push({
@@ -153,6 +158,7 @@ export default function CategoriesAndAttributesPage() {
               level: Number(d.level ?? 1),
               productCount: Number(d.productCount ?? 0),
               isActive: Boolean(d.isActive ?? true),
+              isFeatured: Boolean(d.isFeatured ?? false),
               attributeTemplates: Array.isArray(d.attributeTemplates)
                 ? (d.attributeTemplates as AttributeTemplate[])
                 : [],
@@ -296,6 +302,7 @@ export default function CategoriesAndAttributesPage() {
     setSlugManuallyEdited(false);
     setNewCatLevel(1);
     setNewEntityActive(true);
+    setNewEntityFeatured(false);
     setNewCatTemplates([]);
     setDraftAttrName('');
     setDraftAttrUnit('');
@@ -339,6 +346,7 @@ export default function CategoriesAndAttributesPage() {
           categoryCount: 0,
           productCount: 0,
           isActive: newEntityActive,
+          isFeatured: newEntityFeatured,
         });
         setExpandedDeptIds((prev) => [...prev, id]);
         setSelectedNode({ type: 'department', id });
@@ -360,6 +368,7 @@ export default function CategoriesAndAttributesPage() {
           level: newCatLevel,
           productCount: 0,
           isActive: newEntityActive,
+          isFeatured: newEntityFeatured,
           attributeTemplates: newCatTemplates,
         });
         await categoriesRepo.update(selectedParentDept.id, {
@@ -499,6 +508,9 @@ export default function CategoriesAndAttributesPage() {
                           >
                             <div className="text-xs font-bold truncate flex items-center gap-1.5">
                               <span>{dept.name}</span>
+                              {dept.isFeatured && (
+                                <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                              )}
                               {!dept.isActive && (
                                 <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300">
                                   Oculto
@@ -557,6 +569,9 @@ export default function CategoriesAndAttributesPage() {
                                   <div className="min-w-0 pr-2">
                                     <div className="text-xs font-semibold truncate flex items-center gap-1.5">
                                       <span className="truncate">{cat.name}</span>
+                                      {cat.isFeatured && (
+                                        <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                                      )}
                                       {!cat.isActive && (
                                         <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300 shrink-0">
                                           Oculto
@@ -657,6 +672,7 @@ export default function CategoriesAndAttributesPage() {
                             sectionType: selectedDepartment.sectionType,
                             coverImageUrl: selectedDepartment.coverImageUrl,
                             isActive: selectedDepartment.isActive,
+                            isFeatured: selectedDepartment.isFeatured,
                           });
                           toast.success(`Departamento "${selectedDepartment.name}" salvo no Firestore!`);
                         }}
@@ -755,7 +771,7 @@ export default function CategoriesAndAttributesPage() {
                         </div>
                       )}
                     </div>
-                    <div className="sm:col-span-2 flex items-center pt-1">
+                    <div className="sm:col-span-2 flex flex-wrap items-center gap-5 pt-1">
                       <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 cursor-pointer">
                         <input
                           type="checkbox"
@@ -764,6 +780,17 @@ export default function CategoriesAndAttributesPage() {
                           className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
                         />
                         <span>Visível no Mega-Menu da Loja</span>
+                      </label>
+
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedDepartment.isFeatured}
+                          onChange={(e) => updateSelectedDepartment({ isFeatured: e.target.checked })}
+                          className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                        />
+                        <Star className="w-3.5 h-3.5" />
+                        <span>Destaque na Home (isFeatured)</span>
                       </label>
                     </div>
                   </div>
@@ -837,6 +864,7 @@ export default function CategoriesAndAttributesPage() {
                             departmentName: selectedCategory.departmentName,
                             coverImageUrl: selectedCategory.coverImageUrl,
                             isActive: selectedCategory.isActive,
+                            isFeatured: selectedCategory.isFeatured,
                             attributeTemplates: selectedCategory.attributeTemplates,
                           });
                           toast.success(`Categoria "${selectedCategory.name}" salva no Firestore!`, {
@@ -970,7 +998,7 @@ export default function CategoriesAndAttributesPage() {
                           </div>
                         )}
                       </div>
-                      <div className="sm:col-span-2 flex items-center pt-1">
+                      <div className="sm:col-span-2 flex flex-wrap items-center gap-5 pt-1">
                         <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 cursor-pointer">
                           <input
                             type="checkbox"
@@ -979,6 +1007,17 @@ export default function CategoriesAndAttributesPage() {
                             className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
                           />
                           <span>Visível na Loja (Categoria Ativa)</span>
+                        </label>
+
+                        <label className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={selectedCategory.isFeatured}
+                            onChange={(e) => updateSelectedCategory({ isFeatured: e.target.checked })}
+                            className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                          />
+                          <Star className="w-3.5 h-3.5" />
+                          <span>Destaque na Home (isFeatured)</span>
                         </label>
                       </div>
                     </div>
@@ -1477,6 +1516,35 @@ export default function CategoriesAndAttributesPage() {
                 className={cn(
                   'pointer-events-none inline-block h-4.5 w-4.5 rounded-full transition-transform mt-0.5',
                   newEntityActive ? 'translate-x-5.5 bg-zinc-950' : 'translate-x-0.5 bg-zinc-400'
+                )}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/70 border border-zinc-800">
+            <div>
+              <p className="font-semibold text-amber-300 flex items-center gap-1.5">
+                <Star className="w-3.5 h-3.5" />
+                <span>Destaque na Home (isFeatured)</span>
+              </p>
+              <p className="text-[11px] text-zinc-500">
+                Exibir este item no grid de destaques da página inicial da loja
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNewEntityFeatured((v) => !v)}
+              className={cn(
+                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors',
+                newEntityFeatured
+                  ? 'bg-amber-500 border-amber-400'
+                  : 'bg-zinc-800 border-zinc-700'
+              )}
+            >
+              <span
+                className={cn(
+                  'pointer-events-none inline-block h-4.5 w-4.5 rounded-full transition-transform mt-0.5',
+                  newEntityFeatured ? 'translate-x-5.5 bg-zinc-950' : 'translate-x-0.5 bg-zinc-400'
                 )}
               />
             </button>

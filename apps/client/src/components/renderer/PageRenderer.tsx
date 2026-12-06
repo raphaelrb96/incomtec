@@ -8,8 +8,10 @@ import { DynamicHeader } from './DynamicHeader';
 import { DynamicHero } from './DynamicHero';
 import { DynamicTrustBar } from './DynamicTrustBar';
 import { DynamicCategoriesGrid } from './DynamicCategoriesGrid';
+import { DynamicHowItWorks } from './DynamicHowItWorks';
 import { DynamicProductShowcase } from './DynamicProductShowcase';
 import { DynamicBomBanner } from './DynamicBomBanner';
+import { DynamicGuidesSection } from './DynamicGuidesSection';
 import { DynamicBrandsStrip } from './DynamicBrandsStrip';
 import { DynamicNewsletter } from './DynamicNewsletter';
 import { DynamicFooter } from './DynamicFooter';
@@ -18,8 +20,10 @@ const SECTION_MAP: Record<SectionKey, React.ComponentType> = {
   hero: DynamicHero,
   trustBar: DynamicTrustBar,
   visualCategories: DynamicCategoriesGrid,
+  howItWorks: DynamicHowItWorks,
   featuredProducts: DynamicProductShowcase,
   bomCtaBanner: DynamicBomBanner,
+  guidesSection: DynamicGuidesSection,
   partnerBrands: DynamicBrandsStrip,
   newsletter: DynamicNewsletter,
 };

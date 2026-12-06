@@ -19,9 +19,10 @@ const PRESETS: Array<{ id: DateFilterPreset; label: string }> = [
 interface PeriodFilterBarProps {
   value: DateRangeFilter;
   onChange: (next: DateRangeFilter) => void;
+  align?: 'left' | 'right';
 }
 
-export function PeriodFilterBar({ value, onChange }: PeriodFilterBarProps) {
+export function PeriodFilterBar({ value, onChange, align = 'right' }: PeriodFilterBarProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -71,7 +72,12 @@ export function PeriodFilterBar({ value, onChange }: PeriodFilterBarProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 w-64 bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl z-50 overflow-hidden p-1.5 space-y-1">
+        <div
+          className={cn(
+            'absolute mt-1.5 w-64 max-w-[calc(100vw-2rem)] bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl z-50 overflow-hidden p-1.5 space-y-1',
+            align === 'left' ? 'left-0' : 'right-0'
+          )}
+        >
           {PRESETS.map((opt) => {
             const active = value.preset === opt.id;
             return (

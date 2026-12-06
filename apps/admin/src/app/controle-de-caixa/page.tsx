@@ -76,9 +76,13 @@ export default function CashControlPage() {
         if (!docData) return;
         setCashSettings({
           usdExchangeRate: Number(docData.usdExchangeRate ?? 5.85),
+          eurExchangeRate: Number(docData.eurExchangeRate ?? 6.25),
           minCashReserve: Number(docData.minCashReserve ?? 50000),
+          monthlyRevenueGoal: Number(docData.monthlyRevenueGoal ?? 250000),
           maxExpenseRatioPercent: Number(docData.maxExpenseRatioPercent ?? 40),
           targetNetMarginPercent: Number(docData.targetNetMarginPercent ?? 12),
+          defaultTaxRatePercent: Number(docData.defaultTaxRatePercent ?? 18),
+          includePendingInCommittedView: Boolean(docData.includePendingInCommittedView ?? true),
         });
       })
       .catch(() => {});
@@ -174,20 +178,50 @@ export default function CashControlPage() {
       }
     >
       <div className="space-y-5 max-w-[1680px] mx-auto">
-        {/* 1º Nível — 2 Linhas de 3 KPI Cards Clicáveis (Memória de Cálculo) */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Card 1: Entradas Reais em Caixa */}
+        {/* 1º Nível — KPI Cards Clicáveis (Memória de Cálculo) */}
+        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          {/* Card 1 (Principal): Receita em Vendas */}
           <button
             type="button"
-            onClick={() => setAuditCard('entradas_reais')}
+            onClick={() => setAuditCard('receita_vendas')}
+            className="text-left bg-zinc-950 border border-emerald-500/30 hover:border-emerald-500/60 rounded-xl p-4 transition cursor-pointer group"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
+                  Receita em Vendas (Caixa)
+                </p>
+                <p className="text-2xl font-black font-mono text-emerald-400 mt-1">
+                  {formatCurrency(metrics.salesCashInflows)}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3 pt-2.5 border-t border-zinc-800/70 flex items-center justify-between text-[11px] text-zinc-400">
+              <span>
+                {metrics.salesCount} recebimentos • Ticket: {formatCurrency(metrics.avgTicketPaid)}
+              </span>
+              <span className="inline-flex items-center gap-1 text-amber-400 opacity-80 group-hover:opacity-100">
+                <Calculator className="w-3 h-3" />
+                Auditar
+              </span>
+            </div>
+          </button>
+
+          {/* Card 2: Movimentação de Entrada em Caixa */}
+          <button
+            type="button"
+            onClick={() => setAuditCard('entradas_manuais')}
             className="text-left bg-zinc-950 border border-zinc-800/90 hover:border-emerald-500/50 rounded-xl p-4 transition cursor-pointer group"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
-                  Entradas Reais em Caixa
+                  Movimentação de Entrada em Caixa
                 </p>
-                <p className="text-2xl font-black font-mono text-emerald-400 mt-1">
+                <p className="text-2xl font-black font-mono text-emerald-300 mt-1">
                   {formatCurrency(metrics.totalCashInflows)}
                 </p>
               </div>
@@ -197,7 +231,7 @@ export default function CashControlPage() {
             </div>
             <div className="mt-3 pt-2.5 border-t border-zinc-800/70 flex items-center justify-between text-[11px] text-zinc-400">
               <span>
-                Vendas: {formatCurrency(metrics.salesCashInflows)} • Avulsas:{' '}
+                Vendas: {formatCurrency(metrics.salesCashInflows)} • Manuais:{' '}
                 {formatCurrency(metrics.manualInflowsPaid)}
               </span>
               <span className="inline-flex items-center gap-1 text-amber-400 opacity-80 group-hover:opacity-100">
@@ -207,7 +241,7 @@ export default function CashControlPage() {
             </div>
           </button>
 
-          {/* Card 2: Lucro Líquido Real */}
+          {/* Card 3: Lucro Líquido Real */}
           <button
             type="button"
             onClick={() => setAuditCard('lucro_liquido')}
@@ -240,7 +274,7 @@ export default function CashControlPage() {
             </div>
           </button>
 
-          {/* Card 3: Saldo Fluxo de Caixa Real */}
+          {/* Card 4: Saldo Fluxo de Caixa Real */}
           <button
             type="button"
             onClick={() => setAuditCard('fluxo_caixa')}
@@ -266,8 +300,7 @@ export default function CashControlPage() {
             </div>
             <div className="mt-3 pt-2.5 border-t border-zinc-800/70 flex items-center justify-between text-[11px] text-zinc-400">
               <span>
-                Saídas Pagas: {formatCurrency(metrics.paidOutflows)} • A Pagar:{' '}
-                {formatCurrency(metrics.pendingOutflows)}
+                Saídas Pagas: {formatCurrency(metrics.paidOutflows)}
               </span>
               <span className="inline-flex items-center gap-1 text-amber-400 opacity-80 group-hover:opacity-100">
                 <Calculator className="w-3 h-3" />
@@ -275,6 +308,9 @@ export default function CashControlPage() {
               </span>
             </div>
           </button>
+        </section>
+
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
           {/* Linha 2 — Card 4: Lucro Bruto Realizado */}
           <button

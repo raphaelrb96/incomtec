@@ -54,10 +54,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     { key: 'hero', label: 'Hero Dourada & Bento Showcase', isVisible: true },
     { key: 'trustBar', label: 'Faixa de Pagamentos & Benefícios', isVisible: true },
     { key: 'visualCategories', label: 'Categorias Industriais Visuais', isVisible: true },
+    { key: 'howItWorks', label: 'Como Funciona (4 Passos)', isVisible: true },
     { key: 'featuredProducts', label: 'Vitrine de Produtos em Destaque', isVisible: true },
-    { key: 'bomCtaBanner', label: 'Banner CTA Cotação / BOM', isVisible: true },
+    { key: 'bomCtaBanner', label: 'Banner CTA Cotação', isVisible: true },
+    { key: 'guidesSection', label: 'Guias Técnicos & Dicas', isVisible: true },
     { key: 'partnerBrands', label: 'Marcas Parceiras', isVisible: true },
-    { key: 'newsletter', label: 'Newsletter B2B / PF', isVisible: false },
+    { key: 'newsletter', label: 'Receba Ofertas e Novidades', isVisible: true },
   ],
   hero: {
     isVisible: true,
@@ -428,18 +430,76 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       { name: 'TDK' },
     ],
   },
+  howItWorks: {
+    isVisible: true,
+    eyebrowText: 'Simples, Rápido e Transparente',
+    title: 'Como funciona na prática',
+    subtitle:
+      'Escolha comprar direto em poucos cliques ou envie sua lista de cotação para receber uma proposta sob medida.',
+    bgColor: '#ffffff',
+    accentColor: '#f59e0b',
+    steps: [
+      {
+        id: 'step-1',
+        stepNumber: '01',
+        title: 'Busque ou Envie sua Lista',
+        description:
+          'Encontre itens por código, marca ou categoria para compra imediata, ou envie sua lista de cotação.',
+        icon: 'search',
+      },
+      {
+        id: 'step-2',
+        stepNumber: '02',
+        title: 'Proposta Rápida e Clara',
+        description:
+          'Para cotações, nossa equipe analisa e envia os valores e prazos diretamente no seu painel.',
+        icon: 'file',
+      },
+      {
+        id: 'step-3',
+        stepNumber: '03',
+        title: 'Aprovação e Pagamento Seguro',
+        description:
+          'Aprove com 1 clique e pague com segurança via Pix, Boleto Bancário ou Cartão de Crédito.',
+        icon: 'shield',
+      },
+      {
+        id: 'step-4',
+        stepNumber: '04',
+        title: 'Entrega Ágil com NF-e',
+        description:
+          'Seu pedido é separado com agilidade e enviado com Nota Fiscal (DANFE e XML) disponível no portal.',
+        icon: 'truck',
+      },
+    ],
+  },
+  guidesSection: {
+    isVisible: true,
+    eyebrowText: 'Conteúdo Prático para Compradores',
+    title: 'Guias & Dicas Técnicas',
+    subtitle:
+      'Conteúdos objetivos para ajudar sua empresa a escolher melhor, economizar tempo e evitar erros nos pedidos.',
+    ctaLabel: 'Solicitar ajuda técnica',
+    ctaHref: '/cotacoes/nova',
+    items: [],
+  },
   newsletter: {
-    isVisible: false,
-    title: 'Receba novidades técnicas e ofertas industriais',
-    subtitle: 'Lançamentos de CLPs, sensores e condições exclusivas para CNPJ e PF.',
-    buttonLabel: 'Inscrever-se',
+    isVisible: true,
+    eyebrowText: 'Alertas & Condições Especiais',
+    title: 'Receba Ofertas e Novidades no seu E-mail',
+    subtitle:
+      'Fique por dentro de lançamentos, reposições de estoque e condições especiais para sua empresa.',
+    placeholder: 'Digite seu melhor e-mail...',
+    buttonLabel: 'Quero Receber',
+    bgColor: '#09090b',
+    accentColor: '#f59e0b',
   },
   footer: {
     isVisible: true,
     bgColor: '#09090b',
     brandTitle: 'INCOMTEC',
     brandDescription:
-      'Soluções em automação industrial, elétrica, componentes eletrônicos e suprimentos corporativos para indústrias, empresas e profissionais.',
+      'Soluções corporativas em tecnologia, automação e suprimentos para empresas de todos os portes, com agilidade, garantia e suporte especializado.',
     columns: [
       {
         title: 'Portal do Comprador',
@@ -465,6 +525,15 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
 };
 
+function mergeSectionsOrder(rawOrder?: SiteConfig['sectionsOrder']) {
+  if (!Array.isArray(rawOrder) || rawOrder.length === 0) {
+    return DEFAULT_SITE_CONFIG.sectionsOrder;
+  }
+  const existingKeys = new Set(rawOrder.map((s) => s.key));
+  const missing = DEFAULT_SITE_CONFIG.sectionsOrder.filter((s) => !existingKeys.has(s.key));
+  return [...rawOrder, ...missing];
+}
+
 function mergeSiteConfig(raw?: Partial<SiteConfig> | null): SiteConfig {
   if (!raw) return DEFAULT_SITE_CONFIG;
 
@@ -484,10 +553,7 @@ function mergeSiteConfig(raw?: Partial<SiteConfig> | null): SiteConfig {
       ...DEFAULT_SITE_CONFIG.header,
       ...(raw.header || {}),
     },
-    sectionsOrder:
-      Array.isArray(raw.sectionsOrder) && raw.sectionsOrder.length > 0
-        ? raw.sectionsOrder
-        : DEFAULT_SITE_CONFIG.sectionsOrder,
+    sectionsOrder: mergeSectionsOrder(raw.sectionsOrder),
     hero: {
       ...DEFAULT_SITE_CONFIG.hero,
       ...(raw.hero || {}),
@@ -557,6 +623,19 @@ function mergeSiteConfig(raw?: Partial<SiteConfig> | null): SiteConfig {
         ...DEFAULT_SITE_CONFIG.bomCtaBanner.secondaryButton,
         ...(raw.bomCtaBanner?.secondaryButton || {}),
       },
+    },
+    howItWorks: {
+      ...DEFAULT_SITE_CONFIG.howItWorks!,
+      ...(raw.howItWorks || {}),
+      steps:
+        Array.isArray(raw.howItWorks?.steps) && raw.howItWorks.steps.length > 0
+          ? raw.howItWorks.steps
+          : DEFAULT_SITE_CONFIG.howItWorks!.steps,
+    },
+    guidesSection: {
+      ...DEFAULT_SITE_CONFIG.guidesSection!,
+      ...(raw.guidesSection || {}),
+      items: Array.isArray(raw.guidesSection?.items) ? raw.guidesSection.items : [],
     },
     partnerBrands: {
       ...DEFAULT_SITE_CONFIG.partnerBrands,

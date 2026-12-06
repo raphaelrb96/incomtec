@@ -19,13 +19,19 @@ import {
   Sparkles,
   Database,
   ExternalLink,
+  Loader2,
+  Wallet,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { FilterSelect } from '@/components/ui/FilterSelect';
+import { useAuth } from '@/contexts/AuthContext';
 import { useMockMode, type AdminMockData } from '@/contexts/MockModeContext';
+import { ordersRepo } from '@/lib/firestore/repository';
+import { recordOrderPaymentInCashAction } from '@/app/actions/cash-entry-actions';
 import { formatCurrency, cn } from '@/lib/utils';
 
 type MockOrder = AdminMockData['orders'][number];
+type OrderDetailState = MockOrder & { cashEntryId?: string };
 
 const STEPPER_STEPS = [
   { id: 'payment', label: 'Pagamento' },
@@ -59,6 +65,7 @@ function getStepIndex(status: string) {
 function OrderDetailContent() {
   const params = useParams<{ id: string }>();
   const orderId = params?.id;
+  const { firebaseUser } = useAuth();
   const { useMockData, setUseMockData, mockData } = useMockMode();
 
   const sourceOrder = useMemo(() => {
@@ -66,31 +73,117 @@ function OrderDetailContent() {
     return mockData.orders.find((o) => o.id === orderId) ?? null;
   }, [useMockData, mockData.orders, orderId]);
 
-  const [order, setOrder] = useState<MockOrder | null>(null);
+  const [order, setOrder] = useState<OrderDetailState | null>(null);
+  const [loadingOrder, setLoadingOrder] = useState(false);
+  const [markingPaid, setMarkingPaid] = useState(false);
   const [carrierInput, setCarrierInput] = useState('Braspress Transportes');
   const [trackingInput, setTrackingInput] = useState('');
 
   useEffect(() => {
-    if (!sourceOrder) {
+    if (useMockData) {
+      if (!sourceOrder) {
+        setOrder(null);
+        return;
+      }
+      setOrder({
+        ...sourceOrder,
+        items: sourceOrder.items.map((i) => ({ ...i })),
+        invoices: sourceOrder.invoices.map((inv) => ({ ...inv })),
+        shipments: sourceOrder.shipments.map((sh) => ({ ...sh })),
+      });
+      return;
+    }
+
+    if (!orderId) {
       setOrder(null);
       return;
     }
-    setOrder({
-      ...sourceOrder,
-      items: sourceOrder.items.map((i) => ({ ...i })),
-      invoices: sourceOrder.invoices.map((inv) => ({ ...inv })),
-      shipments: sourceOrder.shipments.map((sh) => ({ ...sh })),
-    });
-  }, [sourceOrder]);
 
-  if (!useMockData || !order) {
+    let cancelled = false;
+    setLoadingOrder(true);
+    ordersRepo
+      .getById(orderId)
+      .then((doc) => {
+        if (cancelled) return;
+        if (!doc) {
+          setOrder(null);
+          return;
+        }
+        const d = doc as unknown as Record<string, unknown>;
+        const rawItems = Array.isArray(d.items) ? (d.items as OrderDetailState['items']) : [];
+        const rawInvoices = Array.isArray(d.invoices)
+          ? (d.invoices as OrderDetailState['invoices'])
+          : [];
+        const rawShipments = Array.isArray(d.shipments)
+          ? (d.shipments as OrderDetailState['shipments'])
+          : [];
+        const addrObj = d.shippingAddress as Record<string, unknown> | undefined;
+        const formattedAddr =
+          typeof d.deliveryAddress === 'string' && d.deliveryAddress
+            ? d.deliveryAddress
+            : addrObj
+            ? `${String(addrObj.street || '')}, ${String(addrObj.number || 'S/N')} — ${String(addrObj.city || '')}/${String(addrObj.state || '')} (CEP ${String(addrObj.zipCode || '')})`
+            : 'Endereço não informado';
+        const grandTotal = Number(d.grandTotal ?? d.total ?? 0);
+        const shippingCost = Number(d.shippingCost ?? 0);
+        setOrder({
+          id: String(d.id || orderId),
+          orderNumber: String(d.orderNumber || orderId),
+          purchaseOrderNumber: String(d.purchaseOrderNumber || '—'),
+          companyId: String(d.companyId || d.userId || ''),
+          companyName: String(d.companyName || 'Cliente B2B'),
+          companyCnpj: String(d.companyCnpj || d.customerCnpj || '—'),
+          buyerName: String(d.buyerName || d.userName || 'Comprador B2B'),
+          createdAt: String(d.createdAtLabel || 'Hoje'),
+          status: String(d.status || 'pending_payment') as OrderDetailState['status'],
+          paymentStatus: String(d.paymentStatus || 'pending'),
+          paymentMethod: String(d.paymentMethod || 'pix'),
+          sourceType: String(d.sourceType || 'direct_cart'),
+          sourceQuoteNumber: d.sourceQuoteNumber ? String(d.sourceQuoteNumber) : null,
+          shippingTerms: String(d.shippingTerms || 'CIF'),
+          deliveryAddress: formattedAddr,
+          subtotal: Number(d.subtotal ?? Math.max(0, grandTotal - shippingCost)),
+          taxTotal: Number(d.taxTotal ?? 0),
+          shippingCost,
+          grandTotal,
+          cashEntryId: typeof d.cashEntryId === 'string' ? d.cashEntryId : undefined,
+          items: rawItems.map((i) => ({ ...i })),
+          invoices: rawInvoices.map((inv) => ({ ...inv })),
+          shipments: rawShipments.map((sh) => ({ ...sh })),
+        });
+      })
+      .catch((err) => {
+        console.error('[OrderDetail] Erro ao carregar pedido:', err);
+        if (!cancelled) setOrder(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingOrder(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [useMockData, sourceOrder, orderId]);
+
+  if (loadingOrder) {
+    return (
+      <AdminShell title="Detalhe do Pedido" subtitle="Gestão híbrida, NF-e e expedição">
+        <div className="max-w-xl mx-auto mt-10 bg-zinc-950 border border-zinc-800 rounded-xl p-10 text-center space-y-3">
+          <Loader2 className="w-8 h-8 text-amber-400 animate-spin mx-auto" />
+          <p className="text-xs text-zinc-400">Carregando dados do pedido no Firestore...</p>
+        </div>
+      </AdminShell>
+    );
+  }
+
+  if (!order) {
     return (
       <AdminShell title="Detalhe do Pedido" subtitle="Gestão híbrida, NF-e e expedição">
         <div className="max-w-xl mx-auto mt-10 bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-10 text-center space-y-4">
           <Database className="w-10 h-10 text-zinc-600 mx-auto" />
           <h2 className="text-sm font-bold text-white">
             {!useMockData
-              ? 'Modo Demonstração desativado — Pedido não encontrado'
+              ? `Pedido "${orderId}" não encontrado no Firestore`
               : `Pedido "${orderId}" não encontrado`}
           </h2>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -118,6 +211,62 @@ function OrderDetailContent() {
   }
 
   const currentStep = getStepIndex(order.status);
+
+  const handleMarkOrderPaid = async () => {
+    if (!order) return;
+    if (useMockData) {
+      setOrder((prev) =>
+        prev
+          ? {
+              ...prev,
+              paymentStatus: 'paid',
+              status: prev.status === 'pending_payment' ? 'payment_approved' : prev.status,
+            }
+          : prev
+      );
+      toast.success('Pagamento marcado como pago (Modo Demonstração — sem gravação no Caixa real).');
+      return;
+    }
+
+    if (!firebaseUser) {
+      toast.error('Sessão expirada. Faça login novamente.');
+      return;
+    }
+
+    setMarkingPaid(true);
+    try {
+      const idToken = await firebaseUser.getIdToken();
+      const res = await recordOrderPaymentInCashAction({
+        idToken,
+        orderId: order.id,
+      });
+      if (!res.success || !res.data) {
+        toast.error(res.error || 'Erro ao confirmar pagamento.');
+        return;
+      }
+      setOrder((prev) =>
+        prev
+          ? {
+              ...prev,
+              paymentStatus: 'paid',
+              cashEntryId: res.data!.cashEntryId,
+              status: prev.status === 'pending_payment' ? 'payment_approved' : prev.status,
+            }
+          : prev
+      );
+      if (res.data.alreadyRecorded) {
+        toast.info('Este pedido já estava lançado no Controle de Caixa.');
+      } else {
+        toast.success(
+          `Pagamento confirmado e lançado no Caixa (+${formatCurrency(res.data.amount)})`
+        );
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao lançar pagamento no caixa.');
+    } finally {
+      setMarkingPaid(false);
+    }
+  };
 
   const handleIssueSupplierPo = (itemId: string) => {
     const generatedPo = `OC-2026-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -527,9 +676,47 @@ function OrderDetailContent() {
                 Pagamento B2B
               </h3>
               <p className="font-semibold text-white">{order.paymentMethod}</p>
-              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Status: {order.paymentStatus}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={cn(
+                    'inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border',
+                    order.paymentStatus === 'paid'
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                  )}
+                >
+                  Status: {order.paymentStatus === 'paid' ? 'Pago' : order.paymentStatus}
+                </span>
+                {(order.paymentStatus === 'paid' || order.cashEntryId) && (
+                  <Link
+                    href="/controle-de-caixa/movimentacoes"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500/20"
+                  >
+                    <Wallet className="w-3 h-3" />
+                    <span>Lançado no Caixa</span>
+                  </Link>
+                )}
+              </div>
+
+              {order.paymentStatus !== 'paid' && (
+                <button
+                  type="button"
+                  onClick={handleMarkOrderPaid}
+                  disabled={markingPaid || order.grandTotal <= 0}
+                  className="w-full mt-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  {markingPaid ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {markingPaid
+                      ? 'Lançando no Caixa...'
+                      : 'Confirmar Pagamento e Lançar no Caixa'}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </div>

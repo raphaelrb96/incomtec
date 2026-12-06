@@ -18,6 +18,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Star,
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -152,6 +153,19 @@ export function BrandsShowcaseContainer({
       );
     } catch {
       toast.error('Erro ao alterar status da marca.');
+    }
+  };
+
+  const handleToggleFeatured = async (brand: BrandRecord) => {
+    try {
+      await updateBrand(brand.id, { isFeatured: !brand.isFeatured });
+      toast.success(
+        brand.isFeatured
+          ? `"${brand.name}" removida dos destaques da Home.`
+          : `"${brand.name}" marcada como Destaque na Home!`
+      );
+    } catch {
+      toast.error('Erro ao atualizar destaque da marca.');
     }
   };
 
@@ -552,6 +566,20 @@ export function BrandsShowcaseContainer({
                   >
                     {brand.isActive ? 'Ativa' : 'Inativa'}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFeatured(brand)}
+                    title={brand.isFeatured ? 'Remover destaque da Home' : 'Destacar na Home'}
+                    className={cn(
+                      'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full border cursor-pointer transition',
+                      brand.isFeatured
+                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-amber-300'
+                    )}
+                  >
+                    <Star className={cn('w-3 h-3', brand.isFeatured && 'fill-amber-400 text-amber-400')} />
+                    <span>{brand.isFeatured ? 'Destaque' : 'Destacar'}</span>
+                  </button>
                   {!brand.isActive && (
                     <button
                       type="button"
@@ -690,6 +718,19 @@ export function BrandsShowcaseContainer({
                             <span>Reativar</span>
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFeatured(brand)}
+                          title={brand.isFeatured ? 'Remover destaque da Home' : 'Destacar na Home'}
+                          className={cn(
+                            'p-1.5 rounded-lg cursor-pointer transition',
+                            brand.isFeatured
+                              ? 'text-amber-400 bg-amber-500/10'
+                              : 'text-zinc-500 hover:text-amber-400 hover:bg-zinc-900'
+                          )}
+                        >
+                          <Star className={cn('w-3.5 h-3.5', brand.isFeatured && 'fill-amber-400')} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => onEditBrand(brand)}

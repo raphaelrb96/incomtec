@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -9,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Layers,
+  Pencil,
   Search,
   Trash2,
   Wallet,
@@ -52,7 +54,18 @@ type NatureFilter =
   | 'nao_operacional_entrada';
 
 export default function CashLedgerPage() {
+  return (
+    <Suspense fallback={null}>
+      <CashLedgerContent />
+    </Suspense>
+  );
+}
+
+function CashLedgerContent() {
   const { firebaseUser } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editIdParam = searchParams.get('edit');
 
   const [entries, setEntries] = useState<NormalizedCashEntry[]>([]);
   const [dateFilter, setDateFilter] = useState<DateRangeFilter>({ preset: 'this_month' });
@@ -77,7 +90,7 @@ export default function CashLedgerPage() {
       orderBy('entryDate', 'desc'),
       limit(1000)
     );
-    return () => unsub();
+  return () => unsub();
   }, []);
 
   const filteredEntries = useMemo(() => {
@@ -108,7 +121,7 @@ export default function CashLedgerPage() {
       if (statusFilter !== 'all' && entry.status !== statusFilter) return false;
 
       if (!term) return true;
-      return (
+  return (
         entry.description.toLowerCase().includes(term) ||
         entry.counterparty.toLowerCase().includes(term) ||
         entry.relatedOrderNumber.toLowerCase().includes(term) ||
@@ -231,6 +244,25 @@ export default function CashLedgerPage() {
     }
   };
 
+  const editingEntry = useMemo(
+    () => (editIdParam ? entries.find((e) => e.id === editIdParam) ?? null : null),
+    [editIdParam, entries]
+  );
+
+  const handleOpenEdit = (entry: NormalizedCashEntry) => {
+    setDrawerOpen(false);
+    router.replace(`/controle-de-caixa/movimentacoes?edit=${encodeURIComponent(entry.id)}`, {
+      scroll: false,
+    });
+  };
+
+  const handleCloseDrawer = () => {
+    setDrawerOpen(false);
+    if (editIdParam) {
+      router.replace('/controle-de-caixa/movimentacoes', { scroll: false });
+    }
+  };
+
   return (
     <AdminShell
       title="Livro-Caixa: Entradas e Saídas"
@@ -322,7 +354,7 @@ export default function CashLedgerPage() {
         {/* Barra de Filtros Combinados */}
         <section className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <PeriodFilterBar value={dateFilter} onChange={setDateFilter} />
+            <PeriodFilterBar value={dateFilter} onChange={setDateFilter} align="left" />
 
             <div className="inline-flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-0.5 text-[11px] font-semibold">
               {[
@@ -405,10 +437,10 @@ export default function CashLedgerPage() {
           </div>
         </section>
 
-        {/* Tabela Auditável */}
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl overflow-hidden">
+        {/* Grid Responsivo de Cards (Auditável) */}
+        <section>
           {filteredEntries.length === 0 ? (
-            <div className="p-12 text-center space-y-3">
+            <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-xl p-12 text-center space-y-3">
               <Database className="w-10 h-10 text-zinc-600 mx-auto" />
               <h3 className="text-sm font-bold text-white">
                 Nenhuma movimentação encontrada para os filtros atuais
@@ -419,41 +451,25 @@ export default function CashLedgerPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-zinc-800 bg-zinc-900/60 text-[10px] uppercase tracking-wider text-zinc-400">
-                    <th className="py-3 px-4 font-bold">Data</th>
-                    <th className="py-3 px-4 font-bold">Tipo</th>
-                    <th className="py-3 px-4 font-bold">Descrição & Contraparte</th>
-                    <th className="py-3 px-4 font-bold">Categoria & Centro</th>
-                    <th className="py-3 px-4 font-bold">Meio</th>
-                    <th className="py-3 px-4 font-bold">Status (1-Clique)</th>
-                    <th className="py-3 px-4 font-bold text-right">Valor</th>
-                    <th className="py-3 px-4 font-bold text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800/70">
-                  {filteredEntries.map((entry) => {
-                    const catMeta = ALL_CATEGORY_META[entry.category];
-                    const isInflow = entry.direction === 'inflow';
-                    const isPaid = entry.status === 'paid';
-
-                    return (
-                      <tr
-                        key={entry.id}
-                        className="hover:bg-zinc-900/50 transition"
-                      >
-                        <td className="py-3 px-4 font-mono text-zinc-300 whitespace-nowrap">
-                          <div>{entry.entryDate.toLocaleDateString('pt-BR')}</div>
-                          {entry.dueDate && (
-                            <div className="text-[10px] text-zinc-500">
-                              Venc.: {entry.dueDate.toLocaleDateString('pt-BR')}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="py-3 px-4 whitespace-nowrap">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredEntries.map((entry) => {
+                const catMeta = ALL_CATEGORY_META[entry.category];
+                const isInflow = entry.direction === 'inflow';
+                const isPaid = entry.status === 'paid';
+                const dateLabel = entry.entryDate.toLocaleDateString('pt-BR');
+                const timeLabel = entry.entryDate.toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+  return (
+                  <div
+                    key={entry.id}
+                    className="bg-zinc-950 hover:bg-zinc-900/70 border border-zinc-800/90 hover:border-zinc-700/80 rounded-xl p-4 transition flex flex-col justify-between space-y-3.5"
+                  >
+                    <div className="space-y-3">
+                      {/* Topo: Data/Hora + Tipo + Status 1-Clique */}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
                           {isInflow ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                               <ArrowDownLeft className="w-3 h-3" />
@@ -465,11 +481,46 @@ export default function CashLedgerPage() {
                               Saída
                             </span>
                           )}
-                        </td>
+                          <span className="font-mono text-[11px] text-zinc-400">
+                            {dateLabel} • {timeLabel}
+                          </span>
+                        </div>
 
-                        <td className="py-3 px-4 min-w-[220px]">
-                          <div className="font-semibold text-white">{entry.description}</div>
-                          <div className="text-[11px] text-zinc-400 flex flex-wrap items-center gap-2 mt-0.5">
+                        <button
+                          type="button"
+                          disabled={busyId === entry.id}
+                          onClick={() => handleToggleStatus(entry)}
+                          title="Clique para alternar entre Liquidado e Pendente"
+                          className={cn(
+                            'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer disabled:opacity-50',
+                            isPaid
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
+                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+                          )}
+                        >
+                          {isPaid ? (
+                            <>
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Liquidado</span>
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="w-3 h-3" />
+                              <span>Pendente</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Descrição e Contraparte */}
+                      <div>
+                        <h4 className="font-bold text-sm text-white leading-snug">
+                          {entry.description}
+                        </h4>
+                        {(entry.counterparty ||
+                          entry.relatedOrderNumber ||
+                          entry.invoiceOrDocNumber) && (
+                          <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-zinc-400">
                             {entry.counterparty && <span>{entry.counterparty}</span>}
                             {entry.relatedOrderNumber && (
                               <span className="font-mono text-amber-400">
@@ -482,88 +533,89 @@ export default function CashLedgerPage() {
                               </span>
                             )}
                           </div>
-                        </td>
+                        )}
+                      </div>
 
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-1.5">
+                      {/* Metadados Contábeis */}
+                      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-lg p-2.5 grid grid-cols-2 gap-2 text-[11px]">
+                        <div>
+                          <span className="text-[10px] text-zinc-500 block">Categoria</span>
+                          <div className="flex items-center gap-1.5 mt-0.5">
                             <span
                               className="w-2 h-2 rounded-full shrink-0"
                               style={{ backgroundColor: catMeta?.color || '#64748b' }}
                             />
-                            <span className="text-zinc-200 font-medium">
+                            <span className="text-zinc-200 font-medium truncate">
                               {catMeta?.shortLabel || entry.category}
                             </span>
                           </div>
-                          <div className="text-[10px] text-zinc-500 mt-0.5">
-                            {COST_CENTER_LABELS[entry.costCenter] || entry.costCenter}
-                          </div>
-                        </td>
+                        </div>
 
-                        <td className="py-3 px-4 text-zinc-300 whitespace-nowrap">
-                          {PAYMENT_METHOD_LABELS[entry.paymentMethod] || entry.paymentMethod}
-                        </td>
+                        <div className="text-right">
+                          <span className="text-[10px] text-zinc-500 block">Centro / Meio</span>
+                          <span className="text-zinc-300 font-medium block truncate mt-0.5">
+                            {COST_CENTER_LABELS[entry.costCenter] || entry.costCenter} •{' '}
+                            {PAYMENT_METHOD_LABELS[entry.paymentMethod] || entry.paymentMethod}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <button
-                            type="button"
-                            disabled={busyId === entry.id}
-                            onClick={() => handleToggleStatus(entry)}
-                            title="Clique para alternar entre Liquidado e Pendente"
-                            className={cn(
-                              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border transition cursor-pointer disabled:opacity-50',
-                              isPaid
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
-                                : 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
-                            )}
-                          >
-                            {isPaid ? (
-                              <>
-                                <CheckCircle2 className="w-3 h-3" />
-                                <span>Liquidado</span>
-                              </>
-                            ) : (
-                              <>
-                                <Clock className="w-3 h-3" />
-                                <span>Pendente</span>
-                              </>
-                            )}
-                          </button>
-                        </td>
-
-                        <td
+                    {/* Rodapé: Valor + Ação Excluir */}
+                    <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                      <div>
+                        {entry.dueDate && (
+                          <span className="text-[10px] font-mono text-zinc-500 block">
+                            Venc.: {entry.dueDate.toLocaleDateString('pt-BR')}
+                          </span>
+                        )}
+                        <span
                           className={cn(
-                            'py-3 px-4 text-right font-mono font-bold whitespace-nowrap',
+                            'text-base font-mono font-black',
                             isInflow ? 'text-emerald-400' : 'text-rose-300'
                           )}
                         >
                           {isInflow ? '+ ' : '- '}
                           {formatCurrency(entry.amount)}
-                        </td>
+                        </span>
+                      </div>
 
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            disabled={busyId === entry.id}
-                            onClick={() => setDeleteTarget(entry)}
-                            title="Excluir lançamento"
-                            className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busyId === entry.id}
+                          onClick={() => handleOpenEdit(entry)}
+                          title="Editar movimentação"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-amber-400 hover:border-amber-500/40 text-xs font-semibold transition cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Editar</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busyId === entry.id}
+                          onClick={() => setDeleteTarget(entry)}
+                          title="Excluir lançamento"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-rose-500/40 text-xs font-semibold transition cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Excluir</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
       </div>
 
       <AddCashEntryDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={drawerOpen || Boolean(editingEntry)}
+        editingEntry={editingEntry}
+        onClose={handleCloseDrawer}
       />
 
       {/* Modal de Confirmação de Exclusão */}

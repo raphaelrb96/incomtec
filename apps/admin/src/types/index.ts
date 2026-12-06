@@ -41,3 +41,6 @@ export * from './cms';
 
 // 12. Auditoria e Logs (Rastreabilidade de Ações Críticas Administrativas)
 export * from './audit';
+
+// 13. Telemetria, Custos e Catálogo Multi-Plataforma de IA
+export * from './ai';

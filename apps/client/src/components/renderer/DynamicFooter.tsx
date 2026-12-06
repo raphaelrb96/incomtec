@@ -10,6 +10,11 @@ export function DynamicFooter() {
 
   if (!footer.isVisible) return null;
 
+  const brandDescription =
+    /híbrido|pf & pj|ferramentas\./i.test(footer.brandDescription)
+      ? 'Soluções corporativas em tecnologia, automação e suprimentos para empresas de todos os portes, com agilidade, garantia e suporte especializado.'
+      : footer.brandDescription;
+
   return (
     <footer
       style={{ backgroundColor: footer.bgColor }}
@@ -18,7 +23,7 @@ export function DynamicFooter() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
         <div className="space-y-2">
           <p className="text-base font-black text-white">{footer.brandTitle}</p>
-          <p className="leading-relaxed">{footer.brandDescription}</p>
+          <p className="leading-relaxed">{brandDescription}</p>
         </div>
 
         {footer.columns.map((col) => (

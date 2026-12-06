@@ -25,10 +25,15 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LayoutTemplate,
+  BookOpen,
   FolderOpen,
   Award,
   Globe,
   X,
+  Sparkles,
+  Activity,
+  Cpu,
+  Receipt,
 } from 'lucide-react';
 import { quotesRepo, inventoryRepo } from '@/lib/firestore/repository';
 import { cn } from '@/lib/utils';
@@ -111,7 +116,17 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
           badgeTone: 'rose',
         },
         { label: 'Vitrine e Conteúdo', href: '/conteudo', icon: LayoutTemplate },
+        { label: 'Conteúdo Informativo', href: '/conteudo/guias', icon: BookOpen },
         { label: 'Biblioteca de Mídia', href: '/midia', icon: FolderOpen },
+      ],
+    },
+    {
+      title: 'Inteligência Artificial',
+      items: [
+        { label: 'Registros de Uso', href: '/ia/logs', icon: Activity },
+        { label: 'Análise & Extrato', href: '/ia/analise', icon: Sparkles },
+        { label: 'Extrato Completo', href: '/ia/extrato', icon: Receipt },
+        { label: 'Modelos & Preços', href: '/ia/modelos', icon: Cpu },
       ],
     },
     {
@@ -130,6 +145,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
 
   const isRouteActive = (href: string) => {
     if (href === '/') return pathname === '/';
+    if (href === '/conteudo' && pathname.startsWith('/conteudo/guias')) return false;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -163,9 +179,11 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
           ) : (
             <>
               <Link href="/" onClick={onCloseMobile} className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 via-amber-600 to-orange-600 flex items-center justify-center text-zinc-950 font-black text-sm tracking-tight shadow-md shadow-amber-500/25 shrink-0">
-                  IN
-                </div>
+                <img
+                  src="/incomtec-logo.svg"
+                  alt="INCOMTEC"
+                  className="w-8 h-8 rounded-lg shadow-md shadow-amber-500/25 shrink-0 object-cover"
+                />
                 <div className="min-w-0">
                   <div className="text-sm font-black text-white tracking-wider flex items-center gap-1.5">
                     INCOMTEC

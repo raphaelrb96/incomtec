@@ -16,16 +16,23 @@ import {
   CheckCircle2,
   Globe,
   Plus,
+  Wallet,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminShell } from '@/components/AdminShell';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { FilterSelect } from '@/components/ui/FilterSelect';
+import { useAuth } from '@/contexts/AuthContext';
 import { ordersRepo } from '@/lib/firestore/repository';
+import { recordOrderPaymentInCashAction } from '@/app/actions/cash-entry-actions';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
-type OrderEntry = AdminMockData['orders'][number];
+type OrderEntry = AdminMockData['orders'][number] & {
+  paymentStatus?: string;
+  cashEntryId?: string;
+};
 
 const ORDER_STATUS_META: Record<string, { label: string; style: string }> = {
   pending_payment: {
@@ -68,10 +75,12 @@ const STATUS_TABS = [
 ];
 
 export default function OrdersListPage() {
+  const { firebaseUser } = useAuth();
   const [statusTab, setStatusTab] = useState<string>('all');
   const [sourcingFilter, setSourcingFilter] = useState<'all' | 'supplier' | 'local'>('all');
   const [search, setSearch] = useState('');
   const [orders, setOrders] = useState<OrderEntry[]>([]);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
   const [orderForm, setOrderForm] = useState({
     companyName: '',
@@ -131,6 +140,8 @@ export default function OrdersListPage() {
             companyName: String(o.companyName || 'Cliente B2B'),
             companyCnpj: String(o.companyCnpj || '—'),
             status: String(o.status || 'pending_payment'),
+            paymentStatus: o.paymentStatus ? String(o.paymentStatus) : 'pending',
+            cashEntryId: typeof o.cashEntryId === 'string' ? o.cashEntryId : undefined,
             grandTotal: Number(o.grandTotal ?? o.total ?? 0),
             sourceType: String(o.sourceType || 'direct_cart'),
             sourceQuoteNumber: o.sourceQuoteNumber ? String(o.sourceQuoteNumber) : null,
@@ -145,6 +156,36 @@ export default function OrdersListPage() {
     );
     return () => unsub();
   }, []);
+
+  const handleQuickMarkPaid = async (ord: OrderEntry) => {
+    if (!firebaseUser) {
+      toast.error('Sessão expirada. Faça login novamente.');
+      return;
+    }
+    setPayingOrderId(ord.id);
+    try {
+      const idToken = await firebaseUser.getIdToken();
+      const res = await recordOrderPaymentInCashAction({
+        idToken,
+        orderId: ord.id,
+      });
+      if (!res.success || !res.data) {
+        toast.error(res.error || 'Falha ao confirmar pagamento.');
+        return;
+      }
+      if (res.data.alreadyRecorded) {
+        toast.info(`Pedido ${ord.orderNumber} já estava lançado no Caixa.`);
+      } else {
+        toast.success(
+          `Pedido ${ord.orderNumber} marcado como pago e lançado no Caixa (+${formatCurrency(res.data.amount)})`
+        );
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao registrar pagamento no caixa.');
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
 
   const filteredOrders = useMemo(() => {
     return orders.filter((ord) => {
@@ -384,12 +425,18 @@ export default function OrdersListPage() {
                           {supplierItems.length} itens Fornecedor
                         </span>
                       )}
+                      {(ord.paymentStatus === 'paid' || ord.cashEntryId) && (
+                        <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">
+                          <Wallet className="w-3 h-3" />
+                          <span>Pago • Caixa OK</span>
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-[10px] text-zinc-400">
+                  <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-zinc-400 truncate">
                         {ord.paymentMethod} • Frete {ord.shippingTerms}
                       </div>
                       <div className="text-sm font-mono font-bold text-white">
@@ -397,13 +444,31 @@ export default function OrdersListPage() {
                       </div>
                     </div>
 
-                    <Link
-                      href={`/pedidos/${ord.id}`}
-                      className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
-                    >
-                      <span>Gerenciar</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {ord.paymentStatus !== 'paid' && ord.grandTotal > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickMarkPaid(ord)}
+                          disabled={payingOrderId === ord.id}
+                          title="Confirmar pagamento e lançar entrada no Caixa"
+                          className="inline-flex items-center gap-1 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer disabled:opacity-50"
+                        >
+                          {payingOrderId === ord.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3 h-3" />
+                          )}
+                          <span>Marcar Pago</span>
+                        </button>
+                      )}
+                      <Link
+                        href={`/pedidos/${ord.id}`}
+                        className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
+                      >
+                        <span>Gerenciar</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );

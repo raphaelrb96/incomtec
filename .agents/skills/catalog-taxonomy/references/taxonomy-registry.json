@@ -1,5 +1,5 @@
 {
-  "lastSyncedAt": "2026-12-05T12:48:50-04:00",
+  "lastSyncedAt": "2026-12-06T10:50:51-04:00",
   "databaseId": "default",
   "collection": "categories",
   "standardUnits": [
@@ -305,6 +305,54 @@
       "name": "Organização e Proteção de Cabos Industriais",
       "slug": "organizacao-e-protecao-de-cabos-industriais",
       "categoryCount": 12
+    },
+    {
+      "id": "MN8BkSSOUEyKYf3ahQ0P",
+      "code": "PNH-SIS",
+      "sectionType": "Pneumática e Hidráulica",
+      "name": "Sistemas Pneumáticos e Hidráulicos",
+      "slug": "sistemas-pneumaticos-e-hidraulicos",
+      "categoryCount": 7
+    },
+    {
+      "id": "6uQKgiSvcqAqkOda1BSO",
+      "code": "MRO-SEG",
+      "sectionType": "MRO, Segurança e Suprimentos Industriais",
+      "name": "Segurança de Máquinas e EPIs (NR-12)",
+      "slug": "seguranca-de-maquinas-e-epis-nr12",
+      "categoryCount": 4
+    },
+    {
+      "id": "RRVEkyOOSf3zNPoTQJui",
+      "code": "MRO-ESD",
+      "sectionType": "MRO, Segurança e Suprimentos Industriais",
+      "name": "Sala Limpa e Controle Antiestático (ESD)",
+      "slug": "sala-limpa-e-controle-antiestatico-esd",
+      "categoryCount": 5
+    },
+    {
+      "id": "8ewuR9AspcZIktO3wePC",
+      "code": "MRO-MAN",
+      "sectionType": "MRO, Segurança e Suprimentos Industriais",
+      "name": "Manuseio, Armazenagem e Manutenção Industrial",
+      "slug": "manuseio-armazenagem-e-manutencao-industrial",
+      "categoryCount": 6
+    },
+    {
+      "id": "YHsBekMFuC21eN9HU1BI",
+      "code": "OPT-INS",
+      "sectionType": "Electronic Components",
+      "name": "Equipamentos de Inspeção Óptica",
+      "slug": "equipamentos-de-inspecao-optica",
+      "categoryCount": 4
+    },
+    {
+      "id": "jxK0UUhQDTQXeTpvAvq6",
+      "code": "MTR-FIT",
+      "sectionType": "Electronic Components",
+      "name": "Fitas, Adesivos e Matérias-Primas",
+      "slug": "fitas-adesivos-e-materias-primas",
+      "categoryCount": 4
     }
   ],
   "categories": [

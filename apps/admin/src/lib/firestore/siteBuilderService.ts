@@ -38,10 +38,16 @@ export function mergeSiteConfig(raw?: Partial<SiteConfig> | null): SiteConfig {
       ...DEFAULT_SITE_CONFIG.header,
       ...(raw.header || {}),
     },
-    sectionsOrder:
-      Array.isArray(raw.sectionsOrder) && raw.sectionsOrder.length > 0
-        ? raw.sectionsOrder
-        : DEFAULT_SITE_CONFIG.sectionsOrder,
+    sectionsOrder: (() => {
+      if (!Array.isArray(raw.sectionsOrder) || raw.sectionsOrder.length === 0) {
+        return DEFAULT_SITE_CONFIG.sectionsOrder;
+      }
+      const existingKeys = new Set(raw.sectionsOrder.map((s) => s.key));
+      const missing = DEFAULT_SITE_CONFIG.sectionsOrder.filter(
+        (d) => !existingKeys.has(d.key)
+      );
+      return [...raw.sectionsOrder, ...missing];
+    })(),
     hero: {
       ...DEFAULT_SITE_CONFIG.hero,
       ...(raw.hero || {}),
@@ -111,6 +117,19 @@ export function mergeSiteConfig(raw?: Partial<SiteConfig> | null): SiteConfig {
         ...DEFAULT_SITE_CONFIG.bomCtaBanner.secondaryButton,
         ...(raw.bomCtaBanner?.secondaryButton || {}),
       },
+    },
+    howItWorks: {
+      ...DEFAULT_SITE_CONFIG.howItWorks,
+      ...(raw.howItWorks || {}),
+      steps:
+        Array.isArray(raw.howItWorks?.steps) && raw.howItWorks.steps.length > 0
+          ? raw.howItWorks.steps
+          : DEFAULT_SITE_CONFIG.howItWorks.steps,
+    },
+    guidesSection: {
+      ...DEFAULT_SITE_CONFIG.guidesSection,
+      ...(raw.guidesSection || {}),
+      items: Array.isArray(raw.guidesSection?.items) ? raw.guidesSection.items : [],
     },
     partnerBrands: {
       ...DEFAULT_SITE_CONFIG.partnerBrands,

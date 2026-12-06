@@ -48,9 +48,11 @@ export function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-zinc-950 font-black text-xl tracking-tighter shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
-            IN
-          </div>
+          <img
+            src="/incomtec-logo.svg"
+            alt="INCOMTEC"
+            className="w-10 h-10 rounded-lg shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform object-cover"
+          />
           <div>
             <span className="text-xl font-black text-zinc-100 tracking-tight flex items-center gap-1.5">
               INCOMTEC <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold uppercase tracking-wider font-mono">B2B HEAVY-DUTY</span>

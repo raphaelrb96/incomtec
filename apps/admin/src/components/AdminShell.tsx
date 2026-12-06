@@ -1,7 +1,14 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, {
+  Suspense,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Bell, X, Menu, Sun, Moon, Search } from 'lucide-react';
 import { AdminSidebar } from './AdminSidebar';
@@ -10,6 +17,18 @@ import { limit, orderBy } from 'firebase/firestore';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/lib/utils';
 
+interface AdminPageTitleContextValue {
+  hasPersistentShell: boolean;
+  title: string;
+  setTitle: (title: string) => void;
+}
+
+const AdminPageTitleContext = createContext<AdminPageTitleContextValue>({
+  hasPersistentShell: false,
+  title: 'Painel Administrativo',
+  setTitle: () => {},
+});
+
 interface AdminShellProps {
   title: string;
   subtitle?: string;
@@ -17,9 +36,17 @@ interface AdminShellProps {
   children: React.ReactNode;
 }
 
-export function AdminShell({ title, subtitle, actions, children }: AdminShellProps) {
+function AdminChrome({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const mainRef = useRef<HTMLElement | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -57,6 +84,15 @@ export function AdminShell({ title, subtitle, actions, children }: AdminShellPro
     return () => unsub();
   }, []);
 
+  // Ao trocar de rota, rola apenas a área de conteúdo principal para o topo,
+  // mantendo o sidebar intacto e na mesma posição de rolagem.
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+    setNotifOpen(false);
+  }, [pathname]);
+
   const unreadCount = notifications.filter((n) => n.unread).length;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -70,7 +106,7 @@ export function AdminShell({ title, subtitle, actions, children }: AdminShellPro
 
   return (
     <div className="flex h-screen w-full tech-canvas text-zinc-100 overflow-hidden font-sans">
-      {/* Sidebar 100% Fixo */}
+      {/* Sidebar 100% Fixo e Persistente */}
       <Suspense
         fallback={
           <aside className="hidden lg:block w-64 bg-zinc-950 border-r border-zinc-800/90 shrink-0 h-screen" />
@@ -216,23 +252,71 @@ export function AdminShell({ title, subtitle, actions, children }: AdminShellPro
           </div>
         </header>
 
-        {/* Área Principal Rolável (com barra contextual de subtítulo e ações da página) */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 lg:p-6 min-w-0">
-          {(subtitle || actions) && (
-            <div className="max-w-[1680px] mx-auto mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              {subtitle ? (
-                <p className="text-xs text-zinc-400 leading-relaxed">{subtitle}</p>
-              ) : (
-                <div />
-              )}
-              {actions && (
-                <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>
-              )}
-            </div>
-          )}
+        {/* Área Principal Rolável */}
+        <main
+          ref={mainRef}
+          className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 lg:p-6 min-w-0"
+        >
           {children}
         </main>
       </div>
     </div>
   );
+}
+
+/**
+ * Montado uma única vez no RootLayout para manter Sidebar e Navbar fixos
+ * entre todas as navegações do painel administrativo.
+ */
+export function AdminPersistentLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [title, setTitle] = useState('Painel Administrativo');
+
+  const isAuthRoute = pathname === '/login' || pathname.startsWith('/login/');
+
+  return (
+    <AdminPageTitleContext.Provider
+      value={{
+        hasPersistentShell: true,
+        title,
+        setTitle,
+      }}
+    >
+      {isAuthRoute ? children : <AdminChrome title={title}>{children}</AdminChrome>}
+    </AdminPageTitleContext.Provider>
+  );
+}
+
+export function AdminShell({ title, subtitle, actions, children }: AdminShellProps) {
+  const { hasPersistentShell, setTitle } = useContext(AdminPageTitleContext);
+
+  useEffect(() => {
+    if (hasPersistentShell) {
+      setTitle(title);
+    }
+  }, [hasPersistentShell, title, setTitle]);
+
+  const pageBody = (
+    <>
+      {(subtitle || actions) && (
+        <div className="max-w-[1680px] mx-auto mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {subtitle ? (
+            <p className="text-xs text-zinc-400 leading-relaxed">{subtitle}</p>
+          ) : (
+            <div />
+          )}
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>
+          )}
+        </div>
+      )}
+      {children}
+    </>
+  );
+
+  if (hasPersistentShell) {
+    return pageBody;
+  }
+
+  return <AdminChrome title={title}>{pageBody}</AdminChrome>;
 }

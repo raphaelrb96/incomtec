@@ -56,6 +56,7 @@ export type OutflowCategory =
   | 'outros_operacionais';
 
 export type InflowCategory =
+  | 'venda_pedido'
   | 'aporte_socios'
   | 'capital_giro'
   | 'reembolso_fornecedor'

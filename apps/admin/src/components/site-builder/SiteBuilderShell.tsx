@@ -37,6 +37,8 @@ import { CategoriesEditor } from './editors/CategoriesEditor';
 import { ShowcaseEditor } from './editors/ShowcaseEditor';
 import { BomBannerEditor } from './editors/BomBannerEditor';
 import { BrandsEditor } from './editors/BrandsEditor';
+import { HowItWorksEditor } from './editors/HowItWorksEditor';
+import { GuidesEditor } from './editors/GuidesEditor';
 import { NewsletterEditor } from './editors/NewsletterEditor';
 import { FooterEditor } from './editors/FooterEditor';
 
@@ -278,6 +280,24 @@ export function SiteBuilderShell() {
             value={config.bomCtaBanner}
             onChange={(bomCtaBanner) =>
               updateConfig((prev) => ({ ...prev, bomCtaBanner }))
+            }
+          />
+        );
+      case 'howItWorks':
+        return (
+          <HowItWorksEditor
+            value={config.howItWorks}
+            onChange={(howItWorks) =>
+              updateConfig((prev) => ({ ...prev, howItWorks }))
+            }
+          />
+        );
+      case 'guidesSection':
+        return (
+          <GuidesEditor
+            value={config.guidesSection}
+            onChange={(guidesSection) =>
+              updateConfig((prev) => ({ ...prev, guidesSection }))
             }
           />
         );
