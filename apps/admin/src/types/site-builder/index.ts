@@ -54,6 +54,9 @@ export interface HeaderConfig {
   quoteButtonLabel: string;
   showFavoritesIcon: boolean;
   showCartIcon: boolean;
+  showDepartmentBar?: boolean;
+  departmentBarBgColor?: string;
+  accentBorderColor?: string;
 }
 
 export interface HeroBentoCard {
@@ -93,6 +96,8 @@ export interface HeroConfig {
   backgroundType: 'radial_gold_dark' | 'solid' | 'image_with_overlay';
   backgroundImageUrl?: string;
   overlayOpacity: number;
+  showGridPattern?: boolean;
+  rightPanelMode?: 'auto_offers_or_departments' | 'departments_carousel' | 'offers_only' | 'hidden';
   badge: {
     isVisible: boolean;
     text: string;
@@ -160,9 +165,15 @@ export interface CategoriesGridConfig {
   isVisible: boolean;
   eyebrowText: string;
   title: string;
+  departmentsTitle?: string;
+  departmentsSubtitle?: string;
   ctaLabel: string;
   ctaHref: string;
   columnsDesktop: 2 | 3 | 4;
+  showDepartmentCovers?: boolean;
+  showCategoryCovers?: boolean;
+  showCategorySearch?: boolean;
+  initialVisibleCategories?: number;
   categories: VisualCategoryItem[];
 }
 
@@ -275,19 +286,19 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     isVisible: true,
     bgColor: '#121215',
     accentColor: '#fbbf24',
-    announcementText: 'Mais de 120.000 componentes industriais a pronta entrega',
-    phoneText: 'Suporte de Engenharia e Vendas: 0800 591 0000',
+    announcementText: 'Soluções completas em tecnologia, automação e suprimentos para sua empresa',
+    phoneText: 'Atendimento Corporativo e Vendas: 0800 591 0000',
     rightLinks: [
       { label: 'Upload de Planilha / BOM', href: '/cotacoes/nova' },
-      { label: 'Carteira & Faturamento PJ', href: '/carteira' },
+      { label: 'Carteira & Pagamento Seguro', href: '/carteira' },
     ],
   },
   header: {
-    bgColor: '#18181b',
+    bgColor: '#0c0c0f',
     isSticky: true,
     logoText: 'INCOMTEC',
-    logoBadgeText: 'B2B HEAVY-DUTY',
-    logoSubtitle: 'Automação & Peças Industriais',
+    logoBadgeText: '',
+    logoSubtitle: 'Soluções Corporativas & Tecnologia',
     searchPlaceholder:
       'Busque por Part Number (MPN), SKU, Fabricante, ou Especificação (ex: Sensor M12 PNP)...',
     showSearchBar: true,
@@ -324,7 +335,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     titleSuffix: 'ou cotação em volume.',
     titleSize: '5xl',
     subtitle:
-      'CLPs, sensores, redes industriais, impressão térmica e ferramentas profissionais das maiores marcas mundiais. Pague no Pix, Cartão, Boleto Híbrido ou utilize seu limite faturado PJ.',
+      'CLPs, sensores, redes industriais, componentes eletrônicos e suprimentos corporativos para indústrias, empresas e profissionais. Pague com segurança via Pix, Cartão ou Boleto.',
     primaryCta: {
       isVisible: true,
       label: 'Explorar Produtos',
@@ -342,7 +353,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     metrics: [
       { value: '+1.200', label: 'Itens em estoque', valueColor: '#ffffff' },
       { value: '+40', label: 'Marcas globais', valueColor: '#ffffff' },
-      { value: 'D+60', label: 'Faturamento PJ', valueColor: '#fbbf24' },
+      { value: '100%', label: 'Pagamento Seguro', valueColor: '#fbbf24' },
     ],
     bentoCards: [
       {
@@ -535,7 +546,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         name: 'Impressora Térmica Industrial Zebra ZT231 203dpi Ethernet',
         imageUrl: '/images/catalog/zebra-printer.jpg',
         price: 4650,
-        tierNote: 'Faturamento B2B em até 56 dias',
+        tierNote: 'Pagamento Seguro via Pix ou Cartão',
         stockLabel: '7 un. em estoque',
         isVisible: true,
       },
@@ -554,13 +565,13 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
   bomCtaBanner: {
     isVisible: true,
-    eyebrowText: 'Atendimento Corporativo B2B',
-    title: 'Precisa cotar uma lista de materiais (BOM) ou volume industrial?',
+    eyebrowText: 'Atendimento Corporativo & Engenharia',
+    title: 'Precisa cotar uma lista de materiais (BOM) ou volume para sua empresa?',
     subtitle:
-      'Envie sua planilha (.xlsx, .csv) ou liste os Part Numbers. Nossa engenharia responde com preços escalonados, lead time e condições faturadas para seu CNPJ.',
+      'Envie sua planilha (.xlsx, .csv) ou liste os Part Numbers. Nossa equipe responde com proposta personalizada, prazos claros e atendimento dedicado para indústrias e empresas.',
     checklistItems: [
-      'Importação direta Mouser, DigiKey e fabricantes',
-      'Condições faturadas D+30 / D+45 / D+60 para CNPJ',
+      'Proposta formal em PDF com condições sob medida',
+      'Aprovação online em 1 clique',
       'Atendimento técnico especializado por Part Number',
     ],
     gradientFrom: '#18181b',
@@ -572,7 +583,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       textColor: '#09090b',
     },
     secondaryButton: {
-      label: 'Consultar Crédito PJ',
+      label: 'Acessar Carteira Digital',
       href: '/carteira',
       isVisible: true,
     },
@@ -606,13 +617,13 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     bgColor: '#09090b',
     brandTitle: 'INCOMTEC',
     brandDescription:
-      'Catálogo Digital Híbrido PF & PJ para automação industrial, elétrica, redes, impressão e ferramentas.',
+      'Soluções em automação industrial, elétrica, componentes eletrônicos e suprimentos corporativos para indústrias, empresas e profissionais.',
     columns: [
       {
         title: 'Portal do Comprador',
         links: [
           { label: 'Entrar / Minha Conta', href: '/entrar' },
-          { label: 'Cadastro PF e PJ', href: '/cadastro' },
+          { label: 'Cadastro de Conta', href: '/cadastro' },
           { label: 'Dados Fiscais & Endereços', href: '/perfil' },
           { label: 'Meus Pedidos & NF-e', href: '/pedidos' },
         ],
@@ -623,11 +634,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
           { label: 'Minhas Cotações (RFQ)', href: '/cotacoes' },
           { label: 'Nova Cotação / Upload BOM', href: '/cotacoes/nova' },
           { label: 'Lista de Favoritos', href: '/favoritos' },
-          { label: 'Carteira Digital & Crédito PJ', href: '/carteira' },
+          { label: 'Carteira Digital', href: '/carteira' },
         ],
       },
     ],
     securityBadgeText: 'Ambiente Criptografado LGPD',
-    paymentMethodsText: 'Pix · Boleto Híbrido · Faturado PJ · Cartão',
+    paymentMethodsText: 'Pix · Boleto Bancário · Cartão · Pagamento Seguro',
   },
 };

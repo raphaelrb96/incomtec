@@ -59,6 +59,110 @@ body {
   border-radius: 9999px;
 }
 
+/* Animações da Hero & Carrossel Industrial */
+@keyframes heroProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes heroSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes heroImageReveal {
+  from {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.01);
+  }
+}
+
+@keyframes circuitDashFlow {
+  from {
+    stroke-dashoffset: 160;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes robotArticulateLeft {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes robotArticulateRight {
+  0%, 100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes sparkGlint {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+
+.animate-hero-progress {
+  transform-origin: left center;
+  animation: heroProgressFill 4.8s linear forwards;
+}
+
+.animate-hero-slide-in {
+  animation: heroSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-image {
+  animation: heroImageReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-circuit-flow {
+  stroke-dasharray: 18 142;
+  animation: circuitDashFlow 4.2s linear infinite;
+}
+
+.animate-robot-left {
+  transform-origin: 0px 140px;
+  animation: robotArticulateLeft 8s ease-in-out infinite;
+}
+
+.animate-robot-right {
+  transform-origin: 0px 160px;
+  animation: robotArticulateRight 9s ease-in-out infinite;
+}
+
+.animate-spark-glint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkGlint 2.6s ease-in-out infinite;
+}
+
 ::-webkit-scrollbar-thumb:hover {
   background: #f59e0b;
 }

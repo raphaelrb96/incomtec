@@ -32,6 +32,8 @@ export interface OrderItem {
   imageUrl?: string;
   quantity: number;
   unitPrice: number;
+  unitCost?: number; // Custo unitário (CMV) herdado da cotação ou catálogo
+  cmvTotal?: number;
   subtotal: number;
   ncm: string;
   customerReference?: string;

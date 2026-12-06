@@ -185,11 +185,11 @@ export default function CheckoutPage() {
                   <div className="flex items-center justify-between">
                     <ShieldCheck className="w-5 h-5 text-slate-700" />
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                      PJ Crédito
+                      Pagamento Seguro
                     </span>
                   </div>
-                  <p className="text-sm font-bold text-slate-900 mt-2">Boleto Faturado PJ</p>
-                  <p className="text-xs text-slate-500">Prazo 15, 30, 45 ou 60 dias</p>
+                  <p className="text-sm font-bold text-slate-900 mt-2">Boleto Bancário</p>
+                  <p className="text-xs text-slate-500">Para pessoas físicas e empresas</p>
                 </button>
 
                 <button
@@ -208,20 +208,8 @@ export default function CheckoutPage() {
               </div>
 
               {paymentMethod === 'boleto_faturado' && (
-                <div className="pt-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Prazo de faturamento
-                  </label>
-                  <select
-                    value={billingTerm}
-                    onChange={(e) => setBillingTerm(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  >
-                    <option>15 dias</option>
-                    <option>30 dias</option>
-                    <option>45 dias</option>
-                    <option>60 dias</option>
-                  </select>
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                  Boleto bancário gerado com pagamento seguro e emissão de NF-e após compensação.
                 </div>
               )}
 

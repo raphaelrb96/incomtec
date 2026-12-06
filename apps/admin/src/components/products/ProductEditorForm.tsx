@@ -22,10 +22,15 @@ import {
   ShoppingCart,
   Eye,
   Sparkles,
+  AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { productsRepo, categoriesRepo } from '@/lib/firestore/repository';
+import { subscribeBrands } from '@/lib/firestore/brandService';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { formatCurrency, cn } from '@/lib/utils';
+import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
 
 interface TierPriceRow {
   minQuantity: number;
@@ -69,35 +74,65 @@ const TABS: {
 export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
   const router = useRouter();
   const [existingProduct, setExistingProduct] = useState<any>(null);
-  const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
+  const [departments, setDepartments] = useState<
+    Array<{ id: string; name: string; isActive: boolean }>
+  >([]);
   const [allCategories, setAllCategories] = useState<
     Array<{
       id: string;
       name: string;
       departmentId: string;
+      isActive: boolean;
       attributeTemplates?: Array<{ name: string; unit?: string; isFilterable: boolean }>;
     }>
   >([]);
-  const manufacturers: Array<{ id: string; name: string }> = [];
+  const [allBrands, setAllBrands] = useState<
+    Array<{ id: string; name: string; country?: string; code?: string; isActive: boolean }>
+  >([]);
+  const [brandsLoaded, setBrandsLoaded] = useState(false);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const unsubBrands = subscribeBrands(
+      (items) => {
+        setAllBrands(
+          items.map((b) => ({
+            id: b.id,
+            name: b.name,
+            country: b.country,
+            code: b.code,
+            isActive: b.isActive !== false,
+          }))
+        );
+        setBrandsLoaded(true);
+      },
+      () => setBrandsLoaded(true)
+    );
+
     const unsubCat = categoriesRepo.subscribe(
       (docs) => {
-        const depts: Array<{ id: string; name: string }> = [];
+        const depts: Array<{ id: string; name: string; isActive: boolean }> = [];
         const cats: Array<{
           id: string;
           name: string;
           departmentId: string;
+          isActive: boolean;
           attributeTemplates?: Array<{ name: string; unit?: string; isFilterable: boolean }>;
         }> = [];
         docs.forEach((d) => {
           if (d.nodeType === 'department') {
-            depts.push({ id: d.id, name: String(d.name || d.id) });
+            depts.push({
+              id: d.id,
+              name: String(d.name || d.id),
+              isActive: d.isActive !== false,
+            });
           } else {
             cats.push({
               id: d.id,
               name: String(d.name || d.id),
               departmentId: String(d.departmentId || 'geral'),
+              isActive: d.isActive !== false,
               attributeTemplates: Array.isArray(d.attributeTemplates)
                 ? (d.attributeTemplates as Array<{ name: string; unit?: string; isFilterable: boolean }>)
                 : [],
@@ -106,8 +141,9 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
         });
         setDepartments(depts);
         setAllCategories(cats);
+        setCategoriesLoaded(true);
       },
-      () => {}
+      () => setCategoriesLoaded(true)
     );
 
     if (mode === 'edit' && productId) {
@@ -119,7 +155,10 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
         .catch(() => {});
     }
 
-    return () => unsubCat();
+    return () => {
+      unsubCat();
+      unsubBrands();
+    };
   }, [mode, productId]);
 
   const [activeTab, setActiveTab] = useState<EditorTab>('geral');
@@ -129,13 +168,13 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
   const [sku, setSku] = useState(existingProduct?.sku ?? '');
   const [partNumber, setPartNumber] = useState(existingProduct?.partNumber ?? '');
   const [departmentId, setDepartmentId] = useState(
-    existingProduct?.departmentId ?? departments[0]?.id ?? ''
+    existingProduct?.departmentId ?? ''
   );
   const [categoryId, setCategoryId] = useState(
-    existingProduct?.categoryId ?? allCategories[0]?.id ?? ''
+    existingProduct?.categoryId ?? ''
   );
   const [manufacturerId, setManufacturerId] = useState(
-    existingProduct?.manufacturerId ?? manufacturers[0]?.id ?? ''
+    existingProduct?.manufacturerId ?? ''
   );
   const [condition, setCondition] = useState(existingProduct?.condition ?? 'new');
   const [status, setStatus] = useState(existingProduct?.status ?? 'draft');
@@ -163,8 +202,12 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
     existingProduct?.specifications ?? []
   );
 
-  // Docs
+  // Docs & Mídia
   const [documents, setDocuments] = useState<DocRow[]>(existingProduct?.documents ?? []);
+  const [productImages, setProductImages] = useState<string[]>(
+    existingProduct?.thumbnailUrl ? [existingProduct.thumbnailUrl] : []
+  );
+  const [mediaModalMode, setMediaModalMode] = useState<'gallery' | 'doc' | null>(null);
   const [newDocTitle, setNewDocTitle] = useState('');
   const [newDocType, setNewDocType] = useState('datasheet');
 
@@ -191,10 +234,83 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
   const [newRelatedInput, setNewRelatedInput] = useState('');
   const [newCrossRefInput, setNewCrossRefInput] = useState('');
 
-  // Categorias filtradas pelo departamento
+  const manufacturers = useMemo(() => allBrands.filter((b) => b.isActive), [allBrands]);
+  const activeDepartments = useMemo(() => departments.filter((d) => d.isActive), [departments]);
+
+  // Hidratar estado quando existingProduct carrega assincronamente no modo edit
+  useEffect(() => {
+    if (!existingProduct) return;
+    setName(existingProduct.name ?? '');
+    setSku(existingProduct.sku ?? '');
+    setPartNumber(existingProduct.partNumber ?? '');
+    if (existingProduct.departmentId !== undefined) setDepartmentId(existingProduct.departmentId ?? '');
+    if (existingProduct.categoryId !== undefined) setCategoryId(existingProduct.categoryId ?? '');
+    if (existingProduct.manufacturerId !== undefined) {
+      setManufacturerId(existingProduct.manufacturerId ?? '');
+    }
+    if (existingProduct.condition) setCondition(existingProduct.condition);
+    if (existingProduct.status) setStatus(existingProduct.status);
+    setNcm(existingProduct.ncm ?? '');
+    setEan(existingProduct.ean ?? '');
+    setOriginCountry(existingProduct.originCountry ?? 'Alemanha');
+    setShortDescription(existingProduct.shortDescription ?? '');
+    setDescription(existingProduct.description ?? '');
+    if (existingProduct.basePrice !== undefined) setBasePrice(Number(existingProduct.basePrice));
+    if (existingProduct.moq !== undefined) setMoq(Number(existingProduct.moq));
+    if (existingProduct.orderMultiple !== undefined) setOrderMultiple(Number(existingProduct.orderMultiple));
+    if (existingProduct.requiresQuoteOnly !== undefined) {
+      setRequiresQuoteOnly(Boolean(existingProduct.requiresQuoteOnly));
+    }
+    if (Array.isArray(existingProduct.tierPrices) && existingProduct.tierPrices.length > 0) {
+      setTierPrices(existingProduct.tierPrices);
+    }
+    if (Array.isArray(existingProduct.specifications)) setSpecifications(existingProduct.specifications);
+    if (Array.isArray(existingProduct.documents)) setDocuments(existingProduct.documents);
+    const hydratedImages =
+      Array.isArray(existingProduct.images) && existingProduct.images.length > 0
+        ? existingProduct.images.filter(Boolean)
+        : Array.isArray(existingProduct.media) && existingProduct.media.length > 0
+          ? existingProduct.media.map((m: { url?: string }) => m.url).filter(Boolean)
+          : existingProduct.thumbnailUrl
+            ? [existingProduct.thumbnailUrl]
+            : existingProduct.imageUrl
+              ? [existingProduct.imageUrl]
+              : [];
+    if (hydratedImages.length > 0) setProductImages(hydratedImages);
+    if (existingProduct.stockSummary?.fulfillmentMode) {
+      setFulfillmentMode(existingProduct.stockSummary.fulfillmentMode);
+    }
+    if (existingProduct.stockSummary?.allowBackorderPurchase !== undefined) {
+      setAllowBackorderPurchase(Boolean(existingProduct.stockSummary.allowBackorderPurchase));
+    }
+    if (existingProduct.stockSummary?.supplierAvailable !== undefined) {
+      setSupplierStock(Number(existingProduct.stockSummary.supplierAvailable));
+    }
+    if (existingProduct.stockAvailable !== undefined) {
+      setStockAvailable(Number(existingProduct.stockAvailable));
+    } else if (existingProduct.stockSummary?.totalAvailable !== undefined) {
+      setStockAvailable(Number(existingProduct.stockSummary.totalAvailable));
+    }
+    if (existingProduct.minStock !== undefined) setMinStock(Number(existingProduct.minStock));
+    if (existingProduct.leadTimeDays !== undefined) {
+      setLeadTimeDays(Number(existingProduct.leadTimeDays));
+    } else if (existingProduct.stockSummary?.leadTimeDays !== undefined) {
+      setLeadTimeDays(Number(existingProduct.stockSummary.leadTimeDays));
+    }
+    if (existingProduct.weightKg !== undefined) setWeightKg(Number(existingProduct.weightKg));
+    if (Array.isArray(existingProduct.relatedProductSkus)) setRelatedSkus(existingProduct.relatedProductSkus);
+    if (Array.isArray(existingProduct.crossReferenceSkus)) setCrossRefSkus(existingProduct.crossReferenceSkus);
+  }, [existingProduct]);
+
+  // Categorias ativas filtradas pelo departamento
   const availableCategories = useMemo(
-    () => allCategories.filter((c) => c.departmentId === departmentId),
+    () => allCategories.filter((c) => c.isActive && c.departmentId === departmentId),
     [allCategories, departmentId]
+  );
+
+  const selectedDepartmentObj = useMemo(
+    () => departments.find((d) => d.id === departmentId),
+    [departments, departmentId]
   );
 
   const selectedCategoryObj = useMemo(
@@ -202,15 +318,72 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
     [allCategories, categoryId]
   );
 
+  const selectedBrandObj = useMemo(
+    () => allBrands.find((b) => b.id === manufacturerId),
+    [allBrands, manufacturerId]
+  );
+
+  const departmentIssue = useMemo(() => {
+    if (!categoriesLoaded || !departmentId) return null;
+    if (!selectedDepartmentObj) {
+      return {
+        type: 'missing' as const,
+        message: 'Departamento excluído do catálogo. Selecione um departamento ativo.',
+      };
+    }
+    if (!selectedDepartmentObj.isActive) {
+      return {
+        type: 'inactive' as const,
+        message: `Departamento "${selectedDepartmentObj.name}" está desativado. Selecione um ativo ou reative-o.`,
+      };
+    }
+    return null;
+  }, [categoriesLoaded, departmentId, selectedDepartmentObj]);
+
+  const categoryIssue = useMemo(() => {
+    if (!categoriesLoaded || !categoryId) return null;
+    if (!selectedCategoryObj) {
+      return {
+        type: 'missing' as const,
+        message: 'Categoria excluída do catálogo. Selecione uma categoria válida.',
+      };
+    }
+    if (!selectedCategoryObj.isActive) {
+      return {
+        type: 'inactive' as const,
+        message: `Categoria "${selectedCategoryObj.name}" está desativada. Reatribua antes de publicar.`,
+      };
+    }
+    return null;
+  }, [categoriesLoaded, categoryId, selectedCategoryObj]);
+
+  const manufacturerIssue = useMemo(() => {
+    if (!brandsLoaded || !manufacturerId) return null;
+    if (!selectedBrandObj) {
+      return {
+        type: 'missing' as const,
+        message: `Marca "${existingProduct?.manufacturerName || manufacturerId}" não existe mais no cadastro.`,
+      };
+    }
+    if (!selectedBrandObj.isActive) {
+      return {
+        type: 'inactive' as const,
+        message: `Marca "${selectedBrandObj.name}" está inativa no sistema. Selecione outra ou reative a marca.`,
+      };
+    }
+    return null;
+  }, [brandsLoaded, manufacturerId, selectedBrandObj, existingProduct]);
+
+  const hasTaxonomyOrBrandIssue = Boolean(departmentIssue || categoryIssue || manufacturerIssue);
+
   const selectedManufacturerName =
-    manufacturers.find((m) => m.id === manufacturerId)?.name ?? 'FABRICANTE';
+    selectedBrandObj?.name ??
+    (manufacturerId ? existingProduct?.manufacturerName || 'MARCA REMOVIDA' : 'FABRICANTE');
 
   const handleDepartmentChange = (nextDeptId: string) => {
     setDepartmentId(nextDeptId);
-    const firstCat = allCategories.find((c) => c.departmentId === nextDeptId);
-    if (firstCat) {
-      setCategoryId(firstCat.id);
-    }
+    const firstCat = allCategories.find((c) => c.isActive && c.departmentId === nextDeptId);
+    setCategoryId(firstCat ? firstCat.id : '');
   };
 
   const handleLoadCategoryTemplate = () => {
@@ -236,21 +409,130 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
     toast.success(`${toAdd.length} atributos da categoria carregados`);
   };
 
-  const handleSave = (publish: boolean) => {
-    if (!partNumber.trim() || !name.trim()) {
+  const handleSave = async (publish: boolean) => {
+    if (!partNumber.trim() || !name.trim() || !manufacturerId) {
       toast.error('Campos obrigatórios pendentes', {
-        description: 'Preencha ao menos o Part Number (MPN) e o Nome Técnico na aba Geral.',
+        description:
+          'Preencha o Part Number (MPN), Nome Técnico e selecione a Marca / Fabricante na aba Geral.',
       });
       setActiveTab('geral');
       return;
     }
+    if (publish && hasTaxonomyOrBrandIssue) {
+      toast.error('Corrija os vínculos pendentes antes de publicar', {
+        description:
+          'Este produto aponta para uma Marca, Departamento ou Categoria removida ou desativada.',
+      });
+      setActiveTab('geral');
+      return;
+    }
+
+    const cleanPartNumber = partNumber.trim();
+    const cleanSku = sku.trim() || cleanPartNumber;
     const nextStatus = publish ? (requiresQuoteOnly ? 'quote_only' : 'published') : 'draft';
-    setStatus(nextStatus);
-    toast.success(publish ? 'Produto publicado no catálogo!' : 'Rascunho salvo com sucesso', {
-      description: `${partNumber} salvo e pronto para exibição na loja.`,
-    });
-    if (mode === 'create') {
-      router.push('/produtos');
+    const resolvedSlug =
+      existingProduct?.slug ||
+      `${cleanPartNumber}-${name}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    const primaryImage = productImages[0] ?? '';
+
+    const payload = {
+      sku: cleanSku,
+      partNumber: cleanPartNumber,
+      partNumberNormalized: cleanPartNumber.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(),
+      name: name.trim(),
+      slug: resolvedSlug,
+      departmentId: departmentId || 'geral',
+      departmentName:
+        selectedDepartmentObj?.name ?? existingProduct?.departmentName ?? 'Geral',
+      categoryId: categoryId || 'geral',
+      categoryName:
+        selectedCategoryObj?.name ?? existingProduct?.categoryName ?? 'Geral',
+      manufacturerId,
+      manufacturerName:
+        selectedBrandObj?.name ??
+        existingProduct?.manufacturerName ??
+        selectedManufacturerName,
+      condition,
+      status: nextStatus,
+      ncm: ncm.trim(),
+      ean: ean.trim(),
+      originCountry: originCountry.trim(),
+      shortDescription: shortDescription.trim(),
+      description: description.trim(),
+      basePrice: Number(basePrice) || 0,
+      moq: Number(moq) || 1,
+      orderMultiple: Number(orderMultiple) || 1,
+      requiresQuoteOnly,
+      tierPrices: tierPrices.filter((t) => Number(t.minQuantity) > 0),
+      specifications: specifications.filter((s) => s.name.trim()),
+      documents,
+      images: productImages,
+      thumbnailUrl: primaryImage,
+      imageUrl: primaryImage,
+      media: productImages.map((url, index) => ({
+        id: `media-${index + 1}`,
+        type: 'image',
+        url,
+        isPrimary: index === 0,
+        order: index,
+      })),
+      stockAvailable: Number(stockAvailable) || 0,
+      stockQuantity: Number(stockAvailable) || 0,
+      supplierStock: Number(supplierStock) || 0,
+      minStock: Number(minStock) || 0,
+      leadTimeDays: Number(leadTimeDays) || 0,
+      weightKg: Number(weightKg) || 0,
+      stockSummary: {
+        fulfillmentMode,
+        totalAvailable: Number(stockAvailable) || 0,
+        inStock: (Number(stockAvailable) || 0) > 0,
+        allowBackorderPurchase,
+        leadTimeDays: Number(leadTimeDays) || 0,
+        supplierAvailable: Number(supplierStock) || 0,
+      },
+      relatedProductSkus: relatedSkus,
+      crossReferenceSkus: crossRefSkus,
+      hasDatasheet: documents.some((d) => d.type === 'datasheet'),
+      hasCad3d: documents.some((d) => d.type === 'cad_step' || d.type === 'schematic'),
+    };
+
+    try {
+      setSaving(true);
+      if (mode === 'edit' && productId) {
+        await productsRepo.set(productId, payload, true);
+      } else {
+        await productsRepo.create(payload);
+      }
+      setStatus(nextStatus);
+      if (!publish && hasTaxonomyOrBrandIssue) {
+        toast.warning('Rascunho salvo no Firestore com vínculos pendentes', {
+          description:
+            'Atualize a Marca, Departamento ou Categoria inativa na aba Geral antes de publicar no site.',
+        });
+      } else {
+        toast.success(
+          publish ? 'Produto publicado no catálogo!' : 'Rascunho salvo no Firestore!',
+          {
+            description: `${cleanPartNumber} salvo e sincronizado com sucesso.`,
+          }
+        );
+      }
+      if (mode === 'create') {
+        router.push('/produtos');
+      }
+    } catch (err) {
+      console.error('Erro ao salvar produto:', err);
+      toast.error('Erro ao salvar produto no Firestore', {
+        description:
+          err instanceof Error ? err.message : 'Verifique sua conexão e permissões.',
+      });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -275,18 +557,28 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
           </Link>
           <button
             type="button"
+            disabled={saving}
             onClick={() => handleSave(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 disabled:opacity-50 text-xs font-semibold transition cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5" />
+            {saving ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Save className="w-3.5 h-3.5" />
+            )}
             <span>Salvar Rascunho</span>
           </button>
           <button
             type="button"
+            disabled={saving}
             onClick={() => handleSave(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-semibold transition cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5" />
+            {saving ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Globe className="w-3.5 h-3.5" />
+            )}
             <span>Publicar no Site</span>
           </button>
         </div>
@@ -367,53 +659,108 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                   />
                 </div>
 
+                {/* Alerta de Integridade Referencial (Marca / Departamento / Categoria removida ou inativa) */}
+                {hasTaxonomyOrBrandIssue && (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex items-start gap-3">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1 text-xs">
+                      <p className="font-bold text-amber-300">
+                        Vínculo órfão ou desativado detectado neste produto
+                      </p>
+                      <p className="text-zinc-300 leading-relaxed">
+                        Uma ou mais referências salvas anteriormente foram removidas ou desativadas no catálogo. Selecione opções ativas abaixo antes de publicar o produto na loja.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Hierarquia Departamento -> Categoria -> Fabricante */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-300 block">
                       Departamento
                     </label>
-                    <select
+                    <FilterSelect
                       value={departmentId}
-                      onChange={(e) => handleDepartmentChange(e.target.value)}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                    >
-                      {departments.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={handleDepartmentChange}
+                      placeholder="Selecione um departamento..."
+                      searchable
+                      clearable={false}
+                      searchPlaceholder="Buscar departamento..."
+                      buttonClassName={cn(
+                        'w-full justify-between',
+                        departmentIssue && 'border-amber-500/60 bg-amber-500/5 text-amber-200'
+                      )}
+                      options={activeDepartments.map((d) => ({
+                        value: d.id,
+                        label: d.name,
+                      }))}
+                    />
+                    {departmentIssue && (
+                      <p className="text-[11px] text-amber-400 flex items-center gap-1 leading-snug">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>{departmentIssue.message}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-300 block">Categoria</label>
-                    <select
+                    <FilterSelect
                       value={categoryId}
-                      onChange={(e) => setCategoryId(e.target.value)}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                    >
-                      {availableCategories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setCategoryId}
+                      placeholder={
+                        availableCategories.length > 0
+                          ? 'Selecione uma categoria...'
+                          : 'Nenhuma categoria ativa neste depto'
+                      }
+                      searchable
+                      clearable={false}
+                      searchPlaceholder="Buscar categoria..."
+                      buttonClassName={cn(
+                        'w-full justify-between',
+                        categoryIssue && 'border-amber-500/60 bg-amber-500/5 text-amber-200'
+                      )}
+                      options={availableCategories.map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                      }))}
+                    />
+                    {categoryIssue && (
+                      <p className="text-[11px] text-amber-400 flex items-center gap-1 leading-snug">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>{categoryIssue.message}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-zinc-300 block">Fabricante</label>
-                    <select
+                    <label className="text-xs font-semibold text-zinc-300 block">
+                      Marca / Fabricante *
+                    </label>
+                    <FilterSelect
                       value={manufacturerId}
-                      onChange={(e) => setManufacturerId(e.target.value)}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                    >
-                      {manufacturers.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setManufacturerId}
+                      placeholder="Selecione uma marca..."
+                      searchable
+                      clearable={false}
+                      searchPlaceholder="Buscar marca ou país..."
+                      buttonClassName={cn(
+                        'w-full justify-between',
+                        manufacturerIssue && 'border-rose-500/60 bg-rose-500/5 text-rose-200'
+                      )}
+                      options={manufacturers.map((m) => ({
+                        value: m.id,
+                        label: m.name,
+                        description: [m.code, m.country].filter(Boolean).join(' • '),
+                      }))}
+                    />
+                    {manufacturerIssue && (
+                      <p className="text-[11px] text-rose-400 flex items-center gap-1 leading-snug">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>{manufacturerIssue.message}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -775,15 +1122,45 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                   Galeria de Imagens, 360°, Datasheets PDF & Modelos CAD 3D (STEP)
                 </h2>
 
-                <div className="border-2 border-dashed border-zinc-700 hover:border-amber-500/60 rounded-xl p-8 text-center bg-zinc-900/40 transition">
-                  <Upload className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
+                <button
+                  type="button"
+                  onClick={() => setMediaModalMode('gallery')}
+                  className="w-full border-2 border-dashed border-zinc-700 hover:border-amber-500/60 rounded-xl p-8 text-center bg-zinc-900/40 transition cursor-pointer"
+                >
+                  <Upload className="w-8 h-8 text-amber-400 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-zinc-200">
-                    Arraste fotos em alta resolução, imagens 360° ou desenhos 3D
+                    Abrir Biblioteca de Mídia (Imagens & Vídeos)
                   </p>
                   <p className="text-[11px] text-zinc-500 mt-1">
-                    Envio seguro com carregamento rápido para os clientes da loja
+                    Escolha mídias existentes ou envie novos arquivos para o produto
                   </p>
-                </div>
+                </button>
+
+                {productImages.length > 0 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                    {productImages.map((imgUrl, idx) => (
+                      <div
+                        key={`${imgUrl}-${idx}`}
+                        className="relative group rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 h-20"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Mídia ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProductImages((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="absolute top-1 right-1 p-1 rounded bg-black/70 text-zinc-300 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <h3 className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
@@ -810,24 +1187,11 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     </select>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!newDocTitle.trim()) return;
-                        setDocuments((prev) => [
-                          ...prev,
-                          {
-                            id: `doc-${Date.now()}`,
-                            title: newDocTitle.trim(),
-                            type: newDocType,
-                            url: `https://storage.incomtec.com.br/docs/${partNumber || 'sku'}.pdf`,
-                          },
-                        ]);
-                        setNewDocTitle('');
-                        toast.success('Documento técnico vinculado');
-                      }}
+                      onClick={() => setMediaModalMode('doc')}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Anexar</span>
+                      <span>Selecionar / Enviar Anexo</span>
                     </button>
                   </div>
 
@@ -1207,6 +1571,54 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
           </div>
         </div>
       </div>
+
+      <MediaLibraryModal
+        open={mediaModalMode !== null}
+        onClose={() => setMediaModalMode(null)}
+        acceptedTypes={
+          mediaModalMode === 'gallery'
+            ? ['image', 'video']
+            : ['pdf', 'document', 'spreadsheet', 'other']
+        }
+        defaultFolder={mediaModalMode === 'gallery' ? 'produtos' : 'documentos'}
+        title={
+          mediaModalMode === 'gallery'
+            ? 'Biblioteca de Mídia — Imagens e Vídeos do Produto'
+            : 'Biblioteca de Mídia — Documentos e Anexos Técnicos'
+        }
+        aiContext={
+          name.trim() || partNumber.trim()
+            ? {
+                entityType: 'product',
+                entityName: name.trim() || partNumber.trim(),
+                secondaryName:
+                  selectedManufacturerName !== 'FABRICANTE'
+                    ? selectedManufacturerName
+                    : undefined,
+              }
+            : undefined
+        }
+        onSelect={(asset) => {
+          if (mediaModalMode === 'gallery') {
+            setProductImages((prev) =>
+              prev.includes(asset.url) ? prev : [...prev, asset.url]
+            );
+            toast.success(`Mídia "${asset.name}" adicionada à galeria.`);
+          } else {
+            setDocuments((prev) => [
+              ...prev,
+              {
+                id: `doc-${Date.now()}`,
+                title: newDocTitle.trim() || asset.name,
+                type: newDocType,
+                url: asset.url,
+              },
+            ]);
+            setNewDocTitle('');
+            toast.success(`Documento "${asset.name}" vinculado.`);
+          }
+        }}
+      />
     </AdminShell>
   );
 }

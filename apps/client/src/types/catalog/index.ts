@@ -49,6 +49,7 @@ export interface Department extends BaseEntity {
   description?: string;
   iconName?: string; // Nome do ícone Lucide ou URL customizada
   iconUrl?: string;
+  coverImageUrl?: string; // Imagem de capa principal exibida na vitrine pública
   bannerUrl?: string;
   order: number;
   isActive: boolean;
@@ -94,6 +95,7 @@ export interface Category extends BaseEntity {
   hierarchyPath: string[]; // Ex: ["automacao-industrial", "clps", "modulos-es"]
   description?: string;
   iconUrl?: string;
+  coverImageUrl?: string; // Imagem de capa da categoria exibida na vitrine pública
   bannerUrl?: string;
   order: number;
   isActive: boolean;
@@ -181,6 +183,7 @@ export interface Product extends BaseEntity {
 
   // Preço e Quantidade (Inspiração Mouser / DigiKey)
   basePrice: number;
+  unitCost?: number; // Custo unitário de aquisição (CMV padrão)
   tierPrices: TierPrice[]; // Escalonamento de preço por volume
   moq: number; // Minimum Order Quantity (Quantidade Mínima)
   orderMultiple: number; // Múltiplo de compra (ex: de 10 em 10)

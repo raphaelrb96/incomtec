@@ -3,7 +3,11 @@ import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SiteConfigProvider } from "@/contexts/SiteConfigContext";
+import { CommerceProvider } from "@/contexts/CommerceContext";
 import { SplashScreen } from "@/components/SplashScreen";
+import { AuthQuickModal } from "@/components/modals/AuthQuickModal";
+import { QuickCartDrawer } from "@/components/modals/QuickCartDrawer";
+import { QuickFavoritesDrawer } from "@/components/modals/QuickFavoritesDrawer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -91,7 +95,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <Suspense fallback={<SplashScreen />}>
           <SiteConfigProvider>
-            <AuthProvider appEnv="client">{children}</AuthProvider>
+            <AuthProvider appEnv="client">
+              <CommerceProvider>
+                {children}
+                <AuthQuickModal />
+                <QuickCartDrawer />
+                <QuickFavoritesDrawer />
+              </CommerceProvider>
+            </AuthProvider>
           </SiteConfigProvider>
         </Suspense>
       </body>

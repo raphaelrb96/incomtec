@@ -23,9 +23,14 @@ import {
   FileSpreadsheet,
   SlidersHorizontal,
   Cpu,
+  FolderOpen,
+  ChevronDown,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
-import { productsRepo, categoriesRepo } from '@/lib/firestore/repository';
+import { productsRepo, categoriesRepo, brandsRepo } from '@/lib/firestore/repository';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+import { SideDrawer } from '@/components/ui/SideDrawer';
+import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -56,6 +61,46 @@ const CONDITION_LABELS: Record<string, string> = {
   surplus: 'Surplus',
 };
 
+const IMPORT_SCHEMA_COLUMNS: Array<{
+  key: string;
+  required: boolean;
+  type: string;
+  example: string;
+}> = [
+  { key: 'sku', required: true, type: 'texto', example: 'INC-SEN-0042' },
+  { key: 'partNumber', required: true, type: 'texto', example: 'E2B-M12KS04-WP-B1' },
+  { key: 'name', required: true, type: 'texto', example: 'Sensor Indutivo M12 4mm PNP' },
+  { key: 'manufacturerName', required: true, type: 'texto', example: 'Omron' },
+  { key: 'departmentName', required: true, type: 'texto', example: 'Automação Industrial' },
+  { key: 'categoryName', required: true, type: 'texto', example: 'Sensores Indutivos' },
+  { key: 'basePrice', required: true, type: 'número', example: '189.90' },
+  { key: 'condition', required: false, type: 'new | refurbished | surplus', example: 'new' },
+  { key: 'status', required: false, type: 'published | draft | quote_only', example: 'published' },
+  { key: 'ncm', required: false, type: 'texto', example: '8536.50.90' },
+  { key: 'ean', required: false, type: 'texto', example: '4547648123456' },
+  { key: 'originCountry', required: false, type: 'texto', example: 'Japão' },
+  { key: 'moq', required: false, type: 'inteiro', example: '1' },
+  { key: 'orderMultiple', required: false, type: 'inteiro', example: '1' },
+  { key: 'requiresQuoteOnly', required: false, type: 'true | false', example: 'false' },
+  { key: 'tierPrices', required: false, type: 'qtd:preço|...', example: '10:175.00|50:159.90' },
+  { key: 'stockAvailable', required: false, type: 'inteiro', example: '45' },
+  { key: 'minStock', required: false, type: 'inteiro', example: '5' },
+  { key: 'leadTimeDays', required: false, type: 'inteiro', example: '3' },
+  { key: 'fulfillmentMode', required: false, type: 'hybrid | local_stock | supplier_stock | made_to_order', example: 'hybrid' },
+  { key: 'allowBackorderPurchase', required: false, type: 'true | false', example: 'true' },
+  { key: 'weightKg', required: false, type: 'número', example: '0.18' },
+  { key: 'lengthCm', required: false, type: 'número', example: '8' },
+  { key: 'widthCm', required: false, type: 'número', example: '4' },
+  { key: 'heightCm', required: false, type: 'número', example: '4' },
+  { key: 'shortDescription', required: false, type: 'texto', example: 'Sensor indutivo cilíndrico M12 IP67' },
+  { key: 'description', required: false, type: 'texto', example: 'Sensor de proximidade indutivo...' },
+  { key: 'imageUrl', required: false, type: 'url', example: 'https://...' },
+  { key: 'datasheetUrl', required: false, type: 'url', example: 'https://...' },
+  { key: 'specifications', required: false, type: 'Nome:Valor;...', example: 'Tensão:24VDC;Proteção:IP67' },
+  { key: 'relatedProductSkus', required: false, type: 'sku1;sku2', example: 'INC-CAB-0010' },
+  { key: 'crossReferenceSkus', required: false, type: 'sku1;sku2', example: 'XS612B1PAL2' },
+];
+
 export default function ProductsCatalogPage() {
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('all');
@@ -63,6 +108,7 @@ export default function ProductsCatalogPage() {
   const [selectedManufacturer, setSelectedManufacturer] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
+  const [onlyOrphans, setOnlyOrphans] = useState(false);
 
   // Seleção em lote e overrides locais da sessão
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -71,13 +117,31 @@ export default function ProductsCatalogPage() {
 
   // Modais
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importMediaModalOpen, setImportMediaModalOpen] = useState(false);
+  const [selectedImportFileName, setSelectedImportFileName] = useState('');
+  const [selectedImportFileUrl, setSelectedImportFileUrl] = useState('');
+  const [promptDeptId, setPromptDeptId] = useState<string>('all');
+  const [promptCatId, setPromptCatId] = useState<string>('all');
+  const [schemaExpanded, setSchemaExpanded] = useState(false);
   const [bulkPriceModalOpen, setBulkPriceModalOpen] = useState(false);
   const [bulkPercent, setBulkPercent] = useState<string>('5');
 
   const [rawProducts, setRawProducts] = useState<MockProduct[]>([]);
   const [allCategories, setAllCategories] = useState<
-    Array<{ id: string; name: string; departmentId: string; productCount: number }>
+    Array<{
+      id: string;
+      name: string;
+      departmentId: string;
+      productCount: number;
+      isActive: boolean;
+      isDept: boolean;
+    }>
   >([]);
+  const [registeredBrands, setRegisteredBrands] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
+  const [catsLoaded, setCatsLoaded] = useState(false);
+  const [brandsLoaded, setBrandsLoaded] = useState(false);
 
   useEffect(() => {
     const unsubProd = productsRepo.subscribe(
@@ -89,6 +153,7 @@ export default function ProductsCatalogPage() {
             sku: String(p.sku || p.id),
             partNumber: String(p.partNumber || p.sku || '—'),
             name: String(p.name || p.title || 'Produto sem nome'),
+            manufacturerId: p.manufacturerId ? String(p.manufacturerId) : '',
             manufacturerName: String(p.manufacturerName || p.manufacturer || 'Diversos'),
             departmentId: String(p.departmentId || 'geral'),
             categoryId: String(p.categoryId || 'geral'),
@@ -117,41 +182,101 @@ export default function ProductsCatalogPage() {
             name: String(c.name || c.id),
             departmentId: String(c.departmentId || 'geral'),
             productCount: Number(c.productCount ?? 0),
+            isActive: c.isActive !== false,
+            isDept: c.nodeType === 'department',
           }))
         );
+        setCatsLoaded(true);
       },
-      () => setAllCategories([])
+      () => {
+        setAllCategories([]);
+        setCatsLoaded(true);
+      }
+    );
+
+    const unsubBrands = brandsRepo.subscribe(
+      (items) => {
+        setRegisteredBrands(
+          items
+            .filter((b) => b.isActive !== false)
+            .map((b) => ({ id: b.id, name: String(b.name || b.id) }))
+        );
+        setBrandsLoaded(true);
+      },
+      () => {
+        setRegisteredBrands([]);
+        setBrandsLoaded(true);
+      }
     );
 
     return () => {
       unsubProd();
       unsubCat();
+      unsubBrands();
     };
   }, []);
 
   const departments = useMemo(() => {
-    const map = new Map<string, string>();
-    rawProducts.forEach((p) => map.set(p.departmentId, p.departmentId));
-    return Array.from(map.entries()).map(([id, name]) => ({
-      id,
-      name,
-      productCount: rawProducts.filter((p) => p.departmentId === id).length,
-      categoryCount: allCategories.filter((c) => c.departmentId === id).length,
-    }));
+    const map = new Map<string, { id: string; name: string; productCount: number }>();
+    allCategories
+      .filter((c) => c.isDept && c.isActive)
+      .forEach((d) => {
+        map.set(d.id, {
+          id: d.id,
+          name: d.name,
+          productCount: rawProducts.filter((p) => p.departmentId === d.id).length || d.productCount,
+        });
+      });
+    rawProducts.forEach((p) => {
+      if (p.departmentId && p.departmentId !== 'geral' && !map.has(p.departmentId)) {
+        map.set(p.departmentId, {
+          id: p.departmentId,
+          name: (p as unknown as { departmentName?: string }).departmentName || p.departmentId,
+          productCount: rawProducts.filter((x) => x.departmentId === p.departmentId).length,
+        });
+      }
+    });
+    return Array.from(map.values())
+      .map((d) => ({
+        ...d,
+        categoryCount: allCategories.filter((c) => !c.isDept && c.departmentId === d.id).length,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   }, [rawProducts, allCategories]);
 
   const manufacturers = useMemo(() => {
-    const set = new Set<string>();
+    const map = new Map<string, string>();
+    registeredBrands.forEach((b) => map.set(b.id, b.name));
     rawProducts.forEach((p) => {
-      if (p.manufacturerName) set.add(p.manufacturerName);
+      if (p.manufacturerName && !Array.from(map.values()).includes(p.manufacturerName)) {
+        map.set(p.manufacturerName, p.manufacturerName);
+      }
     });
-    return Array.from(set).map((name) => ({ id: name, name }));
-  }, [rawProducts]);
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [registeredBrands, rawProducts]);
+
+  const activeDepartmentIds = useMemo(
+    () => new Set(allCategories.filter((c) => c.isDept && c.isActive).map((c) => c.id)),
+    [allCategories]
+  );
+
+  const activeCategoryIds = useMemo(
+    () => new Set(allCategories.filter((c) => !c.isDept && c.isActive).map((c) => c.id)),
+    [allCategories]
+  );
+
+  const activeBrandIds = useMemo(
+    () => new Set(registeredBrands.map((b) => b.id)),
+    [registeredBrands]
+  );
 
   // Categorias filtradas em cascata pelo Departamento selecionado
   const availableCategories = useMemo(() => {
-    if (selectedDept === 'all') return allCategories;
-    return allCategories.filter((c) => c.departmentId === selectedDept);
+    const active = allCategories.filter((c) => !c.isDept && c.isActive);
+    if (selectedDept === 'all') return active;
+    return active.filter((c) => c.departmentId === selectedDept);
   }, [allCategories, selectedDept]);
 
   const products = useMemo(() => {
@@ -165,8 +290,42 @@ export default function ProductsCatalogPage() {
     });
   }, [rawProducts, statusOverrides, priceMultipliers]);
 
+  const getProductOrphanFlags = React.useCallback(
+    (prod: MockProduct) => {
+      const hasOrphanDept = Boolean(
+        catsLoaded &&
+          prod.departmentId &&
+          prod.departmentId !== 'geral' &&
+          !activeDepartmentIds.has(prod.departmentId)
+      );
+      const hasOrphanCategory = Boolean(
+        catsLoaded &&
+          prod.categoryId &&
+          prod.categoryId !== 'geral' &&
+          !activeCategoryIds.has(prod.categoryId)
+      );
+      const prodManufacturerId = (prod as unknown as { manufacturerId?: string }).manufacturerId;
+      const hasOrphanBrand = Boolean(
+        brandsLoaded && prodManufacturerId && !activeBrandIds.has(prodManufacturerId)
+      );
+      return {
+        hasOrphanDept,
+        hasOrphanCategory,
+        hasOrphanBrand,
+        isOrphan: hasOrphanBrand || hasOrphanDept || hasOrphanCategory,
+      };
+    },
+    [catsLoaded, brandsLoaded, activeDepartmentIds, activeCategoryIds, activeBrandIds]
+  );
+
+  const orphanCount = useMemo(
+    () => products.filter((p) => getProductOrphanFlags(p).isOrphan).length,
+    [products, getProductOrphanFlags]
+  );
+
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
+      if (onlyOrphans && !getProductOrphanFlags(p).isOrphan) return false;
       if (selectedDept !== 'all' && p.departmentId !== selectedDept) return false;
       if (selectedCategory !== 'all' && p.categoryId !== selectedCategory) return false;
       if (selectedManufacturer !== 'all' && p.manufacturerId !== selectedManufacturer) return false;
@@ -185,6 +344,8 @@ export default function ProductsCatalogPage() {
     });
   }, [
     products,
+    onlyOrphans,
+    getProductOrphanFlags,
     selectedDept,
     selectedCategory,
     selectedManufacturer,
@@ -369,93 +530,122 @@ export default function ProductsCatalogPage() {
           </div>
         </section>
 
-        {/* Barra de Filtros em Cascata */}
-        <section className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-md w-full">
+        {/* Barra de Filtros Compacta */}
+        <section className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-xl p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="relative flex-1 min-w-[220px]">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar por código, fabricante, nome ou NCM..."
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500 hidden sm:block" />
-
-              {/* Departamento */}
-              <select
-                value={selectedDept}
-                onChange={(e) => {
-                  setSelectedDept(e.target.value);
-                  setSelectedCategory('all');
-                }}
-                className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] text-zinc-500 font-mono hidden md:inline">
+                {filteredProducts.length} de {products.length} SKU(s)
+              </span>
+              <button
+                type="button"
+                onClick={() => setOnlyOrphans((prev) => !prev)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer',
+                  onlyOrphans
+                    ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                    : orphanCount > 0
+                      ? 'bg-amber-500/10 border-amber-500/40 text-amber-300 hover:bg-amber-500/15'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                )}
+                title="Filtrar produtos cujo departamento, categoria ou marca foi removida/inativada"
               >
-                <option value="all">Todos os Departamentos</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({d.productCount.toLocaleString('pt-BR')})
-                  </option>
-                ))}
-              </select>
-
-              {/* Categoria (em cascata com Departamento) */}
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">Todas as Categorias</option>
-                {availableCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.productCount.toLocaleString('pt-BR')})
-                  </option>
-                ))}
-              </select>
-
-              {/* Fabricante */}
-              <select
-                value={selectedManufacturer}
-                onChange={(e) => setSelectedManufacturer(e.target.value)}
-                className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">Fabricante: Todos</option>
-                {manufacturers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-
-              {/* Condição */}
-              <select
-                value={selectedCondition}
-                onChange={(e) => setSelectedCondition(e.target.value)}
-                className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">Condição: Todas</option>
-                <option value="new">Novo</option>
-                <option value="refurbished">Recondicionado</option>
-                <option value="surplus">Surplus</option>
-              </select>
-
-              {/* Status */}
-              <select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">Status: Todos</option>
-                <option value="published">Publicado</option>
-                <option value="draft">Rascunho</option>
-                <option value="quote_only">Somente Cotação</option>
-                <option value="archived">Arquivado</option>
-              </select>
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>Somente vínculos órfãos</span>
+                <span
+                  className={cn(
+                    'px-1.5 py-0.2 rounded font-mono text-[10px]',
+                    orphanCount > 0
+                      ? 'bg-amber-500/20 text-amber-200'
+                      : 'bg-zinc-800 text-zinc-400'
+                  )}
+                >
+                  {orphanCount}
+                </span>
+              </button>
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            <FilterSelect
+              value={selectedDept}
+              onChange={(nextDept) => {
+                setSelectedDept(nextDept);
+                setSelectedCategory('all');
+              }}
+              allLabel="Todos os Deptos"
+              searchable
+              searchPlaceholder="Buscar departamento..."
+              buttonClassName="w-full justify-between"
+              options={departments.map((d) => ({
+                value: d.id,
+                label: d.name,
+                count: d.productCount,
+              }))}
+            />
+
+            <FilterSelect
+              value={selectedCategory}
+              onChange={setSelectedCategory}
+              allLabel="Todas as Categorias"
+              searchable
+              searchPlaceholder="Buscar categoria..."
+              buttonClassName="w-full justify-between"
+              options={availableCategories.map((c) => ({
+                value: c.id,
+                label: c.name,
+                count: c.productCount,
+              }))}
+            />
+
+            <FilterSelect
+              value={selectedManufacturer}
+              onChange={setSelectedManufacturer}
+              allLabel="Todos Fabricantes"
+              searchable
+              searchPlaceholder="Buscar fabricante..."
+              buttonClassName="w-full justify-between"
+              options={manufacturers.map((m) => ({
+                value: m.id,
+                label: m.name,
+              }))}
+            />
+
+            <FilterSelect
+              value={selectedCondition}
+              onChange={setSelectedCondition}
+              allLabel="Todas Condições"
+              buttonClassName="w-full justify-between"
+              options={[
+                { value: 'new', label: 'Novo' },
+                { value: 'refurbished', label: 'Recondicionado' },
+                { value: 'surplus', label: 'Surplus' },
+              ]}
+            />
+
+            <FilterSelect
+              value={selectedStatus}
+              onChange={setSelectedStatus}
+              allLabel="Todos os Status"
+              buttonClassName="w-full justify-between"
+              options={[
+                { value: 'published', label: 'Publicado' },
+                { value: 'draft', label: 'Rascunho' },
+                { value: 'quote_only', label: 'Somente Cotação' },
+                { value: 'archived', label: 'Arquivado' },
+              ]}
+            />
           </div>
         </section>
 
@@ -488,6 +678,12 @@ export default function ProductsCatalogPage() {
                 prod.tierPrices.length > 1
                   ? prod.tierPrices[prod.tierPrices.length - 1]
                   : null;
+              const {
+                hasOrphanBrand,
+                hasOrphanDept,
+                hasOrphanCategory,
+                isOrphan: hasOrphanLink,
+              } = getProductOrphanFlags(prod);
 
               return (
                 <div
@@ -581,7 +777,7 @@ export default function ProductsCatalogPage() {
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-[10px] font-bold uppercase text-amber-400">
                           {prod.manufacturerName}
                         </span>
@@ -592,6 +788,22 @@ export default function ProductsCatalogPage() {
                           {prod.categoryName}
                         </span>
                       </div>
+
+                      {hasOrphanLink && (
+                        <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-semibold">
+                          <AlertTriangle className="w-3 h-3 shrink-0" />
+                          <span>
+                            Vínculo órfão:{' '}
+                            {[
+                              hasOrphanBrand && 'Marca',
+                              hasOrphanDept && 'Depto',
+                              hasOrphanCategory && 'Categoria',
+                            ]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </span>
+                        </div>
+                      )}
 
                       <Link
                         href={`/produtos/${prod.id}`}
@@ -773,80 +985,352 @@ export default function ProductsCatalogPage() {
         </div>
       )}
 
-      {/* Modal: Importação em Massa CSV / XLSX */}
-      {importModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-zinc-950 border border-zinc-800 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-sm font-bold text-white">
-                  Importação em Massa de SKUs (CSV / XLSX)
-                </h3>
-              </div>
+      {/* Modal Lateral: Importação em Massa CSV / XLSX */}
+      <SideDrawer
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        title="Importação em Massa de SKUs (CSV / XLSX)"
+        subtitle="Envie planilhas completas com todos os atributos técnicos, comerciais, fiscais e logísticos do catálogo B2B"
+        icon={<FileSpreadsheet className="w-4 h-4 text-emerald-400" />}
+        maxWidthClass="max-w-4xl lg:max-w-5xl"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11px] text-zinc-400">
+              {IMPORT_SCHEMA_COLUMNS.filter((c) => c.required).length} colunas obrigatórias •{' '}
+              {IMPORT_SCHEMA_COLUMNS.length} atributos suportados no esquema
+            </span>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setImportModalOpen(false)}
-                className="text-zinc-400 hover:text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportModalOpen(false);
+                  toast.success('Validação de planilha iniciada', {
+                    description:
+                      'Os produtos serão processados em segundo plano e adicionados ao catálogo.',
+                  });
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+              >
+                Validar Planilha
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs">
-              <div className="border-2 border-dashed border-zinc-700 hover:border-amber-500/60 rounded-xl p-8 text-center bg-zinc-900/40 transition">
-                <Upload className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
-                <p className="font-semibold text-zinc-200">
-                  Arraste sua planilha de catálogo ou clique para selecionar
-                </p>
-                <p className="text-[11px] text-zinc-500 mt-1">
-                  Suporta até 50.000 SKUs por lote com validação automática de Departamento,
-                  Categoria, Part Number e NCM.
-                </p>
-              </div>
+          </div>
+        }
+      >
+        <div className="space-y-5 text-xs">
+          {/* Área de Upload Local + Biblioteca de Mídia */}
+          <div className="rounded-2xl border-2 border-dashed border-zinc-700 hover:border-amber-500/50 bg-zinc-900/40 p-6 text-center space-y-3 transition">
+            <Upload className="w-8 h-8 text-amber-400/80 mx-auto" />
+            <div>
+              <p className="font-bold text-sm text-zinc-100">
+                Selecione uma planilha do computador ou da Biblioteca de Mídia
+              </p>
+              <p className="text-[11px] text-zinc-400 mt-1 max-w-lg mx-auto">
+                Suporta arquivos <span className="font-mono text-zinc-200">.csv</span> e{' '}
+                <span className="font-mono text-zinc-200">.xlsx</span> (até 50.000 SKUs por lote)
+                com validação de Departamento, Categoria, Marca, Part Number e NCM.
+              </p>
+            </div>
 
-              <div className="bg-zinc-900/70 border border-zinc-800 rounded-lg p-3 space-y-1.5">
-                <p className="font-bold text-zinc-300 text-[11px]">Colunas obrigatórias:</p>
-                <p className="font-mono text-[10px] text-zinc-400">
-                  sku, partNumber, name, departmentCode, categoryCode, manufacturer, basePrice, moq,
-                  ncm, stockAvailable
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer transition">
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.xls"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setSelectedImportFileName(file.name);
+                      setSelectedImportFileUrl('');
+                      toast.success(`Planilha "${file.name}" selecionada.`);
+                    }
+                  }}
+                  className="hidden"
+                />
+                <Upload className="w-3.5 h-3.5" />
+                <span>Enviar do Computador</span>
+              </label>
 
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleExportCsv(products)}
-                  className="text-amber-400 hover:text-amber-300 font-semibold cursor-pointer"
-                >
-                  Baixar planilha modelo (.csv)
-                </button>
+              <button
+                type="button"
+                onClick={() => setImportMediaModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs font-semibold cursor-pointer transition"
+              >
+                <FolderOpen className="w-3.5 h-3.5 text-amber-400" />
+                <span>Escolher da Biblioteca de Mídia</span>
+              </button>
+            </div>
+
+            {selectedImportFileName && (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium">
+                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate max-w-xs">{selectedImportFileName}</span>
+                {selectedImportFileUrl && (
+                  <span className="text-[10px] text-emerald-400/80">(Biblioteca)</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Cards Empilhados: Planilha Modelo & Comando de Prompt para IA */}
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setImportModalOpen(false)}
-                    className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 font-semibold cursor-pointer"
-                  >
-                    Fechar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImportModalOpen(false);
-                      toast.success('Validação de planilha iniciada', {
-                        description:
-                          'Os produtos serão processados em segundo plano e adicionados ao catálogo.',
-                      });
+                  <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                    <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  </div>
+                  <h4 className="text-xs font-bold text-white">Planilha Modelo Oficial (.csv)</h4>
+                </div>
+                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  Baixe o arquivo modelo já estruturado com todas as {IMPORT_SCHEMA_COLUMNS.length}{' '}
+                  colunas do catálogo e uma linha de exemplo preenchida para editar no Excel ou
+                  Google Sheets.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = IMPORT_SCHEMA_COLUMNS.map((c) => c.key).join(',');
+                  const sample = IMPORT_SCHEMA_COLUMNS.map(
+                    (c) => `"${c.example.replace(/"/g, '""')}"`
+                  ).join(',');
+                  const csv = `\uFEFF${headers}\n${sample}\n`;
+                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'modelo-importacao-skus-incomtec.csv';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  toast.success('Modelo de planilha baixado com sucesso!');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold cursor-pointer transition shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Baixar Modelo de Planilha</span>
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/60 to-zinc-950 p-4 space-y-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  </div>
+                  <h4 className="text-xs font-bold text-amber-200">
+                    Comando de Prompt para Gerar Planilha com IA
+                  </h4>
+                </div>
+                <p className="text-[11px] text-zinc-300/90 leading-relaxed">
+                  Copie o prompt técnico completo com todas as colunas obrigatórias, tipos e regras
+                  de formatação para pedir a uma IA (ChatGPT, Gemini, Claude) que monte sua planilha
+                  automaticamente com os produtos desejados.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-[11px] text-amber-200 leading-snug">
+                  <strong>Importante:</strong> Escolha um Departamento e uma Categoria abaixo antes
+                  de copiar o comando para que a IA gere o prompt com o contexto e os atributos exatos.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                    Departamento Alvo
+                  </label>
+                  <FilterSelect
+                    value={promptDeptId}
+                    onChange={(next) => {
+                      setPromptDeptId(next);
+                      setPromptCatId('all');
                     }}
-                    className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"
-                  >
-                    Validar Planilha
-                  </button>
+                    allLabel="Qualquer Departamento"
+                    searchable
+                    searchPlaceholder="Buscar departamento..."
+                    buttonClassName="w-full justify-between"
+                    options={departments.map((d) => ({
+                      value: d.id,
+                      label: d.name,
+                    }))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                    Categoria Alvo
+                  </label>
+                  <FilterSelect
+                    value={promptCatId}
+                    onChange={setPromptCatId}
+                    allLabel="Qualquer Categoria"
+                    searchable
+                    searchPlaceholder="Buscar categoria..."
+                    buttonClassName="w-full justify-between"
+                    options={allCategories
+                      .filter(
+                        (c) =>
+                          !c.isDept &&
+                          c.isActive &&
+                          (promptDeptId === 'all' || c.departmentId === promptDeptId)
+                      )
+                      .map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                      }))}
+                  />
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const chosenDept = departments.find((d) => d.id === promptDeptId)?.name;
+                  const chosenCat = allCategories.find((c) => c.id === promptCatId)?.name;
+                  const colsText = IMPORT_SCHEMA_COLUMNS.map(
+                    (c) =>
+                      `- ${c.key} (${c.required ? 'OBRIGATÓRIA' : 'opcional'} | tipo: ${c.type} | ex: ${c.example})`
+                  ).join('\n');
+                  const prompt = [
+                    'Gere uma planilha CSV (separada por vírgula, codificação UTF-8) para importação em massa de produtos industriais B2B na plataforma INCOMTEC.',
+                    chosenDept || chosenCat
+                      ? `\nContexto obrigatório do catálogo:\n- departmentName: ${chosenDept || 'Definir conforme produto'}\n- categoryName: ${chosenCat || 'Definir conforme produto'}`
+                      : '',
+                    '',
+                    'Regras de formatação:',
+                    '1. Use exatamente os nomes de colunas abaixo na primeira linha.',
+                    '2. Preencha valores numéricos usando ponto decimal (ex: 189.90).',
+                    '3. Para tierPrices use "qtd:preço|qtd:preço". Para specifications use "Nome:Valor;Nome:Valor".',
+                    '4. Não invente códigos NCM inválidos; utilize NCM real compatível com o componente industrial.',
+                    '',
+                    'Colunas do esquema:',
+                    colsText,
+                  ]
+                    .filter(Boolean)
+                    .join('\n');
+                  try {
+                    await navigator.clipboard.writeText(prompt);
+                    toast.success('Comando de prompt copiado!', {
+                      description: chosenCat
+                        ? `Prompt contextualizado para "${chosenCat}" copiado.`
+                        : 'Cole na sua IA favorita para gerar a planilha.',
+                    });
+                  } catch {
+                    toast.error('Não foi possível copiar automaticamente.');
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer transition"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copiar Comando para Prompt</span>
+              </button>
             </div>
           </div>
+
+          {/* Esquema Completo de Colunas (Recolhido por padrão) */}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setSchemaExpanded((prev) => !prev)}
+              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-zinc-900/70 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Database className="w-4 h-4 text-zinc-400 shrink-0" />
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-white truncate">
+                    Estrutura Completa de Colunas ({IMPORT_SCHEMA_COLUMNS.length} atributos)
+                  </h4>
+                  <p className="text-[10px] text-zinc-400 truncate">
+                    Detalhes técnicos opcionais de colunas, tipos e exemplos da planilha
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[10px] font-semibold text-amber-300">
+                  {schemaExpanded ? 'Ocultar' : 'Expandir'}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'w-4 h-4 text-zinc-400 transition-transform',
+                    schemaExpanded && 'rotate-180'
+                  )}
+                />
+              </div>
+            </button>
+
+            {schemaExpanded && (
+              <div className="p-4 pt-2 border-t border-zinc-800/80 space-y-3">
+                <div className="flex items-center gap-3 text-[10px]">
+                  <span className="inline-flex items-center gap-1 text-amber-300">
+                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                    Obrigatória
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-zinc-400">
+                    <span className="w-2 h-2 rounded-full bg-zinc-600" />
+                    Opcional
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {IMPORT_SCHEMA_COLUMNS.map((col) => (
+                    <div
+                      key={col.key}
+                      className={cn(
+                        'rounded-xl border p-2.5 space-y-1',
+                        col.required
+                          ? 'bg-amber-500/5 border-amber-500/30'
+                          : 'bg-zinc-950/60 border-zinc-800/80'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-mono text-[11px] font-bold text-white truncate">
+                          {col.key}
+                        </span>
+                        <span
+                          className={cn(
+                            'text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0',
+                            col.required
+                              ? 'bg-amber-500/20 text-amber-300'
+                              : 'bg-zinc-800 text-zinc-400'
+                          )}
+                        >
+                          {col.required ? 'Obrigatória' : col.type}
+                        </span>
+                      </div>
+                      <p className="text-[10px] font-mono text-zinc-500 truncate">
+                        ex: {col.example}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      )}
+      </SideDrawer>
+
+      <MediaLibraryModal
+        open={importMediaModalOpen}
+        onClose={() => setImportMediaModalOpen(false)}
+        acceptedTypes={['spreadsheet', 'other']}
+        defaultFolder="planilhas"
+        title="Biblioteca de Mídia — Selecionar Planilha de SKUs"
+        onSelect={(asset) => {
+          setSelectedImportFileName(asset.name);
+          setSelectedImportFileUrl(asset.url);
+          setImportMediaModalOpen(false);
+          toast.success(`Planilha "${asset.name}" selecionada da Biblioteca.`);
+        }}
+      />
     </AdminShell>
   );
 }

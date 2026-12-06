@@ -129,6 +129,11 @@ export default function CatalogoImportacaoPage() {
   const [categories, setCategories] = useState<CatNode[]>([]);
   const [credentials, setCredentials] = useState<Record<string, string>>({});
 
+  // Geração 100% automática via Genkit
+  const [autoCategoryId, setAutoCategoryId] = useState('');
+  const [autoCount, setAutoCount] = useState('15');
+  const [autoGenerating, setAutoGenerating] = useState(false);
+
   // Multiseleção & Ações em massa (funciona nos 3 containers)
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDrawerOpen, setBulkDrawerOpen] = useState(false);
@@ -356,6 +361,85 @@ export default function CatalogoImportacaoPage() {
       });
     } catch {
       toast.error('Erro ao mover etapa.');
+    }
+  };
+
+  const handleAutoGenerateBatch = async () => {
+    if (!autoCategoryId) {
+      toast.error('Selecione uma categoria para gerar o lote automático.');
+      return;
+    }
+    const cat = categories.find((c) => c.id === autoCategoryId);
+    if (!cat) return;
+
+    setAutoGenerating(true);
+    try {
+      const pipelineMpns = pipelineItems.map((p) => p.mpn).filter(Boolean);
+      const existingMpns = Array.from(new Set([...Array.from(existingCatalogMpns), ...pipelineMpns]));
+
+      const res = await fetch('/api/catalogo/ai-bulk-generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          departmentName: cat.departmentName,
+          categoryName: cat.name,
+          count: Number(autoCount) || 15,
+          existingMpns,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erro ao gerar lote');
+
+      const generated = (data.products || []) as Array<{
+        title: string;
+        mpn: string;
+        manufacturer: string;
+        description: string;
+        price?: number;
+        specs?: Record<string, string>;
+      }>;
+
+      const pipelineSet = new Set(pipelineMpns.map(normalizeText));
+      let saved = 0;
+
+      for (const item of generated) {
+        const normMpn = normalizeText(item.mpn || '');
+        if (normMpn && (existingCatalogMpns.has(normMpn) || pipelineSet.has(normMpn))) continue;
+
+        const docId = toSlug(`${item.manufacturer || 'gen'}-${item.mpn || item.title}`) || `ai-${Date.now()}-${saved}`;
+        await setDoc(
+          doc(db, 'import_pipeline', docId),
+          {
+            title: item.title,
+            mpn: item.mpn,
+            manufacturer: item.manufacturer,
+            description: item.description,
+            price: item.price ?? null,
+            currency: 'BRL',
+            imageUrl: null,
+            datasheetUrl: null,
+            source: 'genkit-gemini',
+            engineMode: 'ai',
+            pipelineStage: 'review',
+            status: 'draft',
+            departmentId: cat.departmentId,
+            departmentName: cat.departmentName,
+            categoryId: cat.id,
+            categoryName: cat.name,
+            specs: item.specs || {},
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+        saved += 1;
+      }
+
+      toast.success(`${saved} produto(s) gerados pela IA e enviados para "3. Revisão & Conferência"!`);
+      setViewContainer('kanban');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro na geração automática');
+    } finally {
+      setAutoGenerating(false);
     }
   };
 
@@ -676,6 +760,61 @@ export default function CatalogoImportacaoPage() {
               </button>
             </div>
           </form>
+
+          {engineMode === 'ai' && (
+            <div className="bg-amber-500/5 border border-amber-500/25 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Geração 100% Automática em Massa (Genkit + Gemini)
+                  </h3>
+                  <p className="text-[11px] text-zinc-400">
+                    Escolha a categoria e a quantidade: a IA gera produtos reais, padroniza os atributos e envia direto para a Etapa 3 (Revisão).
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex-1 min-w-[240px]">
+                  <SelectDropdown
+                    value={autoCategoryId}
+                    searchable
+                    placeholder="Selecione a categoria de destino..."
+                    onChange={setAutoCategoryId}
+                    className="w-full"
+                    buttonClassName="w-full min-w-0 normal-case font-medium"
+                    options={categories.map((c) => ({
+                      value: c.id,
+                      label: `${c.departmentName} › ${c.name}`,
+                    }))}
+                  />
+                </div>
+                <div className="w-36">
+                  <SelectDropdown
+                    value={autoCount}
+                    onChange={setAutoCount}
+                    className="w-full"
+                    buttonClassName="w-full min-w-0 normal-case font-medium"
+                    options={[
+                      { value: '10', label: '10 produtos' },
+                      { value: '15', label: '15 produtos' },
+                      { value: '20', label: '20 produtos' },
+                      { value: '30', label: '30 produtos' },
+                    ]}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={autoGenerating || !autoCategoryId}
+                  onClick={handleAutoGenerateBatch}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors disabled:opacity-50"
+                >
+                  {autoGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {autoGenerating ? 'Gerando lote...' : 'Gerar Lote Automático'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {warnings.length > 0 && (
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-300 flex items-start gap-2">

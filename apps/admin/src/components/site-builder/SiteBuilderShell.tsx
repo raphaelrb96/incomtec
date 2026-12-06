@@ -323,7 +323,7 @@ export function SiteBuilderShell() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] min-h-[680px] bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="flex flex-col lg:h-[calc(100vh-140px)] min-h-[680px] w-full max-w-full bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden">
       {/* Barra Superior Fixa (Toolbar do Editor) */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 shrink-0">
         <div className="flex items-center gap-3">
@@ -430,7 +430,7 @@ export function SiteBuilderShell() {
       </div>
 
       {/* Layout Split-Screen 3 Colunas */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[240px_380px_1fr] xl:grid-cols-[250px_420px_1fr] min-h-0">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[240px_380px_minmax(0,1fr)] xl:grid-cols-[250px_420px_minmax(0,1fr)] min-h-0 min-w-0 overflow-hidden">
         {/* Coluna Esquerda: Árvore de Seções */}
         <SectionTreeSidebar
           sectionsOrder={config.sectionsOrder}
@@ -443,7 +443,7 @@ export function SiteBuilderShell() {
         />
 
         {/* Coluna Central: Inspetor Granulado */}
-        <section className="flex flex-col h-full bg-zinc-950 min-h-0">
+        <section className="flex flex-col h-full bg-zinc-950 min-h-0 min-w-0">
           <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/40 shrink-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
               Inspetor de Seção

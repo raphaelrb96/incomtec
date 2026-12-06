@@ -105,6 +105,35 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
             }
           />
 
+          <SpacingSelectField
+            label="Painel Dinâmico à Direita"
+            value={value.rightPanelMode || 'auto_offers_or_departments'}
+            options={[
+              { label: 'Auto (Ofertas ou Departamentos)', value: 'auto_offers_or_departments' },
+              { label: 'Carrossel de Departamentos', value: 'departments_carousel' },
+              { label: 'Somente Ofertas de Produtos', value: 'offers_only' },
+              { label: 'Ocultar Painel Direito', value: 'hidden' },
+            ]}
+            onChange={(rightPanelMode) =>
+              onChange({
+                ...value,
+                rightPanelMode: rightPanelMode as HeroConfig['rightPanelMode'],
+              })
+            }
+          />
+
+          <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer">
+            <span className="text-xs font-medium text-zinc-200">
+              Malha Técnica Blueprint no Fundo
+            </span>
+            <input
+              type="checkbox"
+              checked={value.showGridPattern !== false}
+              onChange={(e) => onChange({ ...value, showGridPattern: e.target.checked })}
+              className="accent-amber-500 w-4 h-4"
+            />
+          </label>
+
           {value.backgroundType === 'image_with_overlay' && (
             <>
               <ImageUploadField

@@ -26,19 +26,19 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     isVisible: true,
     bgColor: '#121215',
     accentColor: '#fbbf24',
-    announcementText: 'Mais de 120.000 componentes industriais a pronta entrega',
-    phoneText: 'Suporte de Engenharia e Vendas: 0800 591 0000',
+    announcementText: 'Soluções completas em tecnologia, automação e suprimentos para sua empresa',
+    phoneText: 'Atendimento Corporativo e Vendas: 0800 591 0000',
     rightLinks: [
       { label: 'Upload de Planilha / BOM', href: '/cotacoes/nova' },
-      { label: 'Carteira & Faturamento PJ', href: '/carteira' },
+      { label: 'Carteira & Pagamento Seguro', href: '/carteira' },
     ],
   },
   header: {
-    bgColor: '#18181b',
+    bgColor: '#0c0c0f',
     isSticky: true,
     logoText: 'INCOMTEC',
-    logoBadgeText: 'B2B HEAVY-DUTY',
-    logoSubtitle: 'Automação & Peças Industriais',
+    logoBadgeText: '',
+    logoSubtitle: 'Soluções Corporativas & Tecnologia',
     searchPlaceholder:
       'Busque por Part Number (MPN), SKU, Fabricante, ou Especificação (ex: Sensor M12 PNP)...',
     showSearchBar: true,
@@ -46,6 +46,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     quoteButtonLabel: 'Solicitar Cotação',
     showFavoritesIcon: true,
     showCartIcon: true,
+    showDepartmentBar: true,
+    departmentBarBgColor: '#111115',
+    accentBorderColor: 'rgba(245, 158, 11, 0.25)',
   },
   sectionsOrder: [
     { key: 'hero', label: 'Hero Dourada & Bento Showcase', isVisible: true },
@@ -62,6 +65,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     paddingY: 'normal',
     backgroundType: 'radial_gold_dark',
     overlayOpacity: 85,
+    showGridPattern: true,
+    rightPanelMode: 'auto_offers_or_departments',
     badge: {
       isVisible: true,
       text: 'E-commerce Industrial PF & PJ · Pronta Entrega em Todo o Brasil',
@@ -74,7 +79,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     titleSuffix: 'ou cotação em volume.',
     titleSize: '5xl',
     subtitle:
-      'CLPs, sensores, redes industriais, impressão térmica e ferramentas profissionais das maiores marcas mundiais. Pague no Pix, Cartão, Boleto Híbrido ou utilize seu limite faturado PJ.',
+      'CLPs, sensores, redes industriais, componentes eletrônicos e suprimentos corporativos para indústrias, empresas e profissionais. Pague com segurança via Pix, Cartão ou Boleto.',
     primaryCta: {
       isVisible: true,
       label: 'Explorar Produtos',
@@ -92,7 +97,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     metrics: [
       { value: '+1.200', label: 'Itens em estoque', valueColor: '#ffffff' },
       { value: '+40', label: 'Marcas globais', valueColor: '#ffffff' },
-      { value: 'D+60', label: 'Faturamento PJ', valueColor: '#fbbf24' },
+      { value: '100%', label: 'Pagamento Seguro', valueColor: '#fbbf24' },
     ],
     bentoCards: [
       {
@@ -199,8 +204,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       {
         id: 'tb-2',
         icon: 'file',
-        title: 'Boleto Híbrido & Faturado',
-        subtitle: 'Até 60 dias para CNPJ aprovado',
+        title: 'Pagamento Seguro',
+        subtitle: 'Pix, Boleto Bancário e Cartão de Crédito',
         iconBgColor: '#fffbeb',
         iconColor: '#d97706',
       },
@@ -224,11 +229,17 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
   visualCategories: {
     isVisible: true,
-    eyebrowText: 'Navegue por Especialidade',
-    title: 'Categorias Industriais',
+    eyebrowText: 'Catálogo Técnico Completo',
+    title: 'Explore por Departamento & Categoria',
+    departmentsTitle: 'Departamentos Industriais',
+    departmentsSubtitle: 'Selecione um setor para filtrar as categorias especializadas',
     ctaLabel: 'Solicitar item fora de catálogo',
     ctaHref: '/cotacoes/nova',
     columnsDesktop: 3,
+    showDepartmentCovers: true,
+    showCategoryCovers: true,
+    showCategorySearch: true,
+    initialVisibleCategories: 12,
     categories: [
       {
         id: 'cat-1',
@@ -379,11 +390,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     eyebrowText: 'Atendimento Corporativo & Engenharia',
     title: 'Tem uma lista de materiais (BOM) ou projeto com múltiplos itens?',
     subtitle:
-      'Envie sua planilha Excel/CSV ou adicione os Part Numbers diretamente no portal. Nossa equipe retorna com preços escalonados por volume, prazo garantido e opção de faturamento PJ.',
+      'Envie sua planilha Excel/CSV ou adicione os Part Numbers diretamente no portal. Nossa equipe retorna com proposta personalizada, prazos claros e atendimento dedicado para sua indústria ou empresa.',
     checklistItems: [
       'Proposta formal em PDF',
       'Aprovação online em 1 clique',
-      'Crédito pré-aprovado na Carteira',
+      'Atendimento dedicado para indústrias e empresas',
     ],
     gradientFrom: '#09090b',
     gradientTo: '#18181b',
@@ -394,7 +405,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       textColor: '#09090b',
     },
     secondaryButton: {
-      label: 'Consultar Meu Limite PJ',
+      label: 'Acessar Carteira Digital',
       href: '/carteira',
       isVisible: true,
     },
@@ -428,13 +439,13 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     bgColor: '#09090b',
     brandTitle: 'INCOMTEC',
     brandDescription:
-      'Catálogo Digital Híbrido PF & PJ para automação industrial, elétrica, redes, impressão e ferramentas.',
+      'Soluções em automação industrial, elétrica, componentes eletrônicos e suprimentos corporativos para indústrias, empresas e profissionais.',
     columns: [
       {
         title: 'Portal do Comprador',
         links: [
           { label: 'Entrar / Minha Conta', href: '/entrar' },
-          { label: 'Cadastro PF e PJ', href: '/cadastro' },
+          { label: 'Cadastro de Conta', href: '/cadastro' },
           { label: 'Dados Fiscais & Endereços', href: '/perfil' },
           { label: 'Meus Pedidos & NF-e', href: '/pedidos' },
         ],
@@ -445,12 +456,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
           { label: 'Minhas Cotações (RFQ)', href: '/cotacoes' },
           { label: 'Nova Cotação / Upload BOM', href: '/cotacoes/nova' },
           { label: 'Lista de Favoritos', href: '/favoritos' },
-          { label: 'Carteira Digital & Crédito PJ', href: '/carteira' },
+          { label: 'Carteira Digital', href: '/carteira' },
         ],
       },
     ],
     securityBadgeText: 'Ambiente Criptografado LGPD',
-    paymentMethodsText: 'Pix · Boleto Híbrido · Faturado PJ · Cartão',
+    paymentMethodsText: 'Pix · Boleto Bancário · Cartão · Pagamento Seguro',
   },
 };
 

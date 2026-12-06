@@ -47,6 +47,9 @@ export interface HeaderConfig {
   quoteButtonLabel: string;
   showFavoritesIcon: boolean;
   showCartIcon: boolean;
+  showDepartmentBar?: boolean;
+  departmentBarBgColor?: string;
+  accentBorderColor?: string;
 }
 
 export interface HeroBentoCard {
@@ -86,6 +89,8 @@ export interface HeroConfig {
   backgroundType: 'radial_gold_dark' | 'solid' | 'image_with_overlay';
   backgroundImageUrl?: string;
   overlayOpacity: number;
+  showGridPattern?: boolean;
+  rightPanelMode?: 'auto_offers_or_departments' | 'departments_carousel' | 'offers_only' | 'hidden';
   badge: {
     isVisible: boolean;
     text: string;
@@ -153,9 +158,15 @@ export interface CategoriesGridConfig {
   isVisible: boolean;
   eyebrowText: string;
   title: string;
+  departmentsTitle?: string;
+  departmentsSubtitle?: string;
   ctaLabel: string;
   ctaHref: string;
   columnsDesktop: 2 | 3 | 4;
+  showDepartmentCovers?: boolean;
+  showCategoryCovers?: boolean;
+  showCategorySearch?: boolean;
+  initialVisibleCategories?: number;
   categories: VisualCategoryItem[];
 }
 

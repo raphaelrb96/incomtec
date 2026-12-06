@@ -1,0 +1,777 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  Check,
+  CheckCircle2,
+  Download,
+  FolderOpen,
+  Globe,
+  LayoutGrid,
+  List,
+  Loader2,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { BrandRecord } from '@/types/brands';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+import { EntityDeleteGuardModal } from '@/components/ui/EntityDeleteGuardModal';
+import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
+import { updateBrand } from '@/lib/firestore/brandService';
+import { uploadMediaAsset } from '@/lib/firestore/mediaService';
+import {
+  checkBrandUsage,
+  deactivateBrand,
+  migrateAndDeleteBrand,
+} from '@/lib/firestore/taxonomyIntegrityService';
+import { cn } from '@/lib/utils';
+import {
+  TaxonomyCategoryOption,
+  TaxonomyDepartmentOption,
+} from './BrandFormModal';
+
+interface BrandsShowcaseContainerProps {
+  brands: BrandRecord[];
+  departments: TaxonomyDepartmentOption[];
+  categories: TaxonomyCategoryOption[];
+  onCreateBrand: () => void;
+  onEditBrand: (brand: BrandRecord) => void;
+}
+
+function BrandLogoThumbnail({
+  brand,
+  sizeClass = 'w-12 h-12 rounded-xl',
+  paddingClass = 'p-1.5',
+}: {
+  brand: BrandRecord;
+  sizeClass?: string;
+  paddingClass?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div
+      className={cn(
+        'bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden shrink-0',
+        sizeClass
+      )}
+    >
+      {brand.logoUrl && !failed ? (
+        <img
+          src={brand.logoUrl}
+          alt={brand.name}
+          onError={() => setFailed(true)}
+          className={cn('w-full h-full object-contain bg-white', paddingClass)}
+        />
+      ) : (
+        <span className="text-xs font-black tracking-tight text-amber-400">
+          {(brand.code || brand.name).slice(0, 3).toUpperCase()}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function BrandsShowcaseContainer({
+  brands,
+  departments,
+  categories,
+  onCreateBrand,
+  onEditBrand,
+}: BrandsShowcaseContainerProps) {
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sectionFilter, setSectionFilter] = useState('all');
+  const [deptFilter, setDeptFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [countryFilter, setCountryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [guardBrand, setGuardBrand] = useState<BrandRecord | null>(null);
+  const [approvingBrandId, setApprovingBrandId] = useState<string | null>(null);
+  const [replaceLogoBrand, setReplaceLogoBrand] = useState<BrandRecord | null>(null);
+
+  const countries = useMemo(
+    () => Array.from(new Set(brands.map((b) => b.country).filter(Boolean))).sort(),
+    [brands]
+  );
+
+  const metrics = useMemo(() => {
+    return {
+      total: brands.length,
+      active: brands.filter((b) => b.isActive).length,
+      authorized: brands.filter((b) => b.isAuthorizedDistributor).length,
+      featured: brands.filter((b) => b.isFeatured).length,
+      attention: brands.filter((b) => Boolean(b.logoUrl && b.logoIsExternal)).length,
+    };
+  }, [brands]);
+
+  const filteredBrands = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return brands.filter((b) => {
+      if (sectionFilter !== 'all' && !b.sectionTypes.includes(sectionFilter)) {
+        return false;
+      }
+      if (deptFilter !== 'all' && !b.departmentIds.includes(deptFilter)) {
+        return false;
+      }
+      if (categoryFilter !== 'all' && !b.categoryIds.includes(categoryFilter)) {
+        return false;
+      }
+      if (countryFilter !== 'all' && b.country !== countryFilter) {
+        return false;
+      }
+      if (statusFilter === 'active' && !b.isActive) return false;
+      if (statusFilter === 'inactive' && b.isActive) return false;
+      if (statusFilter === 'featured' && !b.isFeatured) return false;
+      if (statusFilter === 'authorized' && !b.isAuthorizedDistributor) return false;
+      if (statusFilter === 'attention' && !(b.logoUrl && b.logoIsExternal)) return false;
+
+      if (q) {
+        const hay = `${b.name} ${b.code} ${b.slug} ${b.country} ${b.departmentNames.join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [brands, searchTerm, sectionFilter, deptFilter, categoryFilter, countryFilter, statusFilter]);
+
+  const handleToggleActive = async (brand: BrandRecord) => {
+    try {
+      await updateBrand(brand.id, { isActive: !brand.isActive });
+      toast.success(
+        brand.isActive
+          ? `Marca "${brand.name}" desativada.`
+          : `Marca "${brand.name}" ativada.`
+      );
+    } catch {
+      toast.error('Erro ao alterar status da marca.');
+    }
+  };
+
+  const handleDelete = (brand: BrandRecord) => {
+    setGuardBrand(brand);
+  };
+
+  const handleApprovePublicLogo = async (brand: BrandRecord) => {
+    if (!brand.logoUrl) return;
+    try {
+      setApprovingBrandId(brand.id);
+      const res = await fetch('/api/midia/import-external', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: brand.logoUrl,
+          fileName: brand.slug || brand.name,
+        }),
+      });
+      const data = (await res.json()) as {
+        base64?: string;
+        mimeType?: string;
+        fileName?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.base64) {
+        throw new Error(data.error || 'Não foi possível baixar a logomarca externa.');
+      }
+
+      const byteChars = atob(data.base64);
+      const byteNums = new Uint8Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i += 1) {
+        byteNums[i] = byteChars.charCodeAt(i);
+      }
+      const file = new File([byteNums], data.fileName || `${brand.slug || 'logo'}.png`, {
+        type: data.mimeType || 'image/png',
+      });
+
+      const uploaded = await uploadMediaAsset(file, {
+        name: `Logo ${brand.name}`,
+        folder: 'marcas',
+        visibility: 'public',
+      });
+
+      await updateBrand(brand.id, {
+        logoUrl: uploaded.url,
+        logoIsExternal: false,
+      });
+
+      toast.success(`Logomarca de "${brand.name}" aprovada e salva na Biblioteca!`);
+    } catch (err) {
+      toast.error('Erro ao aprovar e baixar logomarca', {
+        description:
+          err instanceof Error ? err.message : 'Tente substituir pela Biblioteca de Mídia.',
+      });
+    } finally {
+      setApprovingBrandId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* KPIs de Marcas */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              Total de Marcas
+            </p>
+            <p className="text-2xl font-bold text-white mt-1">{metrics.total}</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
+            <Award className="w-5 h-5 text-amber-400" />
+          </div>
+        </div>
+
+        <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              Marcas Ativas
+            </p>
+            <p className="text-2xl font-bold text-emerald-400 mt-1">{metrics.active}</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+          </div>
+        </div>
+
+        <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              Distrib. Autorizada
+            </p>
+            <p className="text-2xl font-bold text-sky-400 mt-1">{metrics.authorized}</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center">
+            <ShieldCheck className="w-5 h-5 text-sky-400" />
+          </div>
+        </div>
+
+        <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              Em Destaque
+            </p>
+            <p className="text-2xl font-bold text-amber-300 mt-1">{metrics.featured}</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-amber-300" />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            setStatusFilter((prev) => (prev === 'attention' ? 'all' : 'attention'))
+          }
+          className={cn(
+            'text-left bg-zinc-950 rounded-2xl p-4 flex items-center justify-between transition-all cursor-pointer border',
+            statusFilter === 'attention'
+              ? 'border-amber-400 ring-2 ring-amber-500/30 bg-amber-500/5'
+              : 'border-amber-500/30 hover:border-amber-400/60'
+          )}
+        >
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">
+              Requer atenção
+            </p>
+            <p className="text-2xl font-bold text-amber-400 mt-1">{metrics.attention}</p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">
+              {statusFilter === 'attention' ? 'Filtro ativo (clique p/ limpar)' : 'Logos públicas para validar'}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-5 h-5 text-amber-400" />
+          </div>
+        </button>
+      </div>
+
+      {/* Barra de Filtros Universais */}
+      <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-zinc-300">
+            Exibindo {filteredBrands.length} de {brands.length} marca(s)
+          </span>
+
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-900 border border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              title="Grade de Marcas"
+              className={cn(
+                'p-1.5 rounded-lg transition-colors cursor-pointer',
+                viewMode === 'grid'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-400 hover:text-zinc-100'
+              )}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              title="Tabela de Marcas"
+              className={cn(
+                'p-1.5 rounded-lg transition-colors cursor-pointer',
+                viewMode === 'list'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-400 hover:text-zinc-100'
+              )}
+            >
+              <List className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar marca, código ou depto..."
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+            />
+          </div>
+
+          <FilterSelect
+            value={sectionFilter}
+            onChange={setSectionFilter}
+            allLabel="Todas as Sessões"
+            options={[
+              { value: 'Automação Industrial', label: 'Automação Industrial' },
+              { value: 'Componentes Eletrônicos', label: 'Componentes Eletrônicos' },
+            ]}
+          />
+
+          <FilterSelect
+            value={deptFilter}
+            onChange={(v) => {
+              setDeptFilter(v);
+              setCategoryFilter('all');
+            }}
+            allLabel="Todos os Departamentos"
+            options={departments.map((d) => ({
+              value: d.id,
+              label: d.name,
+              description: d.code,
+            }))}
+          />
+
+          <FilterSelect
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            allLabel="Todas as Categorias"
+            searchable
+            options={categories
+              .filter((c) => deptFilter === 'all' || c.departmentId === deptFilter)
+              .map((c) => ({
+                value: c.id,
+                label: c.name,
+              }))}
+          />
+
+          <FilterSelect
+            value={countryFilter}
+            onChange={setCountryFilter}
+            allLabel="Todos os Países"
+            options={countries.map((c) => ({ value: c, label: c }))}
+          />
+
+          <FilterSelect
+            value={statusFilter}
+            onChange={setStatusFilter}
+            allLabel="Todos os Status"
+            options={[
+              { value: 'active', label: 'Ativas', dotColor: '#10b981' },
+              { value: 'inactive', label: 'Inativas', dotColor: '#71717a' },
+              { value: 'attention', label: 'Requer atenção (Logo Pública)', dotColor: '#f59e0b' },
+              { value: 'authorized', label: 'Distribuidor Autorizado', dotColor: '#38bdf8' },
+              { value: 'featured', label: 'Em Destaque', dotColor: '#f59e0b' },
+            ]}
+          />
+        </div>
+      </div>
+
+      {/* Container de Exibição */}
+      {filteredBrands.length === 0 ? (
+        <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-12 text-center space-y-3">
+          <Award className="w-10 h-10 text-zinc-700 mx-auto" />
+          <p className="text-sm font-medium text-zinc-300">Nenhuma marca encontrada</p>
+          <button
+            type="button"
+            onClick={onCreateBrand}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Cadastrar Nova Marca
+          </button>
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filteredBrands.map((brand) => (
+            <div
+              key={brand.id}
+              className={cn(
+                'rounded-2xl border bg-zinc-950 p-4 flex flex-col justify-between gap-3 transition-colors',
+                brand.isActive
+                  ? 'border-zinc-800 hover:border-zinc-700'
+                  : 'border-zinc-900 opacity-60'
+              )}
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <BrandLogoThumbnail brand={brand} />
+
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-zinc-100 truncate">
+                        {brand.name}
+                      </h3>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-amber-300">
+                          {brand.code || 'BRAND'}
+                        </span>
+                        <span className="text-[11px] text-zinc-500 truncate">
+                          {brand.country || 'Global'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {brand.isAuthorizedDistributor && (
+                    <span
+                      title="Distribuidor Autorizado"
+                      className="p-1.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 shrink-0"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
+
+                {brand.logoUrl && brand.logoIsExternal && (
+                  <div className="rounded-xl border border-amber-500/35 border-l-2 border-l-amber-400 bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-zinc-950 p-3 space-y-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <p className="text-[11px] font-bold text-amber-200 leading-tight">
+                            Logo Pública
+                          </p>
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-zinc-950/90 border border-amber-500/25 text-amber-300 truncate max-w-[120px]">
+                            {(() => {
+                              try {
+                                return new URL(brand.logoUrl).hostname.replace(/^www\./, '');
+                              } catch {
+                                return 'URL externa';
+                              }
+                            })()}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-zinc-300/90 leading-snug mt-1">
+                          Verifique se a logomarca está correta e faça download.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        disabled={approvingBrandId === brand.id}
+                        onClick={() => handleApprovePublicLogo(brand)}
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-[10px] font-bold cursor-pointer disabled:opacity-50 transition"
+                      >
+                        {approvingBrandId === brand.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Download className="w-3 h-3" />
+                        )}
+                        <span>{approvingBrandId === brand.id ? 'Baixando...' : 'Aprovar'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={approvingBrandId === brand.id}
+                        onClick={() => setReplaceLogoBrand(brand)}
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-100 text-[10px] font-bold cursor-pointer disabled:opacity-50 transition"
+                      >
+                        <FolderOpen className="w-3 h-3 text-amber-400" />
+                        <span>Substituir</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {brand.description && (
+                  <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                    {brand.description}
+                  </p>
+                )}
+
+                {/* Departamentos & Categorias Vinculados */}
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap gap-1">
+                    {brand.departmentNames.slice(0, 3).map((dName) => (
+                      <span
+                        key={dName}
+                        className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300 truncate max-w-[160px]"
+                      >
+                        {dName}
+                      </span>
+                    ))}
+                    {brand.departmentNames.length > 3 && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                        +{brand.departmentNames.length - 3} deptos
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-zinc-500">
+                    {brand.departmentIds.length} departamento(s) •{' '}
+                    {brand.categoryIds.length} categoria(s)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-zinc-900 gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleActive(brand)}
+                    className={cn(
+                      'text-[10px] font-semibold px-2 py-1 rounded-full border cursor-pointer transition',
+                      brand.isActive
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                    )}
+                  >
+                    {brand.isActive ? 'Ativa' : 'Inativa'}
+                  </button>
+                  {!brand.isActive && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(brand)}
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer transition"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Reativar
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onEditBrand(brand)}
+                    title="Editar marca"
+                    className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-900 cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(brand)}
+                    title="Excluir marca"
+                    className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-zinc-900/70 border-b border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-400">
+                <tr>
+                  <th className="px-4 py-3">Marca</th>
+                  <th className="px-4 py-3">Código / Slug</th>
+                  <th className="px-4 py-3">Origem</th>
+                  <th className="px-4 py-3">Departamentos</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-900">
+                {filteredBrands.map((brand) => (
+                  <tr key={brand.id} className="hover:bg-zinc-900/40">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <BrandLogoThumbnail
+                          brand={brand}
+                          sizeClass="w-8 h-8 rounded-lg"
+                          paddingClass="p-0.5"
+                        />
+                        <div className="min-w-0">
+                          <span className="font-semibold text-zinc-100 block truncate">
+                            {brand.name}
+                          </span>
+                          {brand.logoUrl && brand.logoIsExternal && (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-amber-300 font-medium">
+                              <AlertTriangle className="w-3 h-3" />
+                              Logo Pública • Requer validação
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">
+                      {brand.code} • /marcas/{brand.slug}
+                    </td>
+                    <td className="px-4 py-3 text-zinc-300">
+                      <span className="inline-flex items-center gap-1">
+                        <Globe className="w-3 h-3 text-zinc-500" />
+                        {brand.country}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-zinc-400 max-w-[260px] truncate">
+                      {brand.departmentNames.join(', ') || '—'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(brand)}
+                        className={cn(
+                          'px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer transition',
+                          brand.isActive
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                            : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                        )}
+                      >
+                        {brand.isActive ? 'Ativa' : 'Inativa'}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        {brand.logoUrl && brand.logoIsExternal && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={approvingBrandId === brand.id}
+                              onClick={() => handleApprovePublicLogo(brand)}
+                              title="Aprovar e baixar logomarca pública"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                            >
+                              {approvingBrandId === brand.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Download className="w-3 h-3" />
+                              )}
+                              <span>Aprovar</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={approvingBrandId === brand.id}
+                              onClick={() => setReplaceLogoBrand(brand)}
+                              title="Substituir pela Biblioteca de Mídia"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                            >
+                              <FolderOpen className="w-3 h-3 text-amber-400" />
+                              <span>Substituir</span>
+                            </button>
+                          </>
+                        )}
+                        {!brand.isActive && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleActive(brand)}
+                            title="Reativar marca"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 text-[11px] font-semibold cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Reativar</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onEditBrand(brand)}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-900 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(brand)}
+                          className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {guardBrand && (
+        <EntityDeleteGuardModal
+          open={Boolean(guardBrand)}
+          onClose={() => setGuardBrand(null)}
+          entityKind="marca"
+          entityName={guardBrand.name}
+          isCurrentlyActive={guardBrand.isActive}
+          targetOptions={brands
+            .filter((b) => b.id !== guardBrand.id && b.isActive)
+            .map((b) => ({
+              value: b.id,
+              label: b.name,
+              description: [b.code, b.country].filter(Boolean).join(' • '),
+            }))}
+          onCheckUsage={() =>
+            checkBrandUsage({ id: guardBrand.id, name: guardBrand.name })
+          }
+          onDeactivate={() => deactivateBrand(guardBrand.id)}
+          onMigrateAndDelete={async (targetId) => {
+            const target = targetId
+              ? brands.find((b) => b.id === targetId) ?? null
+              : null;
+            await migrateAndDeleteBrand(
+              { id: guardBrand.id, name: guardBrand.name },
+              target ? { id: target.id, name: target.name } : null
+            );
+          }}
+        />
+      )}
+      <MediaLibraryModal
+        open={Boolean(replaceLogoBrand)}
+        onClose={() => setReplaceLogoBrand(null)}
+        acceptedTypes={['image']}
+        defaultFolder="marcas"
+        title={`Substituir Logomarca — ${replaceLogoBrand?.name ?? ''}`}
+        aiContext={
+          replaceLogoBrand
+            ? {
+                entityType: 'brand',
+                entityName: replaceLogoBrand.name,
+                secondaryName: replaceLogoBrand.code || undefined,
+              }
+            : undefined
+        }
+        onSelect={async (asset) => {
+          if (!replaceLogoBrand) return;
+          try {
+            await updateBrand(replaceLogoBrand.id, {
+              logoUrl: asset.url,
+              logoIsExternal: false,
+            });
+            toast.success(`Logomarca de "${replaceLogoBrand.name}" substituída!`);
+            setReplaceLogoBrand(null);
+          } catch {
+            toast.error('Erro ao substituir logomarca da marca.');
+          }
+        }}
+      />
+    </div>
+  );
+}

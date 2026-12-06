@@ -89,7 +89,7 @@ export function resolveRoleRedirect(
     }
 
     const clientUrl =
-      process.env.NEXT_PUBLIC_CLIENT_URL || 'http://localhost:3001';
+      process.env.NEXT_PUBLIC_CLIENT_URL || 'http://localhost:3000';
     return {
       allowed: false,
       targetType: 'external',

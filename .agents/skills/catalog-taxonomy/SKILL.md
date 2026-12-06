@@ -67,3 +67,13 @@ Sempre que for criar ou atualizar departamentos/categorias:
 - **Total:** **37 departamentos** e **571 categorias** no Firestore (`default` / `categories`).
 - **Sessão `Electronic Components`:** 17 departamentos (`SEM`, `PRT`, `CON`, `ELM`, `EMB`, `ENC`, `DEV`, `LED`, `OPT`, `PAS`, `PWR`, `RFW`, `SEN`, `TST`, `THM`, `TLS`, `WIR`).
 - **Sessão `Automação Industrial`:** 20 departamentos (`AUT-BRK`, `AUT-REL`, `AUT-CTL`, `AUT-ENC`, `AUT-IO`, `AUT-HMI`, `AUT-LGT`, `AUT-MOT`, `AUT-NET`, `AUT-MTR`, `AUT-PWR`, `AUT-SWI`, `AUT-ROB`, `AUT-SEN`, `AUT-TBL`, `AUT-THM`, `AUT-TLS`, `AUT-VLV`, `AUT-WIR`, `AUT-WCM`).
+
+---
+
+## 4. Template de Prompt para Capas de Departamentos (Estilo Imersivo)
+
+Sempre que for gerar imagens de capa para os departamentos (`16:9`, sem grid/divisórias, sem texto/logos), utilizar este modelo:
+
+```text
+Immersive, seamless photorealistic studio scene of an electronics/industrial engineering workbench densely and naturally arranged with diverse [ELEMENTOS DO DEPARTAMENTO], realistic depth of field, matte dark charcoal slate surface, subtle warm amber and cool cyan architectural studio lighting, high-tech B2B industrial catalog hero cover, 8k, 16:9 widescreen, no text, no labels, no logos, no watermarks, no grid lines.
+```

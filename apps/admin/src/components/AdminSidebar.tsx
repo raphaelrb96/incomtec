@@ -15,6 +15,7 @@ import {
   Kanban,
   Boxes,
   DollarSign,
+  Wallet,
   LifeBuoy,
   Settings,
   ShieldAlert,
@@ -24,6 +25,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LayoutTemplate,
+  FolderOpen,
+  Award,
   Globe,
   X,
 } from 'lucide-react';
@@ -97,6 +100,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
       title: 'Catálogo e Estoque',
       items: [
         { label: 'Produtos', href: '/produtos', icon: Package },
+        { label: 'Marcas', href: '/marcas', icon: Award },
         { label: 'Departamentos e Categorias', href: '/catalogo/categorias', icon: Layers },
         { label: 'Importação de Produtos', href: '/catalogo/importacao', icon: Download },
         {
@@ -107,12 +111,14 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
           badgeTone: 'rose',
         },
         { label: 'Vitrine e Conteúdo', href: '/conteudo', icon: LayoutTemplate },
+        { label: 'Biblioteca de Mídia', href: '/midia', icon: FolderOpen },
       ],
     },
     {
       title: 'Gestão e Sistema',
       items: [
         { label: 'Financeiro', href: '/financeiro', icon: DollarSign },
+        { label: 'Controle de Caixa', href: '/controle-de-caixa', icon: Wallet },
         { label: 'Relatórios', href: '/relatorios', icon: BarChart3 },
         { label: 'Atendimento', href: '/suporte', icon: LifeBuoy },
         { label: 'Histórico de Ações', href: '/auditoria', icon: ShieldAlert },

@@ -66,6 +66,19 @@ export async function getUserFavorites(uid: string): Promise<Array<FavoriteRecor
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as FavoriteRecord) }));
 }
 
+export async function addUserFavorite(
+  uid: string,
+  item: Omit<FavoriteRecord, 'id' | 'userId'>
+): Promise<string> {
+  const ref = collection(db, COLLECTIONS.CUSTOMERS, uid, 'favorites');
+  const docRef = await addDoc(ref, {
+    ...item,
+    userId: uid,
+    createdAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
 export async function removeUserFavorite(uid: string, favoriteId: string) {
   const ref = doc(db, COLLECTIONS.CUSTOMERS, uid, 'favorites', favoriteId);
   await deleteDocById(COLLECTIONS.CUSTOMERS, `${uid}/favorites/${favoriteId}`).catch(async () => {

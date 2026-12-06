@@ -26,7 +26,9 @@ export function ProductCard({ product, onAddToCart, onRequestQuote }: ProductCar
         {/* Topo do Card: Fabricante & Part Number */}
         <div className="flex justify-between items-start gap-2 mb-2">
           <span className="text-xs font-bold text-amber-500 tracking-tight uppercase truncate">
-            {product.manufacturerName || 'Fabricante Homologado'}
+            {product.manufacturerName && product.manufacturerName.toUpperCase() !== 'FABRICANTE'
+              ? product.manufacturerName
+              : 'Fabricante Homologado'}
           </span>
           <Badge variant={product.status === 'published' ? 'industrial' : 'neutral'}>
             {product.status === 'published' ? 'Em Estoque' : 'Sob Encomenda'}

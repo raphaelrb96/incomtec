@@ -8,53 +8,135 @@ import {
   ChevronRight,
   FileText,
   Flame,
+  FolderTree,
+  Layers,
+  Pause,
+  Play,
   Sparkles,
 } from 'lucide-react';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
-import { DEFAULT_SITE_CONFIG } from '@/lib/firestore/siteConfigService';
+import {
+  getRealProducts,
+  getRealTaxonomy,
+  type RealDepartmentItem,
+} from '@/lib/firestore/catalogService';
+import type { HeroOfferSlide } from '@/types/cms/siteConfig';
+
+const SLIDE_DURATION_MS = 4800;
 
 export function DynamicHero() {
   const { config } = useSiteConfig();
   const { hero, theme } = config;
 
-  const slides = (hero.offerSlides ?? DEFAULT_SITE_CONFIG.hero.offerSlides ?? []).filter(
-    (s) => s.isVisible
-  );
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [offerSlides, setOfferSlides] = useState<HeroOfferSlide[]>([]);
+  const [departments, setDepartments] = useState<RealDepartmentItem[]>([]);
+  const [totalCategories, setTotalCategories] = useState<number>(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
 
   useEffect(() => {
-    if (slides.length <= 1 || isPaused) return;
+    getRealProducts(6).then((realProducts) => {
+      const withPrice = realProducts.filter((p) => p.basePrice > 0);
+      if (withPrice.length > 0) {
+        setOfferSlides(
+          withPrice.map((p) => ({
+            id: p.id,
+            isVisible: true,
+            badgeText: p.promotionalPrice ? 'OFERTA ESPECIAL' : 'DESTAQUE EM ESTOQUE',
+            brand: p.manufacturerName,
+            mpn: p.partNumber,
+            title: p.name,
+            subtitle: p.categoryName
+              ? `Categoria: ${p.categoryName} · Pronta entrega`
+              : `SKU: ${p.sku} · Disponível para compra imediata ou cotação`,
+            imageUrl: p.imageUrl || '',
+            originalPrice: p.basePrice,
+            offerPrice: p.promotionalPrice ?? p.basePrice * 0.97,
+            ctaLabel: 'Aproveitar Oferta',
+            ctaHref: '/carrinho',
+          }))
+        );
+      }
+    });
+
+    getRealTaxonomy().then(({ departments: depts, categories: cats }) => {
+      const sortedForHero = [...depts].sort((a, b) => {
+        const aCover = a.coverImageUrl ? 1 : 0;
+        const bCover = b.coverImageUrl ? 1 : 0;
+        if (bCover !== aCover) return bCover - aCover;
+        return b.categoryCount - a.categoryCount;
+      });
+      setDepartments(sortedForHero);
+      setTotalCategories(cats.length);
+    });
+  }, []);
+
+  const panelMode = hero.rightPanelMode || 'auto_offers_or_departments';
+  const showOffers =
+    offerSlides.length > 0 &&
+    (panelMode === 'auto_offers_or_departments' || panelMode === 'offers_only');
+  const showDeptShowcase =
+    !showOffers &&
+    departments.length > 0 &&
+    (panelMode === 'auto_offers_or_departments' || panelMode === 'departments_carousel');
+
+  const slideCount = showOffers
+    ? offerSlides.length
+    : showDeptShowcase
+      ? Math.min(departments.length, 6)
+      : 0;
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [showOffers, showDeptShowcase]);
+
+  useEffect(() => {
+    if (slideCount <= 1 || !isPlaying) return;
     const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % slides.length);
-    }, 5000);
+      setActiveIndex((prev) => (prev + 1) % slideCount);
+    }, SLIDE_DURATION_MS);
     return () => clearInterval(timer);
-  }, [slides.length, isPaused]);
+  }, [slideCount, isPlaying, activeIndex]);
 
   if (!hero.isVisible) return null;
 
   const paddingClass =
     hero.paddingY === 'compact'
-      ? 'py-8 lg:py-10'
+      ? 'py-6 sm:py-8 lg:py-10'
       : hero.paddingY === 'spacious'
-        ? 'py-14 lg:py-22'
-        : 'py-10 lg:py-16';
+        ? 'py-10 sm:py-14 lg:py-20'
+        : 'py-7 sm:py-10 lg:py-14';
 
   const titleSizeClass =
     hero.titleSize === '3xl'
-      ? 'text-2xl sm:text-3xl'
+      ? 'text-2xl sm:text-3xl lg:text-4xl'
       : hero.titleSize === '4xl'
-        ? 'text-3xl sm:text-4xl'
-        : 'text-3xl sm:text-5xl';
+        ? 'text-2xl sm:text-4xl lg:text-5xl'
+        : 'text-2xl sm:text-4xl lg:text-[3.25rem]';
 
-  const currentSlide = slides[activeSlide] ?? slides[0];
-  const compactBentoCards = hero.bentoCards.filter((c) => c.isVisible && c.size === 'square').slice(0, 2);
+  const showRightPanel =
+    hero.layoutVariant === 'split_bento' && panelMode !== 'hidden';
+
+  const heroDepartments = departments.slice(0, 6);
+  const activeDept = heroDepartments[activeIndex] ?? heroDepartments[0];
+  const activeOffer = offerSlides[activeIndex] ?? offerSlides[0];
+
+  const metricsToDisplay = hero.metrics.map((m, idx) => {
+    if (idx === 0 && departments.length > 0 && m.label.toLowerCase().includes('estoque')) {
+      return { value: `${departments.length}`, label: 'Departamentos', valueColor: m.valueColor };
+    }
+    if (idx === 1 && totalCategories > 0 && m.label.toLowerCase().includes('marcas')) {
+      return { value: `${totalCategories}+`, label: 'Categorias', valueColor: m.valueColor };
+    }
+    return m;
+  });
 
   return (
     <section
       style={{ backgroundColor: theme.surfaceDark }}
-      className="relative overflow-hidden text-white"
+      className="relative overflow-hidden text-white border-b border-amber-500/25 min-h-[calc(100dvh-148px)] flex items-center"
     >
+      {/* Imagem de Fundo opcional (Admin) */}
       {hero.backgroundType === 'image_with_overlay' && hero.backgroundImageUrl && (
         <div
           className="absolute inset-0 bg-cover bg-center"
@@ -65,51 +147,84 @@ export function DynamicHero() {
         />
       )}
 
-      {hero.backgroundType === 'radial_gold_dark' && (
+      {/* Background Hero: Nuvem Neon Dourada Ofuscada + Linhas Sutis de Faísca de Circuito */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        {/* Nuvem Neon Dourada Ofuscada com Animação Suave */}
         <div
-          className="absolute inset-0 pointer-events-none"
+          className="absolute -top-28 -right-20 w-[520px] h-[520px] rounded-full blur-[150px] opacity-[0.22] animate-pulse"
+          style={{ backgroundColor: theme.goldPrimary, animationDuration: '6s' }}
+        />
+        <div
+          className="absolute -bottom-32 -left-20 w-[460px] h-[460px] rounded-full blur-[150px] opacity-[0.16] animate-pulse"
+          style={{ backgroundColor: theme.goldGradientFrom, animationDuration: '8s', animationDelay: '2s' }}
+        />
+
+        {/* Linhas Sutis Simulando Faísca de Circuito (Ofuscadas) */}
+        <svg
+          className="absolute inset-0 w-full h-full opacity-40"
+          viewBox="0 0 1440 820"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <g stroke={theme.goldPrimary} strokeOpacity="0.08" strokeWidth="1" strokeLinecap="round">
+            <path d="M-20 140 H220 L275 195 H540" />
+            <path d="M-20 670 H210 L265 615 H510" />
+            <path d="M1460 155 H1180 L1120 215 H890" />
+            <path d="M1460 660 H1210 L1155 605 H920" />
+          </g>
+
+          <g stroke={theme.goldGradientFrom} strokeWidth="1.5" strokeLinecap="round">
+            <path d="M-20 140 H220 L275 195 H540" className="animate-circuit-flow" strokeOpacity="0.28" />
+            <path
+              d="M-20 670 H210 L265 615 H510"
+              className="animate-circuit-flow"
+              style={{ animationDelay: '-2s', animationDuration: '5.5s' }}
+              strokeOpacity="0.22"
+            />
+            <path
+              d="M1460 155 H1180 L1120 215 H890"
+              className="animate-circuit-flow"
+              style={{ animationDelay: '-1s', animationDuration: '5s' }}
+              strokeOpacity="0.28"
+            />
+            <path
+              d="M1460 660 H1210 L1155 605 H920"
+              className="animate-circuit-flow"
+              style={{ animationDelay: '-3s', animationDuration: '6s' }}
+              strokeOpacity="0.22"
+            />
+          </g>
+        </svg>
+
+        <div
+          className="absolute inset-x-0 top-0 h-px opacity-25"
           style={{
-            background: `radial-gradient(circle at top right, rgba(245, 158, 11, 0.24), transparent 55%), radial-gradient(circle at bottom left, rgba(217, 119, 6, 0.14), transparent 45%)`,
+            background: `linear-gradient(90deg, transparent, ${theme.goldPrimary}, transparent)`,
           }}
         />
-      )}
+      </div>
 
       <div
-        className={`relative max-w-7xl mx-auto px-4 sm:px-6 ${paddingClass} ${
-          hero.layoutVariant === 'centered'
+        className={`relative max-w-7xl mx-auto px-4 sm:px-6 ${paddingClass} w-full ${
+          !showRightPanel || hero.layoutVariant === 'centered'
             ? 'text-center max-w-4xl'
-            : 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center'
+            : 'grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center'
         }`}
       >
         {/* Coluna Esquerda: Headline, Subhead, CTAs e Métricas */}
         <div
           className={
-            hero.layoutVariant === 'centered'
-              ? 'space-y-6 mx-auto'
-              : 'lg:col-span-6 space-y-5 sm:space-y-6'
+            !showRightPanel || hero.layoutVariant === 'centered'
+              ? 'space-y-4 sm:space-y-5 mx-auto'
+              : 'lg:col-span-6 space-y-4 sm:space-y-5'
           }
         >
-          {hero.badge.isVisible && (
-            <div
-              style={{
-                backgroundColor: hero.badge.bgColor,
-                color: hero.badge.textColor,
-                borderColor: hero.badge.borderColor,
-              }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-sm text-[11px] sm:text-xs font-semibold"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>{hero.badge.text}</span>
-            </div>
-          )}
-
-          {/* Headline */}
-          <h1 className={`${titleSizeClass} font-extrabold tracking-tight leading-[1.1]`}>
+          <h1 className={`${titleSizeClass} font-black tracking-tight leading-[1.06]`}>
             {hero.titlePrefix}{' '}
             <span
               className="text-transparent bg-clip-text"
               style={{
-                backgroundImage: `linear-gradient(to right, ${theme.goldGradientFrom}, ${theme.goldGradientTo})`,
+                backgroundImage: `linear-gradient(120deg, #fef08a 0%, ${theme.goldGradientFrom} 45%, ${theme.goldGradientTo} 100%)`,
               }}
             >
               {hero.titleHighlight}
@@ -117,25 +232,24 @@ export function DynamicHero() {
             {hero.titleSuffix}
           </h1>
 
-          {/* Subhead */}
-          <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-xl">
+          <p className="text-xs sm:text-sm lg:text-base text-zinc-300/90 leading-relaxed max-w-xl">
             {hero.subtitle}
           </p>
 
           {/* CTAs */}
           <div
-            className={`flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1 ${
-              hero.layoutVariant === 'centered' ? 'justify-center' : ''
+            className={`flex flex-row flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1 ${
+              !showRightPanel || hero.layoutVariant === 'centered' ? 'justify-center' : ''
             }`}
           >
             {hero.primaryCta.isVisible && (
               <Link
-                href={hero.primaryCta.href}
+                href={hero.primaryCta.href === '#vitrine' ? '#departamentos-catalogo' : hero.primaryCta.href}
                 style={{
-                  backgroundColor: hero.primaryCta.bgColor,
+                  background: `linear-gradient(135deg, ${theme.goldGradientFrom}, ${hero.primaryCta.bgColor})`,
                   color: hero.primaryCta.textColor,
                 }}
-                className="font-extrabold px-6 py-3.5 rounded-xl shadow-lg shadow-amber-500/20 inline-flex items-center justify-center gap-2 text-sm hover:opacity-90 transition-opacity"
+                className="font-extrabold px-5 sm:px-7 py-3 rounded-xl shadow-[0_8px_24px_rgba(245,158,11,0.28)] inline-flex items-center justify-center gap-2 text-xs sm:text-sm hover:brightness-110 transition-all"
               >
                 {hero.primaryCta.label}
                 <ArrowRight className="w-4 h-4" />
@@ -149,7 +263,7 @@ export function DynamicHero() {
                   borderColor: hero.secondaryCta.borderColor,
                   color: hero.secondaryCta.textColor,
                 }}
-                className="border bg-white/5 hover:bg-white/10 font-semibold px-6 py-3.5 rounded-xl inline-flex items-center justify-center gap-2 text-sm transition-colors"
+                className="border bg-white/[0.04] hover:bg-white/[0.1] backdrop-blur-sm font-bold px-5 sm:px-7 py-3 rounded-xl inline-flex items-center justify-center gap-2 text-xs sm:text-sm transition-colors"
               >
                 <FileText className="w-4 h-4 text-amber-400" />
                 {hero.secondaryCta.label}
@@ -157,165 +271,317 @@ export function DynamicHero() {
             )}
           </div>
 
-          {/* Métricas */}
-          {hero.metrics.length > 0 && (
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 max-w-lg">
-              {hero.metrics.map((metric, idx) => (
-                <div key={idx}>
+          {/* Métricas Compactas */}
+          {metricsToDisplay.length > 0 && (
+            <div className="grid grid-cols-3 gap-2.5 pt-2 max-w-lg">
+              {metricsToDisplay.map((metric, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3 py-2 backdrop-blur-sm"
+                >
                   <p
                     style={{ color: metric.valueColor }}
-                    className="text-lg sm:text-2xl font-extrabold"
+                    className="text-base sm:text-xl font-black tracking-tight"
                   >
                     {metric.value}
                   </p>
-                  <p className="text-[11px] text-zinc-400">{metric.label}</p>
+                  <p className="text-[10px] text-zinc-400 font-medium truncate">
+                    {metric.label}
+                  </p>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        {/* Coluna Direita: Slide Dinâmico de Ofertas + Cards Bento */}
-        {hero.layoutVariant === 'split_bento' && (
-          <div className="lg:col-span-6 space-y-3.5">
-            {currentSlide && (
-              <div
-                onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
-                className="relative bg-white text-slate-900 rounded-2xl p-4 sm:p-5 shadow-2xl border border-amber-400/40 overflow-hidden"
-              >
-                {/* Faixa Superior do Slide */}
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                    <Flame className="w-3.5 h-3.5 text-amber-600" />
-                    {currentSlide.badgeText}
+        {/* Coluna Direita: Carrossel Cinematográfico com Timer Animado + Transição Lateral Escalonada */}
+        {showRightPanel && (
+          <div className="lg:col-span-6">
+            {showOffers && activeOffer ? (
+              <div className="relative rounded-3xl border border-amber-400/35 shadow-2xl bg-zinc-900/95 overflow-hidden">
+                {/* Controles Superiores */}
+                <div className="px-4 sm:px-5 pt-4 flex items-center justify-between gap-2">
+                  <span
+                    key={`offer-hook-${activeOffer.id}-${activeIndex}`}
+                    className="animate-hero-slide-in inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30"
+                  >
+                    <Flame className="w-3.5 h-3.5 text-amber-400" />
+                    {activeOffer.badgeText}
                   </span>
 
-                  {slides.length > 1 && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label="Oferta anterior"
-                        onClick={() =>
-                          setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length)
-                        }
-                        className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Próxima oferta"
-                        onClick={() => setActiveSlide((prev) => (prev + 1) % slides.length)}
-                        className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {offerSlides.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={isPlaying ? 'Pausar carrossel' : 'Iniciar carrossel'}
+                          onClick={() => setIsPlaying((p) => !p)}
+                          className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-amber-400 hover:bg-amber-500/15 transition cursor-pointer"
+                        >
+                          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Oferta anterior"
+                          onClick={() =>
+                            setActiveIndex((prev) => (prev - 1 + offerSlides.length) % offerSlides.length)
+                          }
+                          className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Próxima oferta"
+                          onClick={() => setActiveIndex((prev) => (prev + 1) % offerSlides.length)}
+                          className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
 
-                {/* Conteúdo do Slide */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                  <div className="sm:col-span-5 h-36 sm:h-40 rounded-xl bg-white border border-slate-100 p-2 flex items-center justify-center">
-                    <img
-                      src={currentSlide.imageUrl}
-                      alt={currentSlide.title}
-                      className="max-h-full max-w-full object-contain transition-all duration-300"
-                    />
+                {/* Conteúdo com Transição Lateral + Imagem */}
+                <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-6 h-44 sm:h-56 rounded-2xl bg-white p-3 flex items-center justify-center overflow-hidden shadow-inner">
+                    {activeOffer.imageUrl ? (
+                      <img
+                        key={`offer-img-${activeOffer.id}-${activeIndex}`}
+                        src={activeOffer.imageUrl}
+                        alt={activeOffer.title}
+                        className="animate-hero-image max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <Layers className="w-12 h-12 text-amber-500" />
+                    )}
                   </div>
 
-                  <div className="sm:col-span-7 space-y-2">
-                    <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-slate-500">
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                        {currentSlide.brand}
+                  <div className="sm:col-span-6 space-y-2.5 overflow-hidden">
+                    <div
+                      key={`offer-meta-${activeOffer.id}-${activeIndex}`}
+                      style={{ animationDelay: '60ms' }}
+                      className="animate-hero-slide-in flex items-center gap-2 text-[10px] font-mono font-bold"
+                    >
+                      <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                        {activeOffer.brand}
                       </span>
-                      <span>MPN: {currentSlide.mpn}</span>
+                      <span className="text-zinc-400 truncate">MPN: {activeOffer.mpn}</span>
                     </div>
 
-                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug line-clamp-2">
-                      {currentSlide.title}
+                    <h3
+                      key={`offer-title-${activeOffer.id}-${activeIndex}`}
+                      style={{ animationDelay: '120ms' }}
+                      className="animate-hero-slide-in text-sm sm:text-base font-extrabold text-white leading-snug line-clamp-2"
+                    >
+                      {activeOffer.title}
                     </h3>
 
-                    <p className="text-xs text-slate-500 line-clamp-2">
-                      {currentSlide.subtitle}
-                    </p>
-
-                    <div className="pt-1 flex items-end justify-between gap-3 flex-wrap">
+                    <div
+                      key={`offer-cta-${activeOffer.id}-${activeIndex}`}
+                      style={{ animationDelay: '190ms' }}
+                      className="animate-hero-slide-in pt-1 flex items-end justify-between gap-2 flex-wrap"
+                    >
                       <div>
-                        <span className="block text-[11px] text-slate-400 line-through">
-                          R$ {currentSlide.originalPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        <span className="block text-[11px] text-zinc-500 line-through">
+                          R$ {activeOffer.originalPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </span>
-                        <span className="text-xl font-black text-slate-900">
-                          R$ {currentSlide.offerPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        <span className="text-xl sm:text-2xl font-black text-amber-400">
+                          R$ {activeOffer.offerPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
 
                       <Link
-                        href={currentSlide.ctaHref}
-                        style={{
-                          backgroundColor: theme.goldPrimary,
-                          color: '#09090b',
-                        }}
-                        className="px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm hover:opacity-90 transition-opacity"
+                        href={activeOffer.ctaHref}
+                        style={{ backgroundColor: theme.goldPrimary, color: '#09090b' }}
+                        className="px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 hover:brightness-110 transition"
                       >
-                        {currentSlide.ctaLabel}
+                        {activeOffer.ctaLabel}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </div>
                 </div>
 
-                {/* Indicadores / Dots */}
-                {slides.length > 1 && (
-                  <div className="flex items-center justify-center gap-1.5 mt-4">
-                    {slides.map((s, idx) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        aria-label={`Ir para oferta ${idx + 1}`}
-                        onClick={() => setActiveSlide(idx)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          idx === activeSlide
-                            ? 'w-6 bg-amber-500'
-                            : 'w-2 bg-slate-200 hover:bg-slate-300'
-                        }`}
-                      />
-                    ))}
+                {/* Dots + Timer Animado */}
+                {offerSlides.length > 1 && (
+                  <div className="px-5 pb-3 space-y-2.5">
+                    <div className="flex items-center justify-center gap-1.5">
+                      {offerSlides.map((s, idx) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          aria-label={`Oferta ${idx + 1}`}
+                          onClick={() => setActiveIndex(idx)}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            idx === activeIndex ? 'w-7 bg-amber-400' : 'w-2 bg-white/20 hover:bg-white/40'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {slideCount > 1 && (
+                  <div className="h-1 w-full bg-white/10 overflow-hidden">
+                    <div
+                      key={`timer-offer-${activeIndex}-${isPlaying}`}
+                      style={{
+                        backgroundColor: theme.goldPrimary,
+                        animationPlayState: isPlaying ? 'running' : 'paused',
+                      }}
+                      className="h-full w-full animate-hero-progress"
+                    />
                   </div>
                 )}
               </div>
-            )}
+            ) : showDeptShowcase && activeDept ? (
+              /* Carrossel de Departamentos Reais com Transição Lateral + Timer Animado */
+              <div className="relative rounded-3xl overflow-hidden border border-amber-400/35 shadow-2xl bg-zinc-900 aspect-[16/10] flex flex-col justify-between group">
+                {activeDept.coverImageUrl ? (
+                  <>
+                    <img
+                      key={`dept-img-${activeDept.id}-${activeIndex}`}
+                      src={activeDept.coverImageUrl}
+                      alt={activeDept.name}
+                      className="animate-hero-image absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/55 to-zinc-950/15" />
+                  </>
+                ) : (
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 75% 25%, rgba(245, 158, 11, 0.22), transparent 55%), linear-gradient(145deg, #18181b 0%, #09090b 100%)',
+                    }}
+                  />
+                )}
 
-            {/* Bento Cards Inferiores */}
-            {compactBentoCards.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {compactBentoCards.map((card) => (
-                  <Link
-                    key={card.id}
-                    href={card.linkUrl}
-                    style={{ backgroundColor: card.cardBgColor }}
-                    className="rounded-2xl p-3.5 shadow-xl border border-zinc-200/80 flex items-center gap-3 group hover:border-amber-400 transition-colors"
+                {/* Controles Superiores */}
+                <div className="relative p-4 sm:p-6 pb-0 flex items-center justify-between gap-2">
+                  <span
+                    key={`dept-hook-${activeDept.id}-${activeIndex}`}
+                    className="animate-hero-slide-in inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-950/80 backdrop-blur-md border border-amber-400/35 text-[10px] sm:text-[11px] font-bold text-amber-300"
                   >
-                    <div className="w-16 h-16 shrink-0 flex items-center justify-center">
-                      <img
-                        src={card.imageUrl}
-                        alt={card.title}
-                        className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    <FolderTree className="w-3.5 h-3.5" />
+                    Departamento em Destaque
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    {heroDepartments.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={isPlaying ? 'Pausar carrossel' : 'Iniciar carrossel'}
+                          onClick={() => setIsPlaying((p) => !p)}
+                          className="p-1.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-amber-400/30 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer"
+                        >
+                          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Departamento anterior"
+                          onClick={() =>
+                            setActiveIndex(
+                              (prev) => (prev - 1 + heroDepartments.length) % heroDepartments.length
+                            )
+                          }
+                          className="p-1.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-white/15 text-zinc-200 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Próximo departamento"
+                          onClick={() =>
+                            setActiveIndex((prev) => (prev + 1) % heroDepartments.length)
+                          }
+                          className="p-1.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-white/15 text-zinc-200 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Base do Card com Transição Lateral Escalonada */}
+                <div className="relative mt-auto">
+                  <div className="px-4 sm:px-6 pb-4 space-y-3 overflow-hidden">
+                    <div>
+                      <div
+                        key={`dept-meta-${activeDept.id}-${activeIndex}`}
+                        style={{ animationDelay: '70ms' }}
+                        className="animate-hero-slide-in flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-amber-400 font-semibold"
+                      >
+                        {activeDept.code && <span>{activeDept.code}</span>}
+                        <span>•</span>
+                        <span>{activeDept.categoryCount} categorias técnicas</span>
+                      </div>
+
+                      <h3
+                        key={`dept-title-${activeDept.id}-${activeIndex}`}
+                        style={{ animationDelay: '140ms' }}
+                        className="animate-hero-slide-in text-lg sm:text-2xl font-black text-white mt-0.5 leading-tight"
+                      >
+                        {activeDept.name}
+                      </h3>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-0.5">
+                      <Link
+                        key={`dept-cta-${activeDept.id}-${activeIndex}`}
+                        href={`/categorias?departamento=${encodeURIComponent(activeDept.slug)}`}
+                        style={{
+                          backgroundColor: theme.goldPrimary,
+                          color: '#09090b',
+                          animationDelay: '210ms',
+                        }}
+                        className="animate-hero-slide-in px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg hover:brightness-110 transition"
+                      >
+                        Explorar Departamento
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+
+                      <div className="flex items-center gap-1.5">
+                        {heroDepartments.map((d, idx) => (
+                          <button
+                            key={d.id}
+                            type="button"
+                            aria-label={`Ver ${d.name}`}
+                            onClick={() => setActiveIndex(idx)}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              idx === activeIndex
+                                ? 'w-7 bg-amber-400'
+                                : 'w-2 bg-white/30 hover:bg-white/60'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Timer Animado (Barra de Progresso Dourada na Base do Carrossel) */}
+                  {slideCount > 1 && (
+                    <div className="h-1 w-full bg-white/15 overflow-hidden">
+                      <div
+                        key={`timer-dept-${activeIndex}-${isPlaying}`}
+                        style={{
+                          background: `linear-gradient(90deg, ${theme.goldGradientFrom}, ${theme.goldPrimary})`,
+                          animationPlayState: isPlaying ? 'running' : 'paused',
+                        }}
+                        className="h-full w-full animate-hero-progress"
                       />
                     </div>
-                    <div className="min-w-0">
-                      <p
-                        style={{ color: card.tagTextColor }}
-                        className="text-[10px] font-bold uppercase truncate"
-                      >
-                        {card.tagText}
-                      </p>
-                      <p className="text-xs font-bold text-slate-900 truncate">{card.title}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{card.subtitle}</p>
-                    </div>
-                  </Link>
-                ))}
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="bg-zinc-900/80 border border-amber-500/25 rounded-3xl p-8 text-center space-y-3">
+                <Sparkles className="w-8 h-8 text-amber-400 mx-auto" />
+                <p className="text-sm font-bold text-white">Sincronizando catálogo real...</p>
               </div>
             )}
           </div>

@@ -84,12 +84,12 @@ O desenho de produto, UX e meios de pagamento do `apps/consumer` baseia-se no co
 ### 2.7. Checkout & Pagamento (`/checkout`)
 **Acesso:** Autenticado
 - **Passo 1 – Entrega & Faturamento:** Seleção de endereço de entrega e confirmação dos dados para emissão da NF-e.
-- **Passo 2 – Forma de Pagamento (Adaptada ao Mercado BR):**
+- **Passo 2 – Forma de Pagamento (Pagamento Seguro):**
   - **Pix Instantâneo:** QR Code + Copia e Cola com confirmação em tempo real e desconto à vista.
-  - **Boleto Híbrido (Pix + Código de Barras):** Para pagamento à vista com registro bancário.
-  - **Boleto Faturado (PJ):** Disponível para CNPJs com limite de crédito aprovado (opções 15/30/45/60 dias).
+  - **Boleto Bancário / Boleto Híbrido:** Pagamento à vista com registro bancário.
   - **Cartão de Crédito:** Parcelamento transparente.
-  - **Saldo da Carteira:** Pode ser usado integralmente ou combinado (ex.: pagar parte com saldo + restante no Pix/Cartão).
+  - **Saldo da Carteira Digital:** Pode ser usado integralmente ou combinado (ex.: pagar parte com saldo + restante no Pix/Cartão).
+  - *(Nota: funcionalidades de faturamento a prazo permanecem reservadas para ativação futura no backoffice e não devem ser prometidas na comunicação pública inicial.)*
 - **Passo 3 – Confirmação:** Resumo do pedido, número de protocolo e link para acompanhamento.
 
 ### 2.8. Carteira Digital & Crédito (`/carteira`)

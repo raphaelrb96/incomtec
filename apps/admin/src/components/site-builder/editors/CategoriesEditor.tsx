@@ -109,6 +109,69 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
         }
       />
 
+      <div className="space-y-2.5 pt-2 border-t border-zinc-800">
+        <div>
+          <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+            Título dos Departamentos
+          </label>
+          <input
+            type="text"
+            value={value.departmentsTitle ?? 'Departamentos Industriais'}
+            onChange={(e) => onChange({ ...value, departmentsTitle: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
+          />
+        </div>
+
+        <label className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer">
+          <span className="text-xs font-medium text-zinc-200">Exibir Capas nos Departamentos</span>
+          <input
+            type="checkbox"
+            checked={value.showDepartmentCovers !== false}
+            onChange={(e) => onChange({ ...value, showDepartmentCovers: e.target.checked })}
+            className="accent-amber-500 w-4 h-4"
+          />
+        </label>
+
+        <label className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer">
+          <span className="text-xs font-medium text-zinc-200">Exibir Capas nas Categorias</span>
+          <input
+            type="checkbox"
+            checked={value.showCategoryCovers !== false}
+            onChange={(e) => onChange({ ...value, showCategoryCovers: e.target.checked })}
+            className="accent-amber-500 w-4 h-4"
+          />
+        </label>
+
+        <label className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer">
+          <span className="text-xs font-medium text-zinc-200">Barra de Busca de Categorias</span>
+          <input
+            type="checkbox"
+            checked={value.showCategorySearch !== false}
+            onChange={(e) => onChange({ ...value, showCategorySearch: e.target.checked })}
+            className="accent-amber-500 w-4 h-4"
+          />
+        </label>
+
+        <div>
+          <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+            Categorias Visíveis Inicialmente
+          </label>
+          <input
+            type="number"
+            min={3}
+            max={48}
+            value={value.initialVisibleCategories ?? 12}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                initialVisibleCategories: Math.max(3, Number(e.target.value || 12)),
+              })
+            }
+            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100"
+          />
+        </div>
+      </div>
+
       <div className="pt-2 border-t border-zinc-800 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-zinc-300">

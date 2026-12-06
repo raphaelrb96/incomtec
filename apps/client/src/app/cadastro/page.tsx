@@ -130,7 +130,7 @@ export default function CadastroPage() {
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 mt-3">Criar conta INCOMTEC</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Escolha o perfil de compra para liberar cotações, faturamento e carteira.
+            Escolha o perfil de compra para liberar cotações, pedidos e carteira digital.
           </p>
         </div>
 

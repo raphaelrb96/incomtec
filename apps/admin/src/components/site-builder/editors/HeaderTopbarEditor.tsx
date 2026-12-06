@@ -148,6 +148,22 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
         />
       </label>
 
+      <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer">
+        <span className="text-xs font-medium text-zinc-200">Barra de Departamentos / Mega-Menu</span>
+        <input
+          type="checkbox"
+          checked={value.showDepartmentBar !== false}
+          onChange={(e) => onChange({ ...value, showDepartmentBar: e.target.checked })}
+          className="accent-amber-500 w-4 h-4"
+        />
+      </label>
+
+      <ColorPickerField
+        label="Cor da Borda Dourada Inferior"
+        value={value.accentBorderColor || 'rgba(245, 158, 11, 0.25)'}
+        onChange={(accentBorderColor) => onChange({ ...value, accentBorderColor })}
+      />
+
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-medium text-zinc-300 mb-1.5">

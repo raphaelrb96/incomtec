@@ -68,9 +68,9 @@ export default function EntrarPage() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm">Carteira & Crédito Faturado PJ</h3>
+              <h3 className="font-semibold text-sm">Carteira Digital & Pagamento Seguro</h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Pague com Pix, Boleto Híbrido, Cartão ou Boleto Faturado com limite pré-aprovado.
+                Pague com segurança via Pix, Boleto Bancário, Cartão de Crédito ou saldo na carteira.
               </p>
             </div>
           </div>

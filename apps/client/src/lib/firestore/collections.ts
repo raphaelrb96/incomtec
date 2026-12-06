@@ -7,6 +7,7 @@ export const COLLECTIONS = {
   CUSTOMERS: 'customers',
   PRODUCTS: 'products',
   CATEGORIES: 'categories',
+  BRANDS: 'brands',
   QUOTES: 'quotes',
   ORDERS: 'orders',
   INVENTORY: 'inventory',

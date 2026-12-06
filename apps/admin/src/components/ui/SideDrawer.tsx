@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -25,6 +26,12 @@ export function SideDrawer({
   footer,
   children,
 }: SideDrawerProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -34,10 +41,10 @@ export function SideDrawer({
     return () => document.removeEventListener('keydown', handleKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex justify-end">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] bg-black/65 backdrop-blur-[2px] flex justify-end">
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
       <aside
         role="dialog"
@@ -83,6 +90,7 @@ export function SideDrawer({
           </footer>
         )}
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -55,10 +55,9 @@ Foco na conversão financeira, meios de pagamento adaptados ao mercado brasileir
   - Seleção de endereço de entrega e confirmação dos dados de faturamento (NF-e).
   - Meios de pagamento:
     - **Pix Instantâneo** (QR Code + Copia e Cola com desconto à vista).
-    - **Boleto Híbrido** (código de barras + QR Code Pix).
-    - **Boleto Faturado PJ** (15/30/45/60 dias para CNPJs com crédito aprovado).
+    - **Boleto Bancário / Híbrido** (pagamento seguro com registro bancário).
     - **Cartão de Crédito** (parcelamento transparente).
-    - **Saldo da Carteira** (uso integral ou combinado com Pix/Cartão).
+    - **Saldo da Carteira Digital** (uso integral ou combinado com Pix/Cartão).
 - [ ] **3.4. Meus Pedidos & Pós-Venda (`/pedidos` e `/pedidos/[id]`)**
   - Histórico de pedidos com filtros por status e período.
   - Linha do tempo de rastreamento, download de **DANFE (PDF) / XML da NF-e**, 2ª via de boleto e botão **Comprar Novamente**.
