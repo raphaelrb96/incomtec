@@ -2,79 +2,56 @@
   <!-- Background Dourado Vibrante -->
   <rect width="512" height="512" fill="#F5A600" />
 
-  <!-- Borda Arredondada Preta -->
-  <rect
-    x="38"
-    y="38"
-    width="436"
-    height="436"
-    rx="86"
-    ry="86"
+  <!-- Borda Hexagonal -->
+  <polygon
+    points="256,44 440,150 440,362 256,468 72,362 72,150"
     fill="none"
     stroke="#0F1115"
-    stroke-width="34"
+    stroke-width="26"
+    stroke-linejoin="round"
   />
 
-  <!-- Braço/Garra Robótica Esquerda -->
+  <!-- Haste Superior -->
+  <rect x="244" y="44" width="24" height="84" fill="#0F1115" />
+
+  <!-- Braço Robótico Esquerdo -->
   <path
-    d="M236 106
-       L208 118
-       L172 198
-       L206 232
-       L226 210
-       L204 188
-       L218 156
-       L236 164
+    d="M236 142
+       L142 204
+       C132 211 130 224 136 234
+       L168 296
+       C172 303 180 302 181 294
+       L181 258
+       L168 224
+       L244 176
        Z"
     fill="#0F1115"
   />
 
-  <!-- Braço/Garra Robótica Direita -->
+  <!-- Braço Robótico Direito -->
   <path
-    d="M276 106
-       L304 118
-       L340 198
-       L306 232
-       L286 210
-       L308 188
-       L294 156
-       L276 164
+    d="M276 142
+       L370 204
+       C380 211 382 224 376 234
+       L344 296
+       C340 303 332 302 331 294
+       L331 258
+       L344 224
+       L268 176
        Z"
     fill="#0F1115"
   />
 
-  <!-- Fuselagem Central do Foguete -->
-  <path
-    d="M256 212
-       C224 236 212 272 212 314
-       L212 372
-       L232 372
-       L222 404
-       L290 404
-       L280 372
-       L300 372
-       L300 314
-       C300 272 288 236 256 212 Z"
-    fill="#0F1115"
-  />
+  <!-- Articulação Circular Central -->
+  <circle cx="256" cy="152" r="34" fill="#0F1115" />
+  <circle cx="256" cy="152" r="15" fill="#F5A600" />
 
-  <!-- Aleta Esquerda -->
-  <path
-    d="M198 308
-       L156 346
-       L156 404
-       L198 390
-       Z"
-    fill="#0F1115"
-  />
-
-  <!-- Aleta Direita -->
-  <path
-    d="M314 308
-       L356 346
-       L356 404
-       L314 390
-       Z"
-    fill="#0F1115"
-  />
+  <!-- Cubo Isométrico (Encomenda) -->
+  <g fill="none" stroke="#0F1115" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Contorno externo do cubo -->
+    <polygon points="256,252 318,288 318,360 256,396 194,360 194,288" />
+    <!-- Linhas internas do cubo -->
+    <polyline points="194,288 256,324 318,288" />
+    <line x1="256" y1="324" x2="256" y2="396" />
+  </g>
 </svg>

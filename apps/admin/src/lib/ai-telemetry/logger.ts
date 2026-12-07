@@ -1,14 +1,34 @@
-import { createDocData } from '@/lib/firestore/db';
+import { createDocData, queryDocs } from '@/lib/firestore/db';
 import { COLLECTIONS } from '@/lib/firestore/collections';
 import type {
   AiActivityCategory,
   AiExecutionMode,
   AiMediaUsage,
+  AiModelPricing,
   AiProvider,
   AiTokenUsage,
   AiUsageLog,
 } from '@/types/ai';
 import { calculateAiCostUsd, DEFAULT_USD_TO_BRL } from './pricing';
+
+let cachedCatalog: AiModelPricing[] | null = null;
+let cachedCatalogAt = 0;
+const CATALOG_TTL_MS = 60_000;
+
+async function getLivePricingCatalog(): Promise<AiModelPricing[] | undefined> {
+  const now = Date.now();
+  if (cachedCatalog && now - cachedCatalogAt < CATALOG_TTL_MS) {
+    return cachedCatalog.length > 0 ? cachedCatalog : undefined;
+  }
+  try {
+    const docs = await queryDocs<AiModelPricing>(COLLECTIONS.AI_PRICING_CATALOG);
+    cachedCatalog = docs;
+    cachedCatalogAt = now;
+    return docs.length > 0 ? docs : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export interface RecordAiUsageInput {
   provider: AiProvider;
@@ -75,12 +95,14 @@ export async function recordAiUsage(
           (input.tokens?.thinking ?? 0),
     };
 
+    const liveCatalog = await getLivePricingCatalog();
     const costUsd = calculateAiCostUsd({
       provider: input.provider,
       model: input.model,
       mode,
       tokens,
       media: input.media,
+      catalog: liveCatalog,
     });
 
     const costBrl = Number((costUsd * exchangeRateBrl).toFixed(6));

@@ -6,11 +6,11 @@ export function SplashScreen() {
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950 text-zinc-100">
       <div className="flex flex-col items-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-amber-500/10 border border-amber-500/30">
-          <span className="text-xl font-bold tracking-wider text-amber-400">
-            IN
-          </span>
-        </div>
+        <img
+          src="/incomtec-logo.svg"
+          alt="INCOMTEC"
+          className="h-14 w-14 rounded-xl shadow-lg shadow-amber-500/20 object-cover"
+        />
         <div className="flex flex-col items-center gap-1">
           <h1 className="text-lg font-semibold tracking-widest text-zinc-100">
             INCOMTEC

@@ -1,4 +1,12 @@
-export type AiProvider = 'gemini' | 'openai' | 'anthropic' | 'other';
+export type AiProvider = 'gemini' | 'openai' | 'anthropic' | (string & {});
+
+export type AiWorkTopic =
+  | 'conversations'
+  | 'documents'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'other';
 
 export type AiActivityCategory =
   | 'video'
@@ -55,6 +63,7 @@ export interface AiModelPricing {
   provider: AiProvider;
   model: string;
   displayName: string;
+  workTopic?: AiWorkTopic;
   description: string;
   speedRating: 'ultra-fast' | 'fast' | 'balanced' | 'deep-reasoning';
   qualityRating: 'standard' | 'high' | 'flagship';
