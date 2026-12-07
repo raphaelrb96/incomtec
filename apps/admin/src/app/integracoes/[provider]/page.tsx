@@ -17,11 +17,29 @@ import {
   RotateCcw,
   CheckCircle2,
   BookOpen,
+  Cpu,
+  Sparkles,
+  AlertTriangle,
+  Search,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { SideDrawer } from '@/components/ui/SideDrawer';
 import { db } from '@/lib/firebase';
+import { COLLECTIONS } from '@/lib/firestore/collections';
+import { queryDocs } from '@/lib/firestore/db';
 import { getProviderMeta } from '@/lib/integrations/catalog';
+import type { AiModelPricing } from '@/types/ai';
+import type { DiscoveredProviderModel } from '@/app/api/ia/discover-provider-models/route';
 import { cn } from '@/lib/utils';
+
+const AI_WORK_AREAS = [
+  { key: 'conversations', label: 'Conversas & Texto', placeholder: 'Ex: gemini-3.8-flash / gpt-4o' },
+  { key: 'documents', label: 'Documentos & Análise', placeholder: 'Ex: gemini-3.5-flash-lite / gpt-4o-mini' },
+  { key: 'products', label: 'Catálogo & Produtos', placeholder: 'Ex: gemini-3.5-flash-lite / gpt-4o' },
+  { key: 'image', label: 'Geração de Imagens', placeholder: 'Ex: gemini-nano-banana-2.1 / gpt-image-1' },
+  { key: 'video', label: 'Geração de Vídeos', placeholder: 'Ex: gemini-omni-1.2-flash / sora-2' },
+  { key: 'audio', label: 'Áudio & Voz', placeholder: 'Ex: gemini-3.8-flash-lite-tts' },
+] as const;
 
 interface UsageRecord {
   used: number;
@@ -43,6 +61,13 @@ export default function IntegrationProviderDetailPage() {
   const [savedConfigured, setSavedConfigured] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  const [defaultModels, setDefaultModels] = useState<Record<string, string>>({});
+  const [catalogModels, setCatalogModels] = useState<AiModelPricing[]>([]);
+  const [discoverOpen, setDiscoverOpen] = useState(false);
+  const [discovering, setDiscovering] = useState(false);
+  const [discoverError, setDiscoverError] = useState<string | null>(null);
+  const [discoveredModels, setDiscoveredModels] = useState<DiscoveredProviderModel[]>([]);
+  const [discoverSearch, setDiscoverSearch] = useState('');
   const [usage, setUsage] = useState<UsageRecord>({
     used: 0,
     limit: meta?.quota?.defaultLimit ?? 100,
@@ -59,9 +84,17 @@ export default function IntegrationProviderDetailPage() {
     Promise.all([
       getDoc(doc(db, 'settings', 'integrations')),
       getDoc(doc(db, 'settings', 'integrations_usage')),
+      meta.category === 'ai'
+        ? queryDocs<AiModelPricing>(COLLECTIONS.AI_PRICING_CATALOG).catch(() => [])
+        : Promise.resolve([]),
     ])
-      .then(([intSnap, usageSnap]) => {
+      .then(([intSnap, usageSnap, aiCatalog]) => {
         if (!active) return;
+        setCatalogModels(
+          (aiCatalog || []).filter(
+            (m) => m.provider?.toLowerCase() === meta.id.toLowerCase()
+          )
+        );
         if (intSnap.exists()) {
           const all = intSnap.data() as Record<string, Record<string, Record<string, unknown>>>;
           const provData = all?.[meta.category]?.[meta.id] || {};
@@ -71,6 +104,16 @@ export default function IntegrationProviderDetailPage() {
             initialFields[f.key] = typeof provData[f.key] === 'string' ? String(provData[f.key]) : '';
           });
           setFieldValues(initialFields);
+          const savedDefaults = provData.defaultModels as Record<string, unknown> | undefined;
+          if (savedDefaults && typeof savedDefaults === 'object') {
+            const parsedDefaults: Record<string, string> = {};
+            for (const [k, v] of Object.entries(savedDefaults)) {
+              if (typeof v === 'string') parsedDefaults[k] = v;
+            }
+            setDefaultModels(parsedDefaults);
+          } else {
+            setDefaultModels({});
+          }
           const hasKeys = meta.fields.some((f) => (initialFields[f.key] || '').trim().length > 0);
           setSavedConfigured(hasKeys);
         }
@@ -112,6 +155,40 @@ export default function IntegrationProviderDetailPage() {
     );
   }
 
+  const handleDiscoverModels = async () => {
+    setDiscoverOpen(true);
+    setDiscovering(true);
+    setDiscoverError(null);
+    setDiscoveredModels([]);
+    try {
+      const res = await fetch('/api/ia/discover-provider-models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: meta.id,
+          apiKey: fieldValues.apiKey || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Falha ao consultar API.');
+      setDiscoveredModels(data.models || []);
+    } catch (err) {
+      setDiscoverError(err instanceof Error ? err.message : 'Erro ao consultar modelos na API.');
+    } finally {
+      setDiscovering(false);
+    }
+  };
+
+  const filteredDiscovered = discoveredModels.filter((m) => {
+    const q = discoverSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      m.id.toLowerCase().includes(q) ||
+      m.displayName.toLowerCase().includes(q) ||
+      (m.description || '').toLowerCase().includes(q)
+    );
+  });
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -123,6 +200,7 @@ export default function IntegrationProviderDetailPage() {
             [meta.id]: {
               enabled,
               ...fieldValues,
+              ...(meta.category === 'ai' ? { defaultModels } : {}),
             },
           },
           updatedAt: serverTimestamp(),
@@ -408,6 +486,62 @@ export default function IntegrationProviderDetailPage() {
                 ))}
               </div>
 
+              {meta.category === 'ai' && (
+                <div className="pt-4 border-t border-zinc-800 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                        <Cpu className="w-3.5 h-3.5" />
+                        Modelos Padrão por Área de Trabalho
+                      </h4>
+                      <p className="text-[11px] text-zinc-400 mt-1">
+                        Defina qual modelo da {meta.name} será utilizado por padrão em cada área da plataforma.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDiscoverModels()}
+                      disabled={discovering}
+                      className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/25 transition disabled:opacity-50"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Consulta Inteligente
+                    </button>
+                  </div>
+
+                  <datalist id={`ai-models-${meta.id}`}>
+                    {catalogModels.map((m) => (
+                      <option key={m.id} value={m.model}>
+                        {m.displayName}
+                      </option>
+                    ))}
+                  </datalist>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {AI_WORK_AREAS.map((area) => (
+                      <div key={area.key} className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-zinc-300">
+                          {area.label}
+                        </label>
+                        <input
+                          type="text"
+                          list={`ai-models-${meta.id}`}
+                          value={defaultModels[area.key] || ''}
+                          onChange={(e) =>
+                            setDefaultModels((prev) => ({
+                              ...prev,
+                              [area.key]: e.target.value,
+                            }))
+                          }
+                          placeholder={area.placeholder}
+                          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="pt-3 border-t border-zinc-800 flex justify-end">
                 <button
                   type="submit"
@@ -422,6 +556,106 @@ export default function IntegrationProviderDetailPage() {
           </div>
         </div>
       )}
+
+      {/* SideDrawer: Consulta Inteligente de Motores e Modelos na API Oficial */}
+      <SideDrawer
+        open={discoverOpen}
+        onClose={() => setDiscoverOpen(false)}
+        title={`Consulta Inteligente — ${meta.name}`}
+        subtitle={`Motores e modelos disponíveis diretamente na API oficial de ${meta.name}`}
+        icon={<Sparkles className="h-4 w-4 text-amber-400" />}
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="space-y-4">
+          {discovering ? (
+            <div className="py-12 text-center text-xs text-zinc-400 flex flex-col items-center gap-3">
+              <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+              Consultando motores e modelos diretamente na API de {meta.name}...
+            </div>
+          ) : discoverError ? (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-5 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-rose-300">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                Não foi possível consultar os modelos na API
+              </div>
+              <p className="text-xs text-rose-200/90 leading-relaxed break-words">
+                {discoverError}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={discoverSearch}
+                  onChange={(e) => setDiscoverSearch(e.target.value)}
+                  placeholder="Filtrar por nome ou ID do modelo..."
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 pl-8 pr-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="text-[11px] text-zinc-400">
+                {filteredDiscovered.length} modelo(s) encontrado(s). Clique em uma área para definir como padrão:
+              </div>
+
+              <div className="space-y-3">
+                {filteredDiscovered.map((m) => (
+                  <div
+                    key={m.id}
+                    className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-4 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-white">{m.displayName}</div>
+                        <code className="text-[11px] text-amber-400">{m.id}</code>
+                      </div>
+                      {m.inputLimit && (
+                        <span className="rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-0.5 text-[10px] font-mono text-zinc-300">
+                          Ctx: {m.inputLimit.toLocaleString('pt-BR')}
+                        </span>
+                      )}
+                    </div>
+
+                    {m.description && (
+                      <p className="text-[11px] text-zinc-400 leading-relaxed line-clamp-2">
+                        {m.description}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {AI_WORK_AREAS.map((area) => {
+                        const isActive = defaultModels[area.key] === m.id;
+                        return (
+                          <button
+                            key={area.key}
+                            type="button"
+                            onClick={() => {
+                              setDefaultModels((prev) => ({
+                                ...prev,
+                                [area.key]: m.id,
+                              }));
+                              toast.success(`${m.id} definido para ${area.label}`);
+                            }}
+                            className={cn(
+                              'cursor-pointer rounded-lg px-2 py-1 text-[10px] font-semibold transition',
+                              isActive
+                                ? 'bg-amber-500 text-zinc-950 font-bold'
+                                : 'border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-amber-500/40 hover:text-amber-300'
+                            )}
+                          >
+                            {area.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </SideDrawer>
     </AdminShell>
   );
 }
