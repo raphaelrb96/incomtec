@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
+import path from "path";
 
+//config client
 const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
@@ -7,6 +9,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    root: path.resolve(process.cwd(), "../.."),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

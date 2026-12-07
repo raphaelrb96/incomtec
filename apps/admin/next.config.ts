@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+//config admin
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
