@@ -25,6 +25,7 @@ import { AdminShell } from '@/components/AdminShell';
 import { PeriodFilterBar } from '@/components/cash-control/PeriodFilterBar';
 import type { DateRangeFilter } from '@/lib/cash-control/engine';
 import { computeAiAnalytics, fetchAiUsageLogs } from '@/lib/ai-telemetry/queries';
+import { getBrlCostRange } from '@/lib/ai-telemetry/pricing';
 import type { AiUsageLog } from '@/types/ai';
 import { cn } from '@/lib/utils';
 
@@ -97,6 +98,8 @@ export default function AiAnalysisPage() {
   }, [logs, periodFilter]);
 
   const summary = useMemo(() => computeAiAnalytics(filteredLogs), [filteredLogs]);
+  const totalRange = useMemo(() => getBrlCostRange(summary.totalCostBrl), [summary.totalCostBrl]);
+  const avgRange = useMemo(() => getBrlCostRange(summary.avgCostBrl), [summary.avgCostBrl]);
 
   const exportCsv = () => {
     const headers = [
@@ -160,18 +163,25 @@ export default function AiAnalysisPage() {
       }
     >
       <div className="space-y-5 max-w-[1600px] mx-auto">
+        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-2.5 text-[11px] text-amber-200/90">
+          <strong>Referência Cambial:</strong> Os valores em <strong>USD</strong> refletem o consumo exato de tokens na API. Os valores em <strong>BRL</strong> exibem margem de <strong>±30%</strong> (mín.–máx.) devido à oscilação do dólar, IOF e taxas de fatura.
+        </div>
+
         {/* KPIs */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
             <div className="flex items-center justify-between text-xs text-zinc-400">
-              <span>Custo Total</span>
+              <span>Custo Total Estimado</span>
               <Coins className="h-4 w-4 text-emerald-400" />
             </div>
             <div className="mt-2 text-2xl font-bold text-white font-mono">
-              R$ {summary.totalCostBrl.toFixed(2)}
+              ~ R$ {totalRange.base.toFixed(2)}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500 font-mono">
-              US$ {summary.totalCostUsd.toFixed(4)} em {summary.totalCalls} chamadas
+            <div className="mt-1 text-[11px] text-emerald-400/90 font-mono">
+              Faixa: R$ {totalRange.min.toFixed(2)} – R$ {totalRange.max.toFixed(2)}
+            </div>
+            <div className="mt-0.5 text-[10px] text-zinc-500 font-mono">
+              Exato API: US$ {summary.totalCostUsd.toFixed(4)} ({summary.totalCalls} chamadas)
             </div>
           </div>
 
@@ -181,10 +191,13 @@ export default function AiAnalysisPage() {
               <Coins className="h-4 w-4 text-amber-400" />
             </div>
             <div className="mt-2 text-2xl font-bold text-white font-mono">
-              R$ {summary.avgCostBrl.toFixed(4)}
+              ~ R$ {avgRange.base.toFixed(4)}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500 font-mono">
-              US$ {summary.avgCostUsd.toFixed(5)} por execução
+            <div className="mt-1 text-[11px] text-amber-300/90 font-mono">
+              Faixa: R$ {avgRange.min.toFixed(4)} – R$ {avgRange.max.toFixed(4)}
+            </div>
+            <div className="mt-0.5 text-[10px] text-zinc-500 font-mono">
+              Exato API: US$ {summary.avgCostUsd.toFixed(5)} por execução
             </div>
           </div>
 

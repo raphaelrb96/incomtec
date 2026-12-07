@@ -7,6 +7,19 @@ import type {
 } from '@/types/ai';
 
 export const DEFAULT_USD_TO_BRL = 5.8;
+export const DEFAULT_BRL_VARIANCE_MARGIN = 0.3;
+
+export function getBrlCostRange(
+  costBrl: number,
+  margin = DEFAULT_BRL_VARIANCE_MARGIN
+): { min: number; base: number; max: number } {
+  const safe = Math.max(0, costBrl);
+  return {
+    min: Number((safe * (1 - margin)).toFixed(4)),
+    base: Number(safe.toFixed(4)),
+    max: Number((safe * (1 + margin)).toFixed(4)),
+  };
+}
 
 /**
  * Catálogo inicial de preços e especificações Multi-Plataforma (USD).
