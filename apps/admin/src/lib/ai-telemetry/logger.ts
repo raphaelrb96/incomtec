@@ -67,7 +67,7 @@ function sanitizePayload(
       if (value.startsWith('data:') && value.length > 300) {
         sanitized[key] = `[base64_omitted len=${value.length}]`;
       } else {
-        sanitized[key] = truncateText(value, 1500);
+        sanitized[key] = truncateText(value, 15000);
       }
     } else {
       sanitized[key] = value;

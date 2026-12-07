@@ -16,39 +16,80 @@ interface InteractionsOutputItem {
   content?: string | Array<{ type?: string; text?: string }>;
 }
 
+interface InteractionsStep {
+  type?: string;
+  content?: Array<{
+    type?: string;
+    text?: string;
+    data?: string;
+  }>;
+}
+
 interface InteractionsResponse {
   output_text?: string;
   outputs?: InteractionsOutputItem[];
+  steps?: InteractionsStep[];
   usage?: InteractionsUsage;
   error?: { message?: string };
 }
 
-function collectStrings(node: unknown, out: string[] = []): string[] {
-  if (typeof node === 'string') {
-    if (node.trim()) out.push(node);
-    return out;
+function extractTextOutputs(data: InteractionsResponse): {
+  textCandidates: string[];
+  outputTypes: string[];
+} {
+  const textCandidates: string[] = [];
+  const outputTypes: string[] = [];
+
+  if (typeof data.output_text === 'string' && data.output_text.trim()) {
+    textCandidates.push(data.output_text.trim());
+    outputTypes.push('output_text');
   }
-  if (Array.isArray(node)) {
-    for (const item of node) collectStrings(item, out);
-    return out;
+
+  if (Array.isArray(data.steps)) {
+    for (const step of data.steps) {
+      if (Array.isArray(step.content)) {
+        for (const part of step.content) {
+          outputTypes.push(`step:${part.type || 'unknown'}`);
+          if (
+            part.type === 'thought' ||
+            part.type === 'google_search_call' ||
+            part.type === 'google_search_result'
+          ) {
+            continue;
+          }
+          if (typeof part.text === 'string' && part.text.trim()) {
+            textCandidates.push(part.text.trim());
+          }
+        }
+      }
+    }
   }
-  if (node && typeof node === 'object') {
-    for (const [key, val] of Object.entries(node as Record<string, unknown>)) {
+
+  if (Array.isArray(data.outputs)) {
+    for (const item of data.outputs) {
+      outputTypes.push(item.type || 'unknown');
       if (
-        key === 'id' ||
-        key === 'status' ||
-        key === 'usage' ||
-        key === 'model' ||
-        key === 'input' ||
-        key === 'thought' ||
-        key === 'thoughts'
+        item.type === 'thought' ||
+        item.type === 'google_search_call' ||
+        item.type === 'google_search_result'
       ) {
         continue;
       }
-      collectStrings(val, out);
+      if (typeof item.text === 'string' && item.text.trim()) {
+        textCandidates.push(item.text.trim());
+      } else if (typeof item.content === 'string' && item.content.trim()) {
+        textCandidates.push(item.content.trim());
+      } else if (Array.isArray(item.content)) {
+        for (const c of item.content) {
+          if (typeof c?.text === 'string' && c.text.trim()) {
+            textCandidates.push(c.text.trim());
+          }
+        }
+      }
     }
   }
-  return out;
+
+  return { textCandidates, outputTypes };
 }
 
 interface ParsedPricingPayload {
@@ -73,10 +114,34 @@ function tryParseJsonResponse(raw: string): ParsedPricingPayload | null {
       .trim();
 
     const firstBrace = cleaned.indexOf('{');
+    const firstBracket = cleaned.indexOf('[');
+
+    // Caso 1: Array JSON no nível raiz: [ { provider, model, ... }, ... ]
+    if (firstBracket !== -1 && (firstBrace === -1 || firstBracket < firstBrace)) {
+      const lastBracket = cleaned.lastIndexOf(']');
+      if (lastBracket > firstBracket) {
+        const arrSlice = cleaned
+          .slice(firstBracket, lastBracket + 1)
+          .replace(/,\s*([}\]])/g, '$1');
+        const arr = JSON.parse(arrSlice) as Array<
+          NonNullable<ParsedPricingPayload['models']>[number] & { sourceNote?: string }
+        >;
+        if (Array.isArray(arr) && arr.length > 0 && arr[0]?.model) {
+          return {
+            models: arr,
+            sourceNote: arr.find((x) => x.sourceNote)?.sourceNote,
+          };
+        }
+      }
+    }
+
+    // Caso 2: Objeto JSON: { models: [...], sourceNote: "..." }
     const lastBrace = cleaned.lastIndexOf('}');
     if (firstBrace === -1 || lastBrace <= firstBrace) return null;
 
-    const jsonSlice = cleaned.slice(firstBrace, lastBrace + 1);
+    const jsonSlice = cleaned
+      .slice(firstBrace, lastBrace + 1)
+      .replace(/,\s*([}\]])/g, '$1');
     const parsed = JSON.parse(jsonSlice) as ParsedPricingPayload;
     if (parsed && Array.isArray(parsed.models) && parsed.models.length > 0) {
       return parsed;
@@ -90,21 +155,24 @@ function tryParseJsonResponse(raw: string): ParsedPricingPayload | null {
 function extractParsedFromInteraction(data: InteractionsResponse): {
   parsed: ParsedPricingPayload | null;
   rawPreview: string;
+  outputTypes: string[];
 } {
-  if (typeof data.output_text === 'string' && data.output_text.trim()) {
-    const parsed = tryParseJsonResponse(data.output_text);
-    if (parsed) return { parsed, rawPreview: data.output_text };
+  const { textCandidates, outputTypes } = extractTextOutputs(data);
+
+  for (let i = textCandidates.length - 1; i >= 0; i--) {
+    const parsed = tryParseJsonResponse(textCandidates[i]);
+    if (parsed) return { parsed, rawPreview: textCandidates[i], outputTypes };
   }
 
-  const strings = collectStrings(data);
-  for (let i = strings.length - 1; i >= 0; i--) {
-    const candidate = strings[i];
-    if (!candidate.includes('models')) continue;
-    const parsed = tryParseJsonResponse(candidate);
-    if (parsed) return { parsed, rawPreview: candidate };
-  }
+  const combined = textCandidates.join('\n');
+  const parsedCombined = tryParseJsonResponse(combined);
+  if (parsedCombined) return { parsed: parsedCombined, rawPreview: combined, outputTypes };
 
-  return { parsed: null, rawPreview: strings[strings.length - 1] || '' };
+  return {
+    parsed: null,
+    rawPreview: textCandidates[textCandidates.length - 1] || '',
+    outputTypes,
+  };
 }
 
 export async function POST(req: NextRequest) {
@@ -124,6 +192,19 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  let debugPayload: Record<string, unknown> | undefined;
+  let capturedTokens:
+    | {
+        input: number;
+        output: number;
+        thinking: number;
+        cached: number;
+        total: number;
+      }
+    | undefined;
+  let capturedMedia: { searchQueriesCount: number } | undefined;
+  let capturedRawText = '';
 
   try {
     const body = (await req.json().catch(() => ({}))) as {
@@ -166,16 +247,35 @@ PROIBIDO retornar modelos antigos ou descontinuados (como Gemini 1.0, 1.5, 2.0, 
 
     const prompt = `${targetPrompt}
 
-Retorne um JSON válido seguindo exatamente o schema solicitado:
+CONTRATO OBRIGATÓRIO DE SAÍDA (JSON ESTRITO):
+- Retorne EXCLUSIVAMENTE um objeto JSON puro e válido.
+- NÃO use blocos de código markdown (\`\`\`json ou \`\`\`).
+- NÃO inclua nenhum texto, saudação ou explicação antes ou depois do JSON.
+- O objeto raiz DEVE seguir exatamente esta estrutura:
+{
+  "models": [
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "displayName": "Gemini 3.8 Flash",
+      "workTopic": "conversations",
+      "inputPer1MUsd": 0.30,
+      "outputPer1MUsd": 2.50
+    }
+  ],
+  "sourceNote": "Referência: ${currentMonthYear} (${currentYearMonthIso}) - resumo das fontes oficiais"
+}
+
+Regras dos campos:
 - provider: empresa em minúsculas (gemini, openai, anthropic, deepseek, xai, groq).
 - model: ID exato do modelo na API.
 - displayName: nome amigável do modelo.
 - workTopic: exatamente um de: conversations, documents, image, video, audio, other.
-- inputPer1MUsd: preço por 1M tokens de entrada em USD (0 se for exclusivo de mídia).
-- outputPer1MUsd: preço por 1M tokens de saída em USD (0 se for exclusivo de mídia).
-- imagePerUnitUsd: opcional, preço por imagem em USD.
-- videoPerSecondUsd: opcional, preço por segundo de vídeo em USD.
-- sourceNote: breve nota iniciando com "Referência: ${currentMonthYear} (${currentYearMonthIso})" e citando as fontes oficiais consultadas.`;
+- inputPer1MUsd: número, preço por 1M tokens de entrada em USD (0 se for exclusivo de mídia).
+- outputPer1MUsd: número, preço por 1M tokens de saída em USD (0 se for exclusivo de mídia).
+- imagePerUnitUsd: número opcional, preço por imagem em USD.
+- videoPerSecondUsd: número opcional, preço por segundo de vídeo em USD.
+- sourceNote: string iniciando com "Referência: ${currentMonthYear} (${currentYearMonthIso})" citando as fontes oficiais consultadas.`;
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(
@@ -200,17 +300,34 @@ Retorne um JSON válido seguindo exatamente o schema solicitado:
     }
 
     const data = (await res.json()) as InteractionsResponse;
-    const { parsed, rawPreview } = extractParsedFromInteraction(data);
+
+    // Captura tokens e busca imediatamente antes de qualquer parsing para garantir custo real mesmo em caso de erro
+    const usage = data.usage;
+    capturedTokens = {
+      input: usage?.total_input_tokens ?? 0,
+      output: usage?.total_output_tokens ?? 0,
+      thinking: usage?.total_thought_tokens ?? 0,
+      cached: usage?.total_cached_tokens ?? 0,
+      total: usage?.total_tokens ?? 0,
+    };
+    capturedMedia = { searchQueriesCount: 1 };
+
+    const { parsed, rawPreview, outputTypes } = extractParsedFromInteraction(data);
+    capturedRawText = rawPreview;
 
     if (!parsed || !parsed.models || parsed.models.length === 0) {
+      debugPayload = {
+        responseKeys: Object.keys(data),
+        outputTypes,
+        rawAiText: rawPreview,
+      };
       throw new Error(
-        `Não foi possível extrair os modelos do JSON retornado. Trecho recebido: ${rawPreview.slice(0, 260) || '(vazio)'}`
+        `A API respondeu (chaves: [${Object.keys(data).join(', ')}], tipos: [${outputTypes.join(', ') || 'nenhum'}]), mas não foi possível extrair JSON válido de modelos. Trecho de texto: ${rawPreview.slice(0, 300) || '(nenhum bloco de texto retornado)'}`
       );
     }
 
     const rawModels = parsed.models;
 
-    const usage = data.usage;
     await recordAiUsage({
       provider: 'gemini',
       model: modelName,
@@ -218,18 +335,18 @@ Retorne um JSON válido seguindo exatamente o schema solicitado:
       feature: mode === 'discover' ? 'ai_market_discovery' : 'ai_pricing_sync',
       status: 'success',
       latencyMs: Date.now() - startedAt,
-      tokens: {
-        input: usage?.total_input_tokens ?? 0,
-        output: usage?.total_output_tokens ?? 0,
-        thinking: usage?.total_thought_tokens ?? 0,
-        cached: usage?.total_cached_tokens ?? 0,
-        total: usage?.total_tokens ?? 0,
-      },
+      tokens: capturedTokens,
+      media: capturedMedia,
       inputSummary:
         mode === 'discover'
           ? 'Consulta Inteligente: listar modelos de IA mais recentes'
           : `Consulta Inteligente: atualizar ${existingList.length} modelos existentes`,
       outputSummary: `${rawModels.length} modelos retornados.`,
+      outputPayload: {
+        modelsCount: rawModels.length,
+        sourceNote: parsed.sourceNote,
+        rawAiText: rawPreview,
+      },
     });
 
     const models: AiModelPricing[] = rawModels.map((item) => {
@@ -273,8 +390,18 @@ Retorne um JSON válido seguindo exatamente o schema solicitado:
       feature: 'ai_pricing_sync',
       status: 'error',
       latencyMs: Date.now() - startedAt,
+      ...(capturedTokens ? { tokens: capturedTokens } : {}),
+      ...(capturedMedia ? { media: capturedMedia } : {}),
       inputSummary: 'Consulta Inteligente de modelos e preços',
-      outputSummary: 'Falha na consulta',
+      outputSummary: 'Falha na interpretação (tokens e resposta bruta preservados)',
+      ...(debugPayload || capturedRawText
+        ? {
+            outputPayload: {
+              ...(debugPayload || {}),
+              ...(capturedRawText ? { rawAiText: capturedRawText } : {}),
+            },
+          }
+        : {}),
       errorMessage: message,
     });
     return NextResponse.json({ error: message }, { status: 500 });
