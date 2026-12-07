@@ -26,7 +26,7 @@ export function DynamicGuidesSection() {
     <section className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-14 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="max-w-2xl space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-amber-600">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9b111e]">
             <BookOpen className="w-3.5 h-3.5" />
             {guides.eyebrowText}
           </span>
@@ -38,7 +38,7 @@ export function DynamicGuidesSection() {
 
         <Link
           href="/guias"
-          className="text-xs sm:text-sm font-bold text-amber-600 hover:text-amber-700 inline-flex items-center gap-1.5 shrink-0"
+          className="text-xs sm:text-sm font-bold text-[#9b111e] hover:text-[#9b111e] inline-flex items-center gap-1.5 shrink-0"
         >
           Ver todos os guias
           <ArrowRight className="w-4 h-4" />
@@ -52,11 +52,11 @@ export function DynamicGuidesSection() {
           <Link
             key={item.id}
             href={`/guias/${encodeURIComponent(guideSlug)}`}
-            className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-lg hover:border-amber-400 transition-all flex flex-col justify-between gap-4"
+            className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-lg hover:border-[#9b111e] transition-all flex flex-col justify-between gap-4"
           >
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200/70">
                   {item.category}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
@@ -65,7 +65,7 @@ export function DynamicGuidesSection() {
                 </span>
               </div>
 
-              <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-amber-700 transition-colors leading-snug">
+              <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-[#9b111e] transition-colors leading-snug">
                 {item.title}
               </h3>
 
@@ -74,7 +74,7 @@ export function DynamicGuidesSection() {
               </p>
             </div>
 
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 pt-2 border-t border-slate-100">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#9b111e] pt-2 border-t border-slate-100">
               Ler guia completo
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </span>

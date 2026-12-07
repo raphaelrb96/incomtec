@@ -41,13 +41,13 @@ export default function CarrinhoPage() {
           <div>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-amber-600 mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Continuar comprando
             </Link>
             <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-              <ShoppingCart className="w-6 h-6 text-amber-600" />
+              <ShoppingCart className="w-6 h-6 text-[#9b111e]" />
               Carrinho de Compras
             </h1>
           </div>
@@ -57,7 +57,7 @@ export default function CarrinhoPage() {
               <p className="text-slate-500 text-sm">Seu carrinho está vazio.</p>
               <Link
                 href="/departamentos"
-                className="inline-block px-5 py-2.5 rounded-xl bg-amber-500 text-zinc-950 text-xs font-extrabold"
+                className="inline-block px-5 py-2.5 rounded-xl bg-[#9b111e] text-white text-xs font-extrabold"
               >
                 Explorar catálogo
               </Link>
@@ -126,7 +126,7 @@ export default function CarrinhoPage() {
 
                 <form onSubmit={handleCalcFreight} className="space-y-2">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Truck className="w-3.5 h-3.5 text-amber-600" />
+                    <Truck className="w-3.5 h-3.5 text-[#9b111e]" />
                     Calcular Frete (CEP)
                   </label>
                   <div className="flex gap-2">
@@ -139,7 +139,7 @@ export default function CarrinhoPage() {
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold hover:border-amber-400 cursor-pointer"
+                      className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold hover:border-[#9b111e] cursor-pointer"
                     >
                       OK
                     </button>
@@ -168,16 +168,16 @@ export default function CarrinhoPage() {
                 <div className="space-y-2.5">
                   <Link
                     href="/checkout"
-                    className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold flex items-center justify-center gap-2"
+                    className="w-full py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold flex items-center justify-center gap-2"
                   >
                     Finalizar Compra
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     href="/cotacoes/nova"
-                    className="w-full py-2.5 rounded-xl border border-slate-300 hover:border-amber-400 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 rounded-xl border border-slate-300 hover:border-[#9b111e] text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5"
                   >
-                    <FileText className="w-3.5 h-3.5 text-amber-600" />
+                    <FileText className="w-3.5 h-3.5 text-[#9b111e]" />
                     Converter Carrinho em Cotação
                   </Link>
                 </div>

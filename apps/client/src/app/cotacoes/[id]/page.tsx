@@ -102,7 +102,7 @@ export default function DetalheCotacaoPage() {
 
           <button
             type="button"
-            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Baixar Proposta (PDF)
@@ -182,7 +182,7 @@ export default function DetalheCotacaoPage() {
             <button
               type="button"
               onClick={handleApprove}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               Aprovar e Converter em Pedido
@@ -209,7 +209,7 @@ export default function DetalheCotacaoPage() {
           <div className="flex justify-end">
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold text-slate-700 cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold text-slate-700 cursor-pointer"
             >
               Enviar contraproposta
             </button>

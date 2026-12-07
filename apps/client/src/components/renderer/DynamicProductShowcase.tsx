@@ -31,7 +31,7 @@ export function DynamicProductShowcase() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#9b111e] flex items-center gap-1">
               <Zap className="w-3.5 h-3.5" /> {featuredProducts.eyebrowText}
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -43,7 +43,7 @@ export function DynamicProductShowcase() {
               <Heart className="w-4 h-4" /> Ver Favoritos
             </Link>
             <span className="text-slate-300">|</span>
-            <Link href="/carrinho" className="text-amber-600 hover:text-amber-700 inline-flex items-center gap-1">
+            <Link href="/carrinho" className="text-[#9b111e] hover:text-[#9b111e] inline-flex items-center gap-1">
               <ShoppingCart className="w-4 h-4" /> Ir para o Carrinho
             </Link>
           </div>
@@ -72,7 +72,7 @@ export function DynamicProductShowcase() {
               return (
                 <div
                   key={product.id}
-                  className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-amber-300 transition-all flex flex-col overflow-hidden"
+                  className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-rose-200 transition-all flex flex-col overflow-hidden"
                 >
                   <div className="relative h-52 bg-white p-5 flex items-center justify-center border-b border-slate-100">
                     <span className="absolute top-3 left-3 text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -104,7 +104,7 @@ export function DynamicProductShowcase() {
                       <p className="text-[11px] font-mono font-semibold text-slate-400">
                         MPN: {product.partNumber} · SKU: {product.sku}
                       </p>
-                      <h3 className="text-sm font-bold text-slate-900 hover:text-amber-700 transition-colors mt-1 line-clamp-2">
+                      <h3 className="text-sm font-bold text-slate-900 hover:text-[#9b111e] transition-colors mt-1 line-clamp-2">
                         {product.name}
                       </h3>
                     </Link>
@@ -128,7 +128,7 @@ export function DynamicProductShowcase() {
                               {firstTier && (
                                 <>
                                   {' · '}
-                                  <strong className="text-amber-700">
+                                  <strong className="text-[#9b111e]">
                                     {firstTier.minQuantity}+ un: R${' '}
                                     {firstTier.unitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                   </strong>
@@ -137,7 +137,7 @@ export function DynamicProductShowcase() {
                             </p>
                           </>
                         ) : (
-                          <p className="text-xs font-bold text-amber-700">
+                          <p className="text-xs font-bold text-[#9b111e]">
                             Preço sob consulta / Cotação (RFQ)
                           </p>
                         )}
@@ -171,7 +171,7 @@ export function DynamicProductShowcase() {
                             variant="outline"
                             className="w-full text-xs py-2.5 inline-flex items-center justify-center gap-1.5"
                           >
-                            <FileText className="w-3.5 h-3.5 text-amber-600" />
+                            <FileText className="w-3.5 h-3.5 text-[#9b111e]" />
                             Cotar
                           </Button>
                         </Link>

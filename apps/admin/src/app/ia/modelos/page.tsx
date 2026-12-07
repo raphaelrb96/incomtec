@@ -6,8 +6,6 @@ import {
   Pencil,
   Trash2,
   Cpu,
-  Sparkles,
-  RefreshCw,
   Database,
   Check,
   MessageSquare,
@@ -16,7 +14,6 @@ import {
   Video,
   Volume2,
   Layers,
-  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminShell } from '@/components/AdminShell';
@@ -27,7 +24,7 @@ import { deleteDocById, queryDocs, setDocData } from '@/lib/firestore/db';
 import type { AiModelPricing, AiWorkTopic } from '@/types/ai';
 import { cn } from '@/lib/utils';
 
-const TOPIC_META: Record<
+const CONTENT_TYPE_META: Record<
   AiWorkTopic,
   { label: string; icon: React.ComponentType<{ className?: string }> }
 > = {
@@ -39,7 +36,7 @@ const TOPIC_META: Record<
   other: { label: 'Outros', icon: Layers },
 };
 
-const TOPIC_ORDER: AiWorkTopic[] = [
+const CONTENT_TYPE_ORDER: AiWorkTopic[] = [
   'conversations',
   'documents',
   'image',
@@ -47,6 +44,16 @@ const TOPIC_ORDER: AiWorkTopic[] = [
   'audio',
   'other',
 ];
+
+const PROVIDER_LABELS: Record<string, string> = {
+  gemini: 'Google Gemini',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  deepseek: 'DeepSeek',
+  groq: 'Groq',
+  xai: 'xAI (Grok)',
+  mistral: 'Mistral',
+};
 
 const PROVIDER_PRESETS = [
   { value: 'gemini', label: 'Google Gemini' },
@@ -59,34 +66,19 @@ const PROVIDER_PRESETS = [
   { value: '__custom__', label: 'Outra empresa (digitar manualmente)' },
 ];
 
-function inferWorkTopic(m: AiModelPricing): AiWorkTopic {
-  if (m.workTopic) return m.workTopic;
-  if (m.pricing.videoPerSecondUsd !== undefined) return 'video';
-  if (m.pricing.imagePerUnitUsd !== undefined) return 'image';
-  return 'conversations';
-}
-
-function groupByTopicAndProvider(list: AiModelPricing[]) {
-  const topicMap = new Map<AiWorkTopic, Map<string, AiModelPricing[]>>();
-  for (const m of list) {
-    const topic = inferWorkTopic(m);
-    const provider = m.provider.toLowerCase();
-    if (!topicMap.has(topic)) topicMap.set(topic, new Map());
-    const provMap = topicMap.get(topic)!;
-    if (!provMap.has(provider)) provMap.set(provider, []);
-    provMap.get(provider)!.push(m);
+function getModelContentTypes(m: AiModelPricing): AiWorkTopic[] {
+  if (Array.isArray(m.generatableTypes) && m.generatableTypes.length > 0) {
+    return m.generatableTypes;
   }
-  return TOPIC_ORDER.filter((t) => topicMap.has(t)).map((topic) => ({
-    topic,
-    providers: Array.from(topicMap.get(topic)!.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([provider, items]) => ({ provider, items })),
-  }));
+  if (m.workTopic) return [m.workTopic];
+  if (m.pricing.videoPerSecondUsd !== undefined) return ['video'];
+  if (m.pricing.imagePerUnitUsd !== undefined) return ['image'];
+  return ['conversations'];
 }
 
 export default function AiModelsPage() {
   const [providerFilter, setProviderFilter] = useState<string>('all');
-  const [topicFilter, setTopicFilter] = useState<string>('all');
+  const [contentTypeFilter, setContentTypeFilter] = useState<string>('all');
   const [models, setModels] = useState<AiModelPricing[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -97,22 +89,13 @@ export default function AiModelsPage() {
   const [customProvider, setCustomProvider] = useState('');
   const [formModel, setFormModel] = useState('');
   const [formDisplayName, setFormDisplayName] = useState('');
-  const [formTopic, setFormTopic] = useState<AiWorkTopic>('conversations');
+  const [formDescription, setFormDescription] = useState('');
+  const [formContentTypes, setFormContentTypes] = useState<AiWorkTopic[]>(['conversations']);
   const [formInputUsd, setFormInputUsd] = useState('0.30');
   const [formOutputUsd, setFormOutputUsd] = useState('2.50');
   const [formImageUsd, setFormImageUsd] = useState('');
   const [formVideoUsd, setFormVideoUsd] = useState('');
   const [saving, setSaving] = useState(false);
-
-  // SideDrawer Consulta Inteligente
-  const [consultOpen, setConsultOpen] = useState(false);
-  const [consultMode, setConsultMode] = useState<'existing' | 'discover'>('discover');
-  const [consulting, setConsulting] = useState(false);
-  const [consultResults, setConsultResults] = useState<AiModelPricing[]>([]);
-  const [consultNote, setConsultNote] = useState<string | null>(null);
-  const [consultError, setConsultError] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [importing, setImporting] = useState(false);
 
   const loadCatalog = async () => {
     setLoading(true);
@@ -144,89 +127,38 @@ export default function AiModelsPage() {
       if (providerFilter !== 'all' && m.provider.toLowerCase() !== providerFilter) {
         return false;
       }
-      if (topicFilter !== 'all' && inferWorkTopic(m) !== topicFilter) {
-        return false;
+      if (contentTypeFilter !== 'all') {
+        const types = getModelContentTypes(m);
+        if (!types.includes(contentTypeFilter as AiWorkTopic)) return false;
       }
       return true;
     });
-  }, [models, providerFilter, topicFilter]);
+  }, [models, providerFilter, contentTypeFilter]);
 
-  const groupedCatalog = useMemo(
-    () => groupByTopicAndProvider(filteredModels),
-    [filteredModels]
-  );
-
-  const groupedConsultResults = useMemo(
-    () => groupByTopicAndProvider(consultResults),
-    [consultResults]
-  );
-
-  const runSmartConsult = async (mode: 'existing' | 'discover') => {
-    setConsultMode(mode);
-    setConsulting(true);
-    setConsultResults([]);
-    setConsultNote(null);
-    setConsultError(null);
-    setSelectedIds(new Set());
-
-    try {
-      const res = await fetch('/api/ia/sync-pricing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode,
-          existingModels: models.map((m) => ({
-            provider: m.provider,
-            model: m.model,
-          })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Falha na Consulta Inteligente');
-
-      const found: AiModelPricing[] = data.models || [];
-      setConsultResults(found);
-      setConsultNote(data.sourceNote || null);
-
-      if (mode === 'existing') {
-        setSelectedIds(new Set(found.map((m) => m.id)));
-      }
-      toast.success(`${found.length} modelo(s) encontrados.`);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Erro na Consulta Inteligente';
-      setConsultError(msg);
-    } finally {
-      setConsulting(false);
+  // Agrupado por Empresa (Container por Provedor -> Modelos + Tipos de Conteúdo Gerável)
+  const groupedByProvider = useMemo(() => {
+    const map = new Map<string, AiModelPricing[]>();
+    for (const m of filteredModels) {
+      const prov = m.provider.toLowerCase();
+      if (!map.has(prov)) map.set(prov, []);
+      map.get(prov)!.push(m);
     }
-  };
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([provider, items]) => ({
+        provider,
+        label: PROVIDER_LABELS[provider] || provider.toUpperCase(),
+        items,
+      }));
+  }, [filteredModels]);
 
-  const toggleSelectId = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+  const toggleFormContentType = (t: AiWorkTopic) => {
+    setFormContentTypes((prev) => {
+      if (prev.includes(t)) {
+        return prev.length > 1 ? prev.filter((x) => x !== t) : prev;
+      }
+      return [...prev, t];
     });
-  };
-
-  const handleImportSelected = async () => {
-    const toImport = consultResults.filter((m) => selectedIds.has(m.id));
-    if (toImport.length === 0) return;
-
-    setImporting(true);
-    try {
-      for (const m of toImport) {
-        await setDocData(COLLECTIONS.AI_PRICING_CATALOG, m.id, m, true);
-      }
-      await loadCatalog();
-      setConsultOpen(false);
-      toast.success(`${toImport.length} modelo(s) importados para o Firestore!`);
-    } catch (err) {
-      console.error('Erro ao importar modelos:', err);
-      toast.error('Erro ao importar modelos selecionados.');
-    } finally {
-      setImporting(false);
-    }
   };
 
   const openNewModal = () => {
@@ -235,7 +167,8 @@ export default function AiModelsPage() {
     setCustomProvider('');
     setFormModel('');
     setFormDisplayName('');
-    setFormTopic('conversations');
+    setFormDescription('');
+    setFormContentTypes(['conversations']);
     setFormInputUsd('0.30');
     setFormOutputUsd('2.50');
     setFormImageUsd('');
@@ -257,7 +190,8 @@ export default function AiModelsPage() {
     }
     setFormModel(m.model);
     setFormDisplayName(m.displayName);
-    setFormTopic(inferWorkTopic(m));
+    setFormDescription(m.description || '');
+    setFormContentTypes(getModelContentTypes(m));
     setFormInputUsd(String(m.pricing.inputPer1MUsd ?? 0));
     setFormOutputUsd(String(m.pricing.outputPer1MUsd ?? 0));
     setFormImageUsd(
@@ -302,8 +236,9 @@ export default function AiModelsPage() {
         provider: resolvedProvider,
         model: cleanModel,
         displayName: formDisplayName.trim() || cleanModel,
-        workTopic: formTopic,
-        description: '',
+        workTopic: formContentTypes[0] || 'conversations',
+        generatableTypes: formContentTypes,
+        description: formDescription.trim(),
         speedRating: 'fast',
         qualityRating: 'high',
         contextWindowTokens: 1_000_000,
@@ -330,65 +265,50 @@ export default function AiModelsPage() {
   return (
     <AdminShell
       title="Modelos & Preços"
-      subtitle="IAs e modelos armazenados no Firestore, organizados por tópico de trabalho e empresa"
+      subtitle="Catálogo mantido no Firestore por provedor, exibindo cada modelo e seus tipos de conteúdo gerável"
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setConsultOpen(true);
-              setConsultResults([]);
-              setConsultNote(null);
-              setConsultError(null);
-            }}
-            className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 transition"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Consulta Inteligente
-          </button>
-          <button
-            type="button"
-            onClick={openNewModal}
-            className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Cadastrar Modelo
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={openNewModal}
+          className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Cadastrar Modelo
+        </button>
       }
     >
       <div className="space-y-6 max-w-[1600px] mx-auto">
-        {/* Filtros por Tópico de Trabalho e Empresa */}
+        {/* Filtros por Tipo de Conteúdo Gerável e Empresa */}
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-semibold uppercase text-zinc-500 mr-1">
-              Trabalho:
+              Conteúdo Gerável:
             </span>
             <button
               type="button"
-              onClick={() => setTopicFilter('all')}
+              onClick={() => setContentTypeFilter('all')}
               className={cn(
                 'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                topicFilter === 'all'
+                contentTypeFilter === 'all'
                   ? 'bg-amber-500 text-zinc-950 font-bold'
                   : 'border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
               )}
             >
               Todos
             </button>
-            {TOPIC_ORDER.map((t) => (
+            {CONTENT_TYPE_ORDER.map((t) => (
               <button
                 type="button"
                 key={t}
-                onClick={() => setTopicFilter(t)}
+                onClick={() => setContentTypeFilter(t)}
                 className={cn(
                   'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                  topicFilter === t
+                  contentTypeFilter === t
                     ? 'bg-amber-500 text-zinc-950 font-bold'
                     : 'border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
                 )}
               >
-                {TOPIC_META[t].label}
+                {CONTENT_TYPE_META[t].label}
               </button>
             ))}
           </div>
@@ -410,336 +330,164 @@ export default function AiModelsPage() {
                       : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
                   )}
                 >
-                  {p === 'all' ? 'Todas' : p}
+                  {p === 'all' ? 'Todas' : PROVIDER_LABELS[p] || p}
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Catálogo Agrupado por Tópico de Trabalho -> Empresa -> Modelos */}
+        {/* Containers por Empresa -> Modelos e Tipos de Conteúdo Gerável */}
         {loading ? (
           <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-12 text-center text-xs text-zinc-400">
             Carregando catálogo do Firestore...
           </div>
-        ) : groupedCatalog.length === 0 ? (
+        ) : groupedByProvider.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950 p-12 text-center space-y-4">
             <Database className="w-10 h-10 text-zinc-600 mx-auto" />
             <div className="space-y-1">
               <h3 className="text-sm font-bold text-white">
-                Nenhum modelo cadastrado no Firestore
+                Nenhum modelo encontrado no Firestore
               </h3>
               <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                Abra a &ldquo;Consulta Inteligente&rdquo; para descobrir e importar modelos do mercado por tipo de trabalho ou cadastre manualmente.
+                Cadastre um modelo manualmente ou execute o script de seed dos desenvolvedores para popular a coleção aiPricingCatalog.
               </p>
             </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setConsultOpen(true)}
-                className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 transition"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Consulta Inteligente
-              </button>
-              <button
-                type="button"
-                onClick={openNewModal}
-                className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Cadastrar Modelo
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={openNewModal}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Cadastrar Modelo
+            </button>
           </div>
         ) : (
-          <div className="space-y-8">
-            {groupedCatalog.map(({ topic, providers }) => {
-              const TopicIcon = TOPIC_META[topic].icon;
-              return (
-                <section key={topic} className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-zinc-800 pb-2">
-                    <TopicIcon className="h-4 w-4 text-amber-400" />
-                    <h2 className="text-sm font-bold text-white">
-                      {TOPIC_META[topic].label}
-                    </h2>
-                  </div>
-
-                  <div className="space-y-4">
-                    {providers.map(({ provider, items }) => (
-                      <div key={provider} className="space-y-2.5">
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                          <Cpu className="h-3.5 w-3.5" />
-                          {provider}
-                        </h3>
-
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                          {items.map((m) => (
-                            <div
-                              key={m.id}
-                              className="flex flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-950 p-4 space-y-3 hover:border-zinc-700/80 transition"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div>
-                                  <h4 className="text-sm font-bold text-white">
-                                    {m.displayName}
-                                  </h4>
-                                  <code className="text-[11px] text-zinc-500">{m.model}</code>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditModal(m)}
-                                    className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition"
-                                  >
-                                    <Pencil className="h-3 w-3" />
-                                    Editar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleDelete(m)}
-                                    title="Remover modelo"
-                                    className="cursor-pointer inline-flex items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 hover:border-rose-500/40 hover:text-rose-400 transition"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-3 text-xs">
-                                <div>
-                                  <span className="text-[11px] text-zinc-500">
-                                    Entrada (US$/1M)
-                                  </span>
-                                  <div className="mt-0.5 font-mono font-semibold text-zinc-200">
-                                    US$ {m.pricing.inputPer1MUsd.toFixed(4)}
-                                  </div>
-                                </div>
-                                <div>
-                                  <span className="text-[11px] text-zinc-500">
-                                    Saída (US$/1M)
-                                  </span>
-                                  <div className="mt-0.5 font-mono font-semibold text-zinc-200">
-                                    US$ {m.pricing.outputPer1MUsd.toFixed(4)}
-                                  </div>
-                                </div>
-                                {(m.pricing.imagePerUnitUsd !== undefined ||
-                                  m.pricing.videoPerSecondUsd !== undefined) && (
-                                  <div className="col-span-2 border-t border-zinc-800/80 pt-2">
-                                    <span className="text-[11px] text-zinc-500">Mídia</span>
-                                    <div className="mt-0.5 font-mono font-semibold text-emerald-400">
-                                      {m.pricing.imagePerUnitUsd !== undefined
-                                        ? `US$ ${m.pricing.imagePerUnitUsd.toFixed(3)} / imagem`
-                                        : `US$ ${m.pricing.videoPerSecondUsd?.toFixed(3)} / seg. vídeo`}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* SideDrawer Imersivo: Consulta Inteligente */}
-      <SideDrawer
-        open={consultOpen}
-        onClose={() => setConsultOpen(false)}
-        title="Consulta Inteligente"
-        subtitle="Atualize modelos já cadastrados ou descubra novas IAs do mercado por tópico de trabalho"
-        icon={<Sparkles className="h-4 w-4 text-amber-400" />}
-        maxWidthClass="max-w-3xl"
-        footer={
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-zinc-400">
-              {selectedIds.size} modelo(s) selecionado(s)
-            </span>
-            <div className="flex items-center gap-2">
-              {consultResults.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedIds(
-                      selectedIds.size === consultResults.length
-                        ? new Set()
-                        : new Set(consultResults.map((m) => m.id))
-                    )
-                  }
-                  className="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition"
-                >
-                  {selectedIds.size === consultResults.length
-                    ? 'Desmarcar Todos'
-                    : 'Selecionar Todos'}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={selectedIds.size === 0 || importing}
-                onClick={() => void handleImportSelected()}
-                className="cursor-pointer disabled:cursor-not-allowed rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition disabled:opacity-50"
+          <div className="space-y-6">
+            {groupedByProvider.map(({ provider, label, items }) => (
+              <section
+                key={provider}
+                className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5 space-y-4"
               >
-                {importing ? 'Importando...' : 'Importar Selecionados'}
-              </button>
-            </div>
-          </div>
-        }
-      >
-        <div className="space-y-5">
-          {/* 2 Modos */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={consulting}
-              onClick={() => void runSmartConsult('existing')}
-              className={cn(
-                'cursor-pointer disabled:cursor-not-allowed rounded-xl border p-4 text-left transition',
-                consultMode === 'existing' && consultResults.length > 0
-                  ? 'border-amber-500/60 bg-amber-500/10'
-                  : 'border-zinc-800 bg-zinc-900/60 hover:border-amber-500/40'
-              )}
-            >
-              <div className="text-xs font-bold text-amber-300">
-                Atualizar Existentes
-              </div>
-              <p className="mt-1 text-[11px] text-zinc-400">
-                Busca preços atualizados e novidades apenas para os {models.length} modelos cadastrados.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              disabled={consulting}
-              onClick={() => void runSmartConsult('discover')}
-              className={cn(
-                'cursor-pointer disabled:cursor-not-allowed rounded-xl border p-4 text-left transition',
-                consultMode === 'discover' && consultResults.length > 0
-                  ? 'border-amber-500/60 bg-amber-500/10'
-                  : 'border-zinc-800 bg-zinc-900/60 hover:border-amber-500/40'
-              )}
-            >
-              <div className="text-xs font-bold text-amber-300">
-                Procurar Atualizações
-              </div>
-              <p className="mt-1 text-[11px] text-zinc-400">
-                Busca geral de mercado organizada por tópico (vídeo, imagem, documentos, conversas) para importar.
-              </p>
-            </button>
-          </div>
-
-          {consulting ? (
-            <div className="py-12 text-center text-xs text-zinc-400 flex flex-col items-center gap-3">
-              <RefreshCw className="h-6 w-6 animate-spin text-amber-400" />
-              Consultando mercado e documentação oficial via Gemini + Google Search...
-            </div>
-          ) : consultError ? (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-5 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-rose-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                Não foi possível concluir a Consulta Inteligente
-              </div>
-              <p className="text-xs text-rose-200/90 leading-relaxed break-words">
-                {consultError}
-              </p>
-            </div>
-          ) : consultResults.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-800 py-10 text-center text-xs text-zinc-500">
-              Selecione um dos modos acima para iniciar a consulta.
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {consultNote && (
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 px-3.5 py-2.5 text-[11px] text-zinc-400">
-                  {consultNote}
-                </div>
-              )}
-
-              {groupedConsultResults.map(({ topic, providers }) => {
-                const TopicIcon = TOPIC_META[topic].icon;
-                return (
-                  <div key={topic} className="space-y-3">
-                    <div className="flex items-center gap-2 border-b border-zinc-800 pb-1.5">
-                      <TopicIcon className="h-4 w-4 text-amber-400" />
-                      <h3 className="text-xs font-bold text-white">
-                        {TOPIC_META[topic].label}
-                      </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10">
+                      <Cpu className="h-4 w-4 text-amber-400" />
                     </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-white">{label}</h2>
+                      <p className="text-[11px] text-zinc-400">
+                        {items.length} modelo(s) e seus tipos de conteúdo gerável
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
-                    <div className="space-y-3">
-                      {providers.map(({ provider, items }) => (
-                        <div key={provider} className="space-y-2">
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                            {provider}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {items.map((m) => {
+                    const contentTypes = getModelContentTypes(m);
+                    return (
+                      <div
+                        key={m.id}
+                        className="flex flex-col justify-between rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-4 space-y-3 hover:border-amber-500/35 transition"
+                      >
+                        <div className="space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="text-sm font-bold text-white">
+                                {m.displayName}
+                              </h3>
+                              <code className="text-[11px] text-zinc-400">{m.model}</code>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(m)}
+                                className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition"
+                              >
+                                <Pencil className="h-3 w-3" />
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDelete(m)}
+                                title="Remover modelo"
+                                className="cursor-pointer inline-flex items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:border-rose-500/40 hover:text-rose-400 transition"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                            {items.map((m) => {
-                              const selected = selectedIds.has(m.id);
-                              return (
-                                <button
-                                  key={m.id}
-                                  type="button"
-                                  onClick={() => toggleSelectId(m.id)}
-                                  className={cn(
-                                    'cursor-pointer flex items-start justify-between gap-3 rounded-xl border p-3 text-left transition',
-                                    selected
-                                      ? 'border-amber-500 bg-amber-500/10'
-                                      : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-700'
-                                  )}
-                                >
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-bold text-white">
-                                      {m.displayName}
-                                    </div>
-                                    <div className="text-[10px] font-mono text-zinc-500 truncate">
-                                      {m.model}
-                                    </div>
-                                    <div className="mt-1.5 text-[11px] font-mono text-zinc-300">
-                                      In: US$ {m.pricing.inputPer1MUsd.toFixed(2)} · Out: US${' '}
-                                      {m.pricing.outputPer1MUsd.toFixed(2)}
-                                      {m.pricing.imagePerUnitUsd !== undefined &&
-                                        ` · Img: US$ ${m.pricing.imagePerUnitUsd.toFixed(3)}`}
-                                      {m.pricing.videoPerSecondUsd !== undefined &&
-                                        ` · Vid: US$ ${m.pricing.videoPerSecondUsd.toFixed(3)}/s`}
-                                    </div>
-                                  </div>
 
-                                  <div
-                                    className={cn(
-                                      'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border',
-                                      selected
-                                        ? 'border-amber-500 bg-amber-500 text-zinc-950'
-                                        : 'border-zinc-700 bg-zinc-950'
-                                    )}
-                                  >
-                                    {selected && <Check className="h-3.5 w-3.5" />}
-                                  </div>
-                                </button>
+                          {/* Tipos de Conteúdo Gerável */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {contentTypes.map((t) => {
+                              const meta = CONTENT_TYPE_META[t] || CONTENT_TYPE_META.other;
+                              const Icon = meta.icon;
+                              return (
+                                <span
+                                  key={t}
+                                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300"
+                                >
+                                  <Icon className="h-3 w-3" />
+                                  {meta.label}
+                                </span>
                               );
                             })}
                           </div>
+
+                          {m.description && (
+                            <p className="text-[11px] text-zinc-400 leading-relaxed">
+                              {m.description}
+                            </p>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </SideDrawer>
+
+                        <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3 text-xs">
+                          <div>
+                            <span className="text-[11px] text-zinc-500">
+                              Entrada (US$/1M)
+                            </span>
+                            <div className="mt-0.5 font-mono font-semibold text-zinc-200">
+                              US$ {m.pricing.inputPer1MUsd.toFixed(4)}
+                            </div>
+                          </div>
+                          <div>
+                            <span className="text-[11px] text-zinc-500">
+                              Saída (US$/1M)
+                            </span>
+                            <div className="mt-0.5 font-mono font-semibold text-zinc-200">
+                              US$ {m.pricing.outputPer1MUsd.toFixed(4)}
+                            </div>
+                          </div>
+                          {(m.pricing.imagePerUnitUsd !== undefined ||
+                            m.pricing.videoPerSecondUsd !== undefined) && (
+                            <div className="col-span-2 border-t border-zinc-800/80 pt-2">
+                              <span className="text-[11px] text-zinc-500">Mídia</span>
+                              <div className="mt-0.5 font-mono font-semibold text-emerald-400">
+                                {m.pricing.imagePerUnitUsd !== undefined
+                                  ? `US$ ${m.pricing.imagePerUnitUsd.toFixed(3)} / imagem`
+                                  : `US$ ${m.pricing.videoPerSecondUsd?.toFixed(3)} / seg. vídeo`}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* SideDrawer Imersivo: Cadastro / Edição Manual de Modelo */}
       <SideDrawer
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editingOriginalId ? 'Editar Modelo de IA' : 'Cadastrar Modelo de IA'}
-        subtitle="Configure manualmente a empresa, tópico de trabalho e preços em USD no Firestore"
+        subtitle="Configure manualmente a empresa, tipos de conteúdo gerável e preços em USD no Firestore"
         icon={<Cpu className="h-4 w-4 text-amber-400" />}
         maxWidthClass="max-w-lg"
         footer={
@@ -797,16 +545,30 @@ export default function AiModelsPage() {
 
           <div>
             <label className="mb-1.5 block font-semibold text-zinc-300">
-              Tópico de Trabalho
+              Tipos de Conteúdo Gerável
             </label>
-            <SelectDropdown
-              value={formTopic}
-              onChange={(v) => setFormTopic(v as AiWorkTopic)}
-              options={TOPIC_ORDER.map((t) => ({
-                value: t,
-                label: TOPIC_META[t].label,
-              }))}
-            />
+            <div className="grid grid-cols-2 gap-2">
+              {CONTENT_TYPE_ORDER.map((t) => {
+                const selected = formContentTypes.includes(t);
+                const meta = CONTENT_TYPE_META[t];
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => toggleFormContentType(t)}
+                    className={cn(
+                      'cursor-pointer flex items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-semibold transition',
+                      selected
+                        ? 'border-amber-500 bg-amber-500/15 text-amber-300'
+                        : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700'
+                    )}
+                  >
+                    <span>{meta.label}</span>
+                    {selected && <Check className="h-3.5 w-3.5 text-amber-400" />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>
@@ -832,6 +594,19 @@ export default function AiModelsPage() {
               value={formDisplayName}
               onChange={(e) => setFormDisplayName(e.target.value)}
               placeholder="Ex: Gemini 3.8 Flash"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block font-semibold text-zinc-300">
+              Descrição Curta
+            </label>
+            <input
+              type="text"
+              value={formDescription}
+              onChange={(e) => setFormDescription(e.target.value)}
+              placeholder="Ex: Alta vazão e baixo custo para catálogo B2B"
               className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
             />
           </div>

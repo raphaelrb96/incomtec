@@ -62,7 +62,7 @@ export default function FavoritosPage() {
             <div>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-amber-600 mb-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Voltar para a vitrine
@@ -79,16 +79,16 @@ export default function FavoritosPage() {
             <div className="flex items-center gap-2">
               <Link
                 href="/cotacoes/nova"
-                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold text-slate-700 inline-flex items-center gap-1.5"
               >
-                <FileText className="w-4 h-4 text-amber-600" />
+                <FileText className="w-4 h-4 text-[#9b111e]" />
                 Cotar em Lote
               </Link>
               <button
                 type="button"
                 disabled={selectedIds.length === 0}
                 onClick={handleBulkAddToCart}
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <ShoppingCart className="w-4 h-4" />
                 Adicionar ({selectedIds.length})
@@ -111,8 +111,8 @@ export default function FavoritosPage() {
                 onClick={() => setSelectedFolder(folder)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
                   selectedFolder === folder
-                    ? 'bg-zinc-900 text-amber-400 border-zinc-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400'
+                    ? 'bg-white text-[#9b111e] border-zinc-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#9b111e]'
                 }`}
               >
                 <FolderOpen className="w-3.5 h-3.5" />
@@ -139,10 +139,10 @@ export default function FavoritosPage() {
                       <button
                         type="button"
                         onClick={() => toggleSelect(item.id)}
-                        className="mt-1 text-slate-500 hover:text-amber-600 cursor-pointer"
+                        className="mt-1 text-slate-500 hover:text-[#9b111e] cursor-pointer"
                       >
                         {isSelected ? (
-                          <CheckSquare className="w-5 h-5 text-amber-600" />
+                          <CheckSquare className="w-5 h-5 text-[#9b111e]" />
                         ) : (
                           <Square className="w-5 h-5" />
                         )}
@@ -155,14 +155,14 @@ export default function FavoritosPage() {
                           <span className="text-[11px] font-medium text-slate-500">
                             {item.manufacturer}
                           </span>
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold">
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 font-semibold">
                             {item.folder}
                           </span>
                         </div>
                         <h3 className="text-sm font-bold text-slate-900 mt-1">{item.name}</h3>
                         <p className="text-xs text-slate-500 mt-0.5">
                           SKU: {item.sku} ·{' '}
-                          <span className={item.inStock ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>
+                          <span className={item.inStock ? 'text-emerald-600 font-medium' : 'text-[#9b111e] font-medium'}>
                             {item.inStock ? 'Pronta entrega' : 'Sob encomenda'}
                           </span>
                         </p>

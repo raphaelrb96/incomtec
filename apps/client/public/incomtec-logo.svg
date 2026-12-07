@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="INCOMTEC Logo">
-  <!-- Background Dourado Vibrante -->
-  <rect width="512" height="512" fill="#F5A600" />
+  <!-- Background Vermelho Rubi -->
+  <rect width="512" height="512" fill="#9B111E" />
 
   <!-- Borda Hexagonal -->
   <polygon
     points="256,44 440,150 440,362 256,468 72,362 72,150"
     fill="none"
-    stroke="#0F1115"
+    stroke="#FFFFFF"
     stroke-width="26"
     stroke-linejoin="round"
   />
 
   <!-- Haste Superior -->
-  <rect x="244" y="44" width="24" height="84" fill="#0F1115" />
+  <rect x="244" y="44" width="24" height="84" fill="#FFFFFF" />
 
   <!-- Braço Robótico Esquerdo -->
   <path
@@ -25,7 +25,7 @@
        L168 224
        L244 176
        Z"
-    fill="#0F1115"
+    fill="#FFFFFF"
   />
 
   <!-- Braço Robótico Direito -->
@@ -39,15 +39,15 @@
        L344 224
        L268 176
        Z"
-    fill="#0F1115"
+    fill="#FFFFFF"
   />
 
   <!-- Articulação Circular Central -->
-  <circle cx="256" cy="152" r="34" fill="#0F1115" />
-  <circle cx="256" cy="152" r="15" fill="#F5A600" />
+  <circle cx="256" cy="152" r="34" fill="#FFFFFF" />
+  <circle cx="256" cy="152" r="15" fill="#9B111E" />
 
   <!-- Cubo Isométrico (Encomenda) -->
-  <g fill="none" stroke="#0F1115" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+  <g fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
     <!-- Contorno externo do cubo -->
     <polygon points="256,252 318,288 318,360 256,396 194,360 194,288" />
     <!-- Linhas internas do cubo -->

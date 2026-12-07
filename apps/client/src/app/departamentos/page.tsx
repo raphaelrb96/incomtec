@@ -98,7 +98,7 @@ export default function DepartamentosPage() {
         <DynamicHeader />
 
         {/* Banner Hero da Página */}
-        <section className="bg-zinc-950 text-white border-b border-amber-500/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
           <div
             className="absolute inset-0 pointer-events-none opacity-[0.07]"
             style={{
@@ -109,24 +109,24 @@ export default function DepartamentosPage() {
           />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-5">
             {/* Breadcrumb */}
-            <nav className="flex items-center gap-2 text-xs text-zinc-400">
-              <Link href="/" className="hover:text-amber-400 transition-colors">
+            <nav className="flex items-center gap-2 text-xs text-zinc-600">
+              <Link href="/" className="hover:text-[#9b111e] transition-colors">
                 Início
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-              <span className="text-amber-400 font-semibold">Departamentos</span>
+              <span className="text-[#9b111e] font-semibold">Departamentos</span>
             </nav>
 
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-amber-400">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9b111e]">
                   <FolderTree className="w-3.5 h-3.5" />
                   Estrutura Completa do Catálogo
                 </span>
                 <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
                   Todos os Departamentos Industriais
                 </h1>
-                <p className="text-sm text-zinc-300">
+                <p className="text-sm text-zinc-700">
                   Navegue pelos nossos {departments.length} departamentos divididos por seção técnica, agrupando mais de {totalCategories} categorias especializadas.
                 </p>
               </div>
@@ -137,12 +137,12 @@ export default function DepartamentosPage() {
                   href="/categorias"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-white transition"
                 >
-                  <Layers className="w-4 h-4 text-amber-400" />
+                  <Layers className="w-4 h-4 text-[#9b111e]" />
                   Explorar Categorias ({totalCategories})
                 </Link>
                 <Link
                   href="/marcas"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold transition"
                 >
                   <Award className="w-4 h-4" />
                   Ver Todas as Marcas
@@ -161,8 +161,8 @@ export default function DepartamentosPage() {
                 onClick={() => setSelectedSection('ALL')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                   selectedSection === 'ALL'
-                    ? 'bg-zinc-900 text-amber-400 border-zinc-900'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-amber-400'
+                    ? 'bg-white text-[#9b111e] border-zinc-900'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#9b111e]'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -178,8 +178,8 @@ export default function DepartamentosPage() {
                     onClick={() => setSelectedSection(sec.label)}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                       selectedSection === sec.label
-                        ? 'bg-zinc-900 text-amber-400 border-zinc-900'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-amber-400'
+                        ? 'bg-white text-[#9b111e] border-zinc-900'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#9b111e]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -196,7 +196,7 @@ export default function DepartamentosPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar departamento..."
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:bg-white"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
               />
               {search && (
                 <button
@@ -230,7 +230,7 @@ export default function DepartamentosPage() {
                   setSelectedSection('ALL');
                   setSearch('');
                 }}
-                className="text-xs font-bold text-amber-600 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#9b111e] hover:underline cursor-pointer"
               >
                 Limpar filtros
               </button>
@@ -242,7 +242,7 @@ export default function DepartamentosPage() {
                 <section key={group.label} className="space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-zinc-900 text-amber-400 flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-xl bg-white text-[#9b111e] flex items-center justify-center">
                         <GroupIcon className="w-4 h-4" />
                       </div>
                       <div>
@@ -256,7 +256,7 @@ export default function DepartamentosPage() {
                     </div>
                     <Link
                       href={`/categorias?secao=${encodeURIComponent(group.label)}`}
-                      className="text-xs font-bold text-amber-600 hover:text-amber-700 inline-flex items-center gap-1"
+                      className="text-xs font-bold text-[#9b111e] hover:text-[#9b111e] inline-flex items-center gap-1"
                     >
                       Ver categorias desta seção
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -277,7 +277,7 @@ export default function DepartamentosPage() {
                               alt={dept.name}
                               className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-950/15" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-100/15" />
                           </>
                         ) : (
                           <>
@@ -299,21 +299,21 @@ export default function DepartamentosPage() {
                         )}
 
                         <div className="relative flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-zinc-950/75 text-amber-300 border border-amber-400/25 backdrop-blur-md">
+                          <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-[#fafaf9]/75 text-[#9b111e] border border-[#9b111e]/25 backdrop-blur-md">
                             {dept.categoryCount} categorias
                           </span>
                           {dept.code && (
-                            <span className="text-[10px] font-mono text-zinc-400">
+                            <span className="text-[10px] font-mono text-zinc-600">
                               {dept.code}
                             </span>
                           )}
                         </div>
 
                         <div className="relative space-y-1">
-                          <h3 className="text-base font-extrabold text-white leading-snug line-clamp-2 group-hover:text-amber-300 transition-colors">
+                          <h3 className="text-base font-extrabold text-white leading-snug line-clamp-2 group-hover:text-[#9b111e] transition-colors">
                             {dept.name}
                           </h3>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9b111e]">
                             Ver categorias do departamento
                             <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                           </span>

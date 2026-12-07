@@ -137,7 +137,7 @@ export default function CategoriaDetalhePage() {
         <DynamicHeader />
 
         {/* Banner com Capa da Categoria */}
-        <section className="bg-zinc-950 text-white border-b border-amber-500/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
           {category?.coverImageUrl && (
             <>
               <img
@@ -145,16 +145,16 @@ export default function CategoriaDetalhePage() {
                 alt={category.name}
                 className="absolute inset-0 w-full h-full object-cover opacity-25"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-zinc-950/60" />
+              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-zinc-100/60" />
             </>
           )}
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-9 space-y-4">
-            <nav className="flex items-center gap-2 text-xs text-zinc-400 flex-wrap">
-              <Link href="/" className="hover:text-amber-400">
+            <nav className="flex items-center gap-2 text-xs text-zinc-600 flex-wrap">
+              <Link href="/" className="hover:text-[#9b111e]">
                 Início
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-              <Link href="/departamentos" className="hover:text-amber-400">
+              <Link href="/departamentos" className="hover:text-[#9b111e]">
                 Departamentos
               </Link>
               {department && (
@@ -162,14 +162,14 @@ export default function CategoriaDetalhePage() {
                   <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
                   <Link
                     href={`/categorias?departamento=${encodeURIComponent(department.slug)}`}
-                    className="hover:text-amber-400"
+                    className="hover:text-[#9b111e]"
                   >
                     {department.name}
                   </Link>
                 </>
               )}
               <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-              <span className="text-amber-400 font-semibold">
+              <span className="text-[#9b111e] font-semibold">
                 {category?.name || decodeURIComponent(params?.slug || '')}
               </span>
             </nav>
@@ -177,7 +177,7 @@ export default function CategoriaDetalhePage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-1.5">
                 {department && (
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-amber-400">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9b111e]">
                     <Layers className="w-3.5 h-3.5" />
                     {normalizeSectionLabel(department.sectionType)} · {department.name}
                   </span>
@@ -186,7 +186,7 @@ export default function CategoriaDetalhePage() {
                   {category?.name || 'Categoria Industrial'}
                 </h1>
                 {category?.description && (
-                  <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl">
+                  <p className="text-xs sm:text-sm text-zinc-700 max-w-2xl">
                     {category.description}
                   </p>
                 )}
@@ -194,7 +194,7 @@ export default function CategoriaDetalhePage() {
 
               <Link
                 href={`/cotacoes/nova?categoria=${encodeURIComponent(category?.slug || params?.slug || '')}`}
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-2 shrink-0"
+                className="px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center gap-2 shrink-0"
               >
                 <FileText className="w-4 h-4" />
                 Cotar Itens desta Categoria
@@ -211,14 +211,14 @@ export default function CategoriaDetalhePage() {
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                    <SlidersHorizontal className="w-4 h-4 text-amber-600" />
+                    <SlidersHorizontal className="w-4 h-4 text-[#9b111e]" />
                     Filtros Técnicos
                   </h2>
                   {activeFilterCount > 0 && (
                     <button
                       type="button"
                       onClick={clearAllFilters}
-                      className="text-[11px] font-bold text-amber-600 hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-[#9b111e] hover:underline cursor-pointer"
                     >
                       Limpar ({activeFilterCount})
                     </button>
@@ -263,7 +263,7 @@ export default function CategoriaDetalhePage() {
                       type="checkbox"
                       checked={onlyInStock}
                       onChange={(e) => setOnlyInStock(e.target.checked)}
-                      className="accent-amber-500 rounded"
+                      className="accent-rose-500 rounded"
                     />
                     Somente pronta entrega
                   </label>
@@ -272,7 +272,7 @@ export default function CategoriaDetalhePage() {
                 {/* Filtros Paramétricos Personalizados da Categoria (vindos do Admin!) */}
                 {filterableTemplates.length > 0 && (
                   <div className="pt-4 border-t border-slate-100 space-y-3.5">
-                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700">
+                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#9b111e]">
                       Atributos da Categoria ({filterableTemplates.length})
                     </p>
 
@@ -350,7 +350,7 @@ export default function CategoriaDetalhePage() {
                         onClick={() => setViewMode(mode.id as ViewMode)}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                           viewMode === mode.id
-                            ? 'bg-zinc-900 text-amber-400'
+                            ? 'bg-white text-[#9b111e]'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -366,7 +366,7 @@ export default function CategoriaDetalhePage() {
               {activeFilterCount > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   {selectedBrand !== 'ALL' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-amber-900 text-[11px] font-bold">
                       Marca: {selectedBrand}
                       <button type="button" onClick={() => setSelectedBrand('ALL')}>
                         <X className="w-3 h-3" />
@@ -374,7 +374,7 @@ export default function CategoriaDetalhePage() {
                     </span>
                   )}
                   {onlyInStock && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-amber-900 text-[11px] font-bold">
                       Pronta entrega
                       <button type="button" onClick={() => setOnlyInStock(false)}>
                         <X className="w-3 h-3" />
@@ -393,7 +393,7 @@ export default function CategoriaDetalhePage() {
                 </div>
               ) : filteredProducts.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4">
-                  <Package className="w-10 h-10 text-amber-500 mx-auto" />
+                  <Package className="w-10 h-10 text-[#9b111e] mx-auto" />
                   <h3 className="text-lg font-black text-slate-900">
                     {products.length === 0
                       ? `Ainda não há produtos publicados em ${category?.name || 'esta categoria'}`
@@ -416,7 +416,7 @@ export default function CategoriaDetalhePage() {
                     )}
                     <Link
                       href={`/cotacoes/nova?categoria=${encodeURIComponent(category?.slug || params?.slug || '')}`}
-                      className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5"
+                      className="px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center gap-1.5"
                     >
                       <FileText className="w-4 h-4" />
                       Solicitar Cotação desta Categoria
@@ -442,11 +442,11 @@ export default function CategoriaDetalhePage() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredProducts.map((prod) => (
-                        <tr key={prod.id} className="hover:bg-amber-50/30">
+                        <tr key={prod.id} className="hover:bg-rose-50/30">
                           <td className="py-3 px-4">
                             <Link
                               href={`/produto/${encodeURIComponent(prod.slug)}`}
-                              className="font-bold text-slate-900 hover:text-amber-700 block"
+                              className="font-bold text-slate-900 hover:text-[#9b111e] block"
                             >
                               {prod.name}
                             </Link>
@@ -488,7 +488,7 @@ export default function CategoriaDetalhePage() {
                                   moq: prod.moq,
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-[11px] cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white font-extrabold text-[11px] cursor-pointer"
                             >
                               Comprar
                             </button>
@@ -512,7 +512,7 @@ export default function CategoriaDetalhePage() {
                     return (
                       <div
                         key={prod.id}
-                        className={`bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg hover:border-amber-400 transition flex ${
+                        className={`bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg hover:border-[#9b111e] transition flex ${
                           viewMode === 'list'
                             ? 'flex-col sm:flex-row sm:items-center justify-between gap-4'
                             : 'flex-col justify-between gap-4'
@@ -566,7 +566,7 @@ export default function CategoriaDetalhePage() {
                                 moq: prod.moq,
                               })
                             }
-                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <ShoppingCart className="w-3.5 h-3.5" />
                             Comprar

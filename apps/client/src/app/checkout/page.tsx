@@ -214,7 +214,7 @@ export default function CheckoutPage() {
               </div>
 
               {paymentMethod === 'boleto_faturado' && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
                   Boleto bancário gerado com pagamento seguro e emissão de NF-e após compensação.
                 </div>
               )}
@@ -295,7 +295,7 @@ export default function CheckoutPage() {
             <Button
               onClick={handleConfirmOrder}
               disabled={submitting || cartItems.length === 0}
-              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold"
+              className="w-full py-3 bg-[#9b111e] hover:bg-[#7d0d18] text-white font-extrabold"
             >
               {submitting ? 'Processando...' : 'Confirmar Pedido'}
             </Button>

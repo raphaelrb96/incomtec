@@ -156,7 +156,7 @@ export default function EntrarPage() {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold"
+              className="w-full py-2.5 flex items-center justify-center gap-2 bg-[#9b111e] hover:bg-[#7d0d18] text-white font-extrabold"
             >
               {isSubmitting ? 'Entrando...' : 'Entrar'}
               <ArrowRight className="w-4 h-4" />
@@ -166,7 +166,7 @@ export default function EntrarPage() {
           <div className="mt-6 pt-6 border-t border-slate-200 text-center">
             <p className="text-sm text-slate-600">
               Ainda não tem cadastro?{' '}
-              <Link href="/cadastro" className="font-bold text-amber-600 hover:text-amber-700">
+              <Link href="/cadastro" className="font-bold text-[#9b111e] hover:text-[#9b111e]">
                 Criar conta
               </Link>
             </p>

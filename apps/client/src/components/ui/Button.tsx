@@ -7,12 +7,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-amber-500 text-zinc-950 hover:bg-amber-400 shadow-sm shadow-amber-500/20 focus-visible:ring-amber-500 font-bold',
-        quote: 'bg-gradient-to-r from-amber-500 to-orange-500 text-zinc-950 hover:from-amber-400 hover:to-orange-400 font-black shadow-md shadow-amber-500/25 focus-visible:ring-amber-500', // Destaque Cotações B2B
-        outline: 'border border-zinc-700 bg-zinc-800/80 text-zinc-100 hover:bg-zinc-700 hover:border-zinc-500 focus-visible:ring-zinc-400',
-        ghost: 'text-zinc-300 hover:bg-zinc-800 hover:text-amber-400',
-        secondary: 'bg-zinc-800 text-zinc-100 border border-zinc-700 hover:bg-zinc-750 hover:border-amber-500/40',
-        danger: 'bg-orange-600 text-white hover:bg-orange-500 shadow-sm shadow-orange-600/20',
+        default: 'bg-[#9b111e] text-white hover:bg-[#7d0d18] shadow-sm shadow-rose-900/20 focus-visible:ring-[#9b111e] font-bold',
+        quote: 'bg-gradient-to-r from-[#9b111e] to-[#b91c1c] text-white hover:from-[#7d0d18] hover:to-[#9b111e] font-black shadow-md shadow-rose-900/20 focus-visible:ring-[#9b111e]', // Destaque Cotações B2B
+        outline: 'border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 hover:border-[#9b111e]/50 focus-visible:ring-zinc-400',
+        ghost: 'text-zinc-700 hover:bg-rose-50 hover:text-[#9b111e]',
+        secondary: 'bg-zinc-100 text-zinc-900 border border-zinc-200 hover:bg-zinc-200/70 hover:border-[#9b111e]/40',
+        danger: 'bg-rose-700 text-white hover:bg-rose-600 shadow-sm shadow-rose-700/20',
       },
       size: {
         default: 'h-9 px-4 py-2',

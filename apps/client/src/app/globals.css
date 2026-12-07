@@ -2,25 +2,29 @@
 
 :root {
   /* ==========================================================================
-     PALETA OFICIAL INCOMTEC: SEGURANÇA INDUSTRIAL & FÁBRICA PESADA
+     PALETA OFICIAL INCOMTEC: VERMELHO RUBI & BRANCO (TEMA CLARO)
      ========================================================================== */
-  --background: #18181b; /* Carvão Betuminoso (zinc-900) */
-  --foreground: #f4f4f5; /* Aço Escovado Claro (zinc-100) */
+  --background: #ffffff;
+  --foreground: #18181b;
   
-  --surface-primary: #18181b;
-  --surface-secondary: #27272a; /* Ferro Fundido (zinc-800) */
-  --surface-tertiary: #3f3f46;  /* zinc-700 */
-  --border-subtle: #27272a;
-  --border-medium: #3f3f46;
+  --surface-primary: #ffffff;
+  --surface-secondary: #f4f4f5;
+  --surface-tertiary: #e4e4e7;
+  --border-subtle: #e4e4e7;
+  --border-medium: #d4d4d8;
   
-  --industrial-amber: #f59e0b;  /* Amarelo Segurança */
-  --industrial-orange: #ea580c; /* Laranja Mecânico / Alerta */
-  --industrial-steel: #e4e4e7;  /* Aço Escovado */
+  --industrial-ruby: #9b111e;   /* Vermelho Rubi */
+  --industrial-gold: #9b111e;   /* Vermelho Rubi (compatibilidade) */
+  --industrial-amber: #9b111e;  /* Vermelho Rubi (compatibilidade) */
+  --industrial-orange: #7d0d18; /* Vermelho Rubi Escuro */
+  --industrial-steel: #3f3f46;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-industrial-ruby: var(--industrial-ruby);
+  --color-industrial-gold: var(--industrial-gold);
   --color-industrial-amber: var(--industrial-amber);
   --color-industrial-orange: var(--industrial-orange);
   --color-industrial-steel: var(--industrial-steel);
@@ -34,28 +38,33 @@ body {
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
 
-/* Background industrial sutil com grid de fábrica */
+/* Background claro sutil com brilho Rubi */
 .industrial-canvas {
-  background-color: #18181b;
+  background-color: #ffffff;
   background-image:
-    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(245, 158, 11, 0.08), transparent 60%),
-    radial-gradient(ellipse 60% 40% at 85% 10%, rgba(234, 88, 12, 0.06), transparent 55%),
-    radial-gradient(rgba(113, 113, 122, 0.12) 1px, transparent 1px);
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(155, 17, 30, 0.04), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 10%, rgba(155, 17, 30, 0.03), transparent 55%),
+    radial-gradient(rgba(161, 161, 170, 0.16) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
-/* Scrollbar Industrial */
+/* Scrollbar Tema Claro Rubi */
+html {
+  scrollbar-color: #9b111e #f4f4f5;
+  scrollbar-width: thin;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #18181b;
+  background: #f4f4f5;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: rgba(155, 17, 30, 0.72);
   border-radius: 9999px;
 }
 
@@ -164,5 +173,20 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #f59e0b;
+  background: #9b111e;
+}
+
+@keyframes drawerSlideUp {
+  from {
+    opacity: 0.4;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-drawer-slide-up {
+  animation: drawerSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

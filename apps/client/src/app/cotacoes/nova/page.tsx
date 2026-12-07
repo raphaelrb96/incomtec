@@ -103,7 +103,7 @@ function NovaCotacaoContent() {
               </p>
               <Link
                 href="/cotacoes"
-                className="mt-6 inline-block w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold"
+                className="mt-6 inline-block w-full py-3 px-4 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold"
               >
                 Acompanhar minhas cotações
               </Link>
@@ -113,7 +113,7 @@ function NovaCotacaoContent() {
               <div>
                 <Link
                   href="/cotacoes"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-amber-600 mb-2"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Voltar para cotações
@@ -139,7 +139,7 @@ function NovaCotacaoContent() {
                         placeholder="Ex: Painel de Automação"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                       />
                     </div>
                     <div>
@@ -150,7 +150,7 @@ function NovaCotacaoContent() {
                         type="date"
                         value={targetDate}
                         onChange={(e) => setTargetDate(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                       />
                     </div>
                   </div>
@@ -159,7 +159,7 @@ function NovaCotacaoContent() {
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
                       Anexar Lista de Materiais (CSV / Excel / PDF)
                     </label>
-                    <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:border-amber-500 hover:bg-amber-50/30 transition-colors">
+                    <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:border-[#9b111e] hover:bg-rose-50/30 transition-colors">
                       <Upload className="w-4 h-4 text-slate-500" />
                       <span className="text-xs font-medium text-slate-600">
                         {bomFileName
@@ -182,7 +182,7 @@ function NovaCotacaoContent() {
                     <button
                       type="button"
                       onClick={addItem}
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Adicionar item
@@ -252,7 +252,7 @@ function NovaCotacaoContent() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                     {submitting ? 'Enviando...' : 'Enviar Solicitação de Cotação'}

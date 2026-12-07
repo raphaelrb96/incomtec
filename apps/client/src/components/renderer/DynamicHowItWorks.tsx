@@ -42,12 +42,12 @@ export function DynamicHowItWorks() {
             return (
               <div
                 key={step.id}
-                className="relative bg-slate-50/80 rounded-2xl border border-slate-200/90 p-5 hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                className="relative bg-slate-50/80 rounded-2xl border border-slate-200/90 p-5 hover:border-[#9b111e] hover:shadow-md transition-all flex flex-col justify-between gap-4"
               >
                 <div className="flex items-center justify-between">
                   <div
                     style={{ backgroundColor: `${howItWorks.accentColor}1a`, color: howItWorks.accentColor }}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center border border-amber-500/20"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center border border-[#9b111e]/20"
                   >
                     <Icon className="w-5 h-5" />
                   </div>

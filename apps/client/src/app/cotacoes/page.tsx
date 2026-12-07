@@ -19,8 +19,8 @@ type QuoteStatus = QuoteRecord['status'];
 
 const STATUS_BADGE: Record<QuoteStatus, string> = {
   Rascunho: 'bg-slate-100 text-slate-700',
-  'Em Análise': 'bg-amber-50 text-amber-700 border border-amber-200',
-  'Orçamento Recebido': 'bg-amber-100 text-amber-900 border border-amber-300',
+  'Em Análise': 'bg-rose-50 text-[#9b111e] border border-rose-200',
+  'Orçamento Recebido': 'bg-rose-100 text-amber-900 border border-rose-200',
   Aprovada: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   Expirada: 'bg-rose-50 text-rose-700 border border-rose-200',
 };
@@ -62,13 +62,13 @@ export default function CotacoesPage() {
             <div>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-amber-600 mb-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Voltar para a vitrine
               </Link>
               <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-                <FileText className="w-6 h-6 text-amber-600" />
+                <FileText className="w-6 h-6 text-[#9b111e]" />
                 Minhas Cotações & Orçamentos
               </h1>
               <p className="text-sm text-slate-500">
@@ -78,7 +78,7 @@ export default function CotacoesPage() {
 
             <Link
               href="/cotacoes/nova"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               Nova Cotação
@@ -94,8 +94,8 @@ export default function CotacoesPage() {
                 onClick={() => setActiveTab(tab)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
                   activeTab === tab
-                    ? 'bg-zinc-900 text-amber-400 border-zinc-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400'
+                    ? 'bg-white text-[#9b111e] border-zinc-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#9b111e]'
                 }`}
               >
                 {tab}
@@ -111,13 +111,13 @@ export default function CotacoesPage() {
             </div>
           ) : filteredQuotes.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
-              <FileText className="w-8 h-8 text-amber-500 mx-auto" />
+              <FileText className="w-8 h-8 text-[#9b111e] mx-auto" />
               <p className="text-sm font-bold text-slate-800">
                 Nenhuma cotação encontrada neste filtro.
               </p>
               <Link
                 href="/cotacoes/nova"
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-600 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#9b111e] hover:underline"
               >
                 Solicitar primeira cotação
               </Link>
@@ -128,7 +128,7 @@ export default function CotacoesPage() {
                 <Link
                   key={quote.id}
                   href={`/cotacoes/${quote.id}`}
-                  className="block bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-amber-400 transition-colors"
+                  className="block bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-[#9b111e] transition-colors"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -148,7 +148,7 @@ export default function CotacoesPage() {
                       <div className="flex items-center gap-4 text-xs text-slate-500 mt-1">
                         <span>{quote.items?.length ?? 0} itens</span>
                         {quote.validUntil && quote.status === 'Orçamento Recebido' && (
-                          <span className="inline-flex items-center gap-1 text-amber-600 font-medium">
+                          <span className="inline-flex items-center gap-1 text-[#9b111e] font-medium">
                             <AlertCircle className="w-3.5 h-3.5" />
                             Válida até {quote.validUntil}
                           </span>

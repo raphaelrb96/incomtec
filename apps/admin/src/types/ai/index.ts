@@ -64,6 +64,7 @@ export interface AiModelPricing {
   model: string;
   displayName: string;
   workTopic?: AiWorkTopic;
+  generatableTypes?: AiWorkTopic[];
   description: string;
   speedRating: 'ultra-fast' | 'fast' | 'balanced' | 'deep-reasoning';
   qualityRating: 'standard' | 'high' | 'flagship';

@@ -126,7 +126,7 @@ function CategoriasPageContent() {
         <DynamicHeader />
 
         {/* Banner Hero */}
-        <section className="bg-zinc-950 text-white border-b border-amber-500/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
           {activeDepartment?.coverImageUrl && (
             <>
               <img
@@ -134,16 +134,16 @@ function CategoriasPageContent() {
                 alt={activeDepartment.name}
                 className="absolute inset-0 w-full h-full object-cover opacity-20"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-zinc-950/70" />
+              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-zinc-100/70" />
             </>
           )}
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-5">
-            <nav className="flex items-center gap-2 text-xs text-zinc-400 flex-wrap">
-              <Link href="/" className="hover:text-amber-400 transition-colors">
+            <nav className="flex items-center gap-2 text-xs text-zinc-600 flex-wrap">
+              <Link href="/" className="hover:text-[#9b111e] transition-colors">
                 Início
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-              <Link href="/departamentos" className="hover:text-amber-400 transition-colors">
+              <Link href="/departamentos" className="hover:text-[#9b111e] transition-colors">
                 Departamentos
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
@@ -152,21 +152,21 @@ function CategoriasPageContent() {
                   <button
                     type="button"
                     onClick={() => updateUrlFilter(selectedSection, 'ALL')}
-                    className="hover:text-amber-400 transition-colors cursor-pointer"
+                    className="hover:text-[#9b111e] transition-colors cursor-pointer"
                   >
                     Categorias
                   </button>
                   <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-                  <span className="text-amber-400 font-semibold">{activeDepartment.name}</span>
+                  <span className="text-[#9b111e] font-semibold">{activeDepartment.name}</span>
                 </>
               ) : (
-                <span className="text-amber-400 font-semibold">Categorias</span>
+                <span className="text-[#9b111e] font-semibold">Categorias</span>
               )}
             </nav>
 
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-amber-400">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9b111e]">
                   <Layers className="w-3.5 h-3.5" />
                   {activeDepartment
                     ? normalizeSectionLabel(activeDepartment.sectionType)
@@ -175,7 +175,7 @@ function CategoriasPageContent() {
                 <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
                   {activeDepartment ? activeDepartment.name : 'Todas as Categorias do Catálogo'}
                 </h1>
-                <p className="text-sm text-zinc-300">
+                <p className="text-sm text-zinc-700">
                   {filteredCategories.length} categorias técnicas encontradas. Selecione qualquer categoria para solicitar cotação (RFQ) ou consultar disponibilidade.
                 </p>
               </div>
@@ -185,12 +185,12 @@ function CategoriasPageContent() {
                   href="/departamentos"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-white transition"
                 >
-                  <FolderTree className="w-4 h-4 text-amber-400" />
+                  <FolderTree className="w-4 h-4 text-[#9b111e]" />
                   Ver Departamentos
                 </Link>
                 <Link
                   href="/marcas"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold transition"
                 >
                   <Award className="w-4 h-4" />
                   Ver Todas as Marcas
@@ -247,7 +247,7 @@ function CategoriasPageContent() {
                   setVisibleCount(24);
                 }}
                 placeholder={`Buscar entre ${categories.length} categorias por nome ou código...`}
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:bg-white"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
               />
               {search && (
                 <button
@@ -281,7 +281,7 @@ function CategoriasPageContent() {
                   setSearch('');
                   updateUrlFilter('ALL', 'ALL');
                 }}
-                className="text-xs font-bold text-amber-600 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#9b111e] hover:underline cursor-pointer"
               >
                 Limpar filtros
               </button>
@@ -292,10 +292,10 @@ function CategoriasPageContent() {
                 {displayedCategories.map((cat) => (
                   <div
                     key={cat.id}
-                    className="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-lg hover:border-amber-400 transition-all flex flex-col"
+                    className="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-lg hover:border-[#9b111e] transition-all flex flex-col"
                   >
                     {cat.coverImageUrl && (
-                      <div className="relative h-36 w-full bg-zinc-900 overflow-hidden border-b border-slate-100">
+                      <div className="relative h-36 w-full bg-white overflow-hidden border-b border-slate-100">
                         <img
                           src={cat.coverImageUrl}
                           alt={cat.name}
@@ -307,14 +307,14 @@ function CategoriasPageContent() {
                     <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                       <div className="flex items-start gap-3.5">
                         {!cat.coverImageUrl && (
-                          <div className="w-11 h-11 shrink-0 rounded-xl bg-amber-50 border border-amber-200/70 flex items-center justify-center">
-                            <Layers className="w-5 h-5 text-amber-600" />
+                          <div className="w-11 h-11 shrink-0 rounded-xl bg-rose-50 border border-rose-200/70 flex items-center justify-center">
+                            <Layers className="w-5 h-5 text-[#9b111e]" />
                           </div>
                         )}
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center justify-between gap-2">
                             {cat.departmentName && (
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 truncate">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#9b111e] truncate">
                                 {cat.departmentName}
                               </span>
                             )}
@@ -324,7 +324,7 @@ function CategoriasPageContent() {
                               </span>
                             )}
                           </div>
-                          <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-amber-700 transition-colors">
+                          <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-[#9b111e] transition-colors">
                             {cat.name}
                           </h3>
                           {cat.description && (
@@ -338,14 +338,14 @@ function CategoriasPageContent() {
                       <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                         <Link
                           href={`/categorias/${encodeURIComponent(cat.slug)}`}
-                          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-600 hover:text-amber-700"
+                          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#9b111e] hover:text-[#9b111e]"
                         >
                           <Layers className="w-3.5 h-3.5" />
                           Ver produtos & filtros
                         </Link>
                         <Link
                           href={`/categorias/${encodeURIComponent(cat.slug)}`}
-                          className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-amber-500 group-hover:text-zinc-950 text-slate-500 transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-[#9b111e] group-hover:text-white text-slate-500 transition-colors"
                         >
                           <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
@@ -360,7 +360,7 @@ function CategoriasPageContent() {
                   <button
                     type="button"
                     onClick={() => setVisibleCount((prev) => prev + 24)}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-400 text-xs font-extrabold tracking-wide shadow-md transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-zinc-100 text-[#9b111e] text-xs font-extrabold tracking-wide shadow-md transition-colors cursor-pointer"
                   >
                     <span>
                       Carregar mais categorias ({displayedCategories.length} de{' '}

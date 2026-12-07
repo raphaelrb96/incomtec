@@ -80,7 +80,7 @@ export default function ProdutoDetalhePage() {
         <div className="min-h-screen bg-slate-50 flex flex-col">
           <DynamicHeader />
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-            <Package className="w-12 h-12 text-amber-500" />
+            <Package className="w-12 h-12 text-[#9b111e]" />
             <h1 className="text-xl font-black text-slate-900">Produto não encontrado</h1>
             <p className="text-sm text-slate-500 max-w-md">
               Este SKU ou Part Number pode estar sob encomenda. Solicite uma cotação direta com nossa engenharia.
@@ -94,7 +94,7 @@ export default function ProdutoDetalhePage() {
               </Link>
               <Link
                 href={`/cotacoes/nova?mpn=${encodeURIComponent(params?.slug || '')}`}
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold"
+                className="px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold"
               >
                 Solicitar Cotação (RFQ)
               </Link>
@@ -126,11 +126,11 @@ export default function ProdutoDetalhePage() {
         {/* Breadcrumb */}
         <div className="bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 text-xs text-slate-500 flex-wrap">
-            <Link href="/" className="hover:text-amber-600">
+            <Link href="/" className="hover:text-[#9b111e]">
               Início
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-            <Link href="/categorias" className="hover:text-amber-600">
+            <Link href="/categorias" className="hover:text-[#9b111e]">
               Categorias
             </Link>
             {product.categoryName && product.categorySlug && (
@@ -138,7 +138,7 @@ export default function ProdutoDetalhePage() {
                 <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
                 <Link
                   href={`/categorias/${encodeURIComponent(product.categorySlug)}`}
-                  className="hover:text-amber-600"
+                  className="hover:text-[#9b111e]"
                 >
                   {product.categoryName}
                 </Link>
@@ -175,7 +175,7 @@ export default function ProdutoDetalhePage() {
                       onClick={() => setSelectedImage(idx)}
                       className={`aspect-square rounded-xl bg-white border p-1.5 flex items-center justify-center cursor-pointer ${
                         idx === selectedImage
-                          ? 'border-amber-500 ring-2 ring-amber-500/20'
+                          ? 'border-[#9b111e] ring-2 ring-[#9b111e]/20'
                           : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -190,7 +190,7 @@ export default function ProdutoDetalhePage() {
             <div className="lg:col-span-4 space-y-5">
               <div className="space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-zinc-900 text-amber-400">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-white text-[#9b111e]">
                     {product.manufacturerName}
                   </span>
                   <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -208,7 +208,7 @@ export default function ProdutoDetalhePage() {
                   <button
                     type="button"
                     onClick={handleCopyMpn}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-800 font-bold cursor-pointer transition"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-800 font-bold cursor-pointer transition"
                   >
                     MPN: {product.partNumber}
                     {copiedMpn ? (
@@ -262,7 +262,7 @@ export default function ProdutoDetalhePage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">
+                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
                     Item sob cotação técnica — solicite proposta personalizada abaixo.
                   </div>
                 )}
@@ -278,7 +278,7 @@ export default function ProdutoDetalhePage() {
                         <div
                           key={tier.minQuantity}
                           className={`px-3 py-2 flex items-center justify-between ${
-                            quantity >= tier.minQuantity ? 'bg-amber-50/70 font-bold' : ''
+                            quantity >= tier.minQuantity ? 'bg-rose-50/70 font-bold' : ''
                           }`}
                         >
                           <span>{tier.minQuantity}+ unidades</span>
@@ -342,7 +342,7 @@ export default function ProdutoDetalhePage() {
                         quantity
                       )
                     }
-                    className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-2 shadow-md cursor-pointer transition"
+                    className="w-full py-3.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 shadow-md cursor-pointer transition"
                   >
                     <ShoppingCart className="w-4 h-4" />
                     Adicionar ao Carrinho
@@ -351,7 +351,7 @@ export default function ProdutoDetalhePage() {
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href={`/cotacoes/nova?mpn=${encodeURIComponent(product.partNumber)}`}
-                      className="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
+                      className="py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-[#9b111e] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       Cotar Volume
@@ -384,7 +384,7 @@ export default function ProdutoDetalhePage() {
                 {/* Calculadora de Frete */}
                 <form onSubmit={handleCalcShipping} className="pt-4 border-t border-slate-100 space-y-2">
                   <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
-                    <Truck className="w-3.5 h-3.5 text-amber-600" />
+                    <Truck className="w-3.5 h-3.5 text-[#9b111e]" />
                     Simular Prazo e Frete (CEP)
                   </label>
                   <div className="flex gap-2">
@@ -429,7 +429,7 @@ export default function ProdutoDetalhePage() {
                   onClick={() => setActiveTab(t.id as 'specs' | 'docs' | 'commercial')}
                   className={`px-4 py-2.5 text-xs font-extrabold border-b-2 transition cursor-pointer ${
                     activeTab === t.id
-                      ? 'border-amber-500 text-amber-700'
+                      ? 'border-[#9b111e] text-[#9b111e]'
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -467,12 +467,12 @@ export default function ProdutoDetalhePage() {
                         href={docItem.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-4 rounded-xl border border-slate-200 hover:border-amber-400 flex items-center justify-between gap-3 transition"
+                        className="p-4 rounded-xl border border-slate-200 hover:border-[#9b111e] flex items-center justify-between gap-3 transition"
                       >
                         <span className="text-xs font-bold text-slate-800 truncate">
                           {docItem.title}
                         </span>
-                        <Download className="w-4 h-4 text-amber-600 shrink-0" />
+                        <Download className="w-4 h-4 text-[#9b111e] shrink-0" />
                       </a>
                     ))}
                   </div>

@@ -97,7 +97,7 @@ export default function RecuperarSenhaPage() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold"
+                className="w-full py-2.5 bg-[#9b111e] hover:bg-[#7d0d18] text-white font-extrabold"
               >
                 {isSubmitting ? 'Enviando...' : 'Enviar link de recuperação'}
               </Button>

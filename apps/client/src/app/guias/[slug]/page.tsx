@@ -30,11 +30,11 @@ export default function GuiaDetalhePage() {
 
         <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 flex-1 space-y-8">
           <nav className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
-            <Link href="/" className="hover:text-amber-600">
+            <Link href="/" className="hover:text-[#9b111e]">
               Início
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-            <Link href="/guias" className="hover:text-amber-600">
+            <Link href="/guias" className="hover:text-[#9b111e]">
               Guias & Dicas
             </Link>
             {item && (
@@ -47,11 +47,11 @@ export default function GuiaDetalhePage() {
 
           {!item ? (
             <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4">
-              <BookOpen className="w-10 h-10 text-amber-500 mx-auto" />
+              <BookOpen className="w-10 h-10 text-[#9b111e] mx-auto" />
               <h1 className="text-xl font-black text-slate-900">Guia não encontrado</h1>
               <Link
                 href="/guias"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 text-zinc-950 text-xs font-extrabold"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9b111e] text-white text-xs font-extrabold"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Ver todos os guias
@@ -60,7 +60,7 @@ export default function GuiaDetalhePage() {
           ) : (
             <article className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm space-y-6">
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
                   {item.category}
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs text-slate-400">
@@ -73,7 +73,7 @@ export default function GuiaDetalhePage() {
                 {item.title}
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-600 font-medium leading-relaxed border-l-4 border-amber-500 pl-4">
+              <p className="text-sm sm:text-base text-slate-600 font-medium leading-relaxed border-l-4 border-[#9b111e] pl-4">
                 {item.summary}
               </p>
 
@@ -89,7 +89,7 @@ export default function GuiaDetalhePage() {
               <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <Link
                   href="/guias"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-amber-700"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#9b111e]"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Voltar para todos os guias
@@ -97,7 +97,7 @@ export default function GuiaDetalhePage() {
 
                 <Link
                   href="/cotacoes/nova"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold transition"
                 >
                   <FileText className="w-4 h-4" />
                   Solicitar Cotação Agora

@@ -97,7 +97,7 @@ export default function PerfilPage() {
             <div>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-amber-600 mb-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Voltar para a vitrine
@@ -127,7 +127,7 @@ export default function PerfilPage() {
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/70">
+                <div className="p-2.5 rounded-xl bg-rose-50 text-[#9b111e] border border-rose-200/70">
                   {profile?.companyId ? <Building2 className="w-5 h-5" /> : <User className="w-5 h-5" />}
                 </div>
                 <div>
@@ -162,7 +162,7 @@ export default function PerfilPage() {
           {/* Endereços */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-amber-600" />
+              <MapPin className="w-5 h-5 text-[#9b111e]" />
               <h2 className="text-base font-extrabold text-slate-900">
                 Endereços de Faturamento e Entrega
               </h2>
@@ -178,13 +178,13 @@ export default function PerfilPage() {
                   <div
                     key={addr.id}
                     className={`p-4 rounded-xl border ${
-                      addr.isDefault ? 'border-amber-500 bg-amber-50/40' : 'border-slate-200'
+                      addr.isDefault ? 'border-[#9b111e] bg-rose-50/40' : 'border-slate-200'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-sm font-bold text-slate-900">{addr.label}</span>
                       {addr.isDefault && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
                           Padrão
                         </span>
                       )}
@@ -198,7 +198,7 @@ export default function PerfilPage() {
                         <button
                           type="button"
                           onClick={() => setDefaultAddress(addr.id)}
-                          className="text-xs font-bold text-amber-600 hover:underline cursor-pointer"
+                          className="text-xs font-bold text-[#9b111e] hover:underline cursor-pointer"
                         >
                           Definir como padrão
                         </button>
@@ -227,47 +227,47 @@ export default function PerfilPage() {
                   placeholder="Identificação (ex: Sede)"
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="CEP (00000-000)"
                   value={newCep}
                   onChange={(e) => setNewCep(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="Rua / Avenida"
                   value={newStreet}
                   onChange={(e) => setNewStreet(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="Número"
                   value={newNumber}
                   onChange={(e) => setNewNumber(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="Cidade"
                   value={newCity}
                   onChange={(e) => setNewCity(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="UF (ex: SP)"
                   value={newState}
                   onChange={(e) => setNewState(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Adicionar endereço

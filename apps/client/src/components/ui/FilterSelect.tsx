@@ -97,13 +97,13 @@ export function FilterSelect({
         className={cn(
           'w-full inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer',
           isFiltered
-            ? 'bg-amber-50 border-amber-400 text-amber-950 font-semibold'
+            ? 'bg-rose-50 border-[#9b111e] text-rose-950 font-semibold'
             : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700',
           buttonClassName
         )}
       >
         <span className="inline-flex items-center gap-2 min-w-0 truncate">
-          {icon && <span className="text-amber-600 shrink-0">{icon}</span>}
+          {icon && <span className="text-[#9b111e] shrink-0">{icon}</span>}
           <span className="truncate">{displayLabel}</span>
         </span>
 
@@ -125,7 +125,7 @@ export function FilterSelect({
                 }
               }}
               title="Limpar filtro"
-              className="p-0.5 rounded hover:bg-amber-200/70 text-amber-800"
+              className="p-0.5 rounded hover:bg-rose-200/70 text-rose-800"
             >
               <X className="w-3 h-3" />
             </span>
@@ -133,7 +133,7 @@ export function FilterSelect({
           <ChevronDown
             className={cn(
               'w-3.5 h-3.5 text-slate-400 transition-transform',
-              open && 'rotate-180 text-amber-600'
+              open && 'rotate-180 text-[#9b111e]'
             )}
           />
         </span>
@@ -156,7 +156,7 @@ export function FilterSelect({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={searchPlaceholder}
                   autoFocus
-                  className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
+                  className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#9b111e]"
                 />
               </div>
             </div>
@@ -180,12 +180,12 @@ export function FilterSelect({
                 className={cn(
                   'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-colors',
                   value === 'all' || !value
-                    ? 'bg-amber-50 text-amber-900 font-semibold'
+                    ? 'bg-rose-50 text-amber-900 font-semibold'
                     : 'text-slate-700 hover:bg-slate-50'
                 )}
               >
                 <span className="truncate">{allLabel}</span>
-                {(value === 'all' || !value) && <Check className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                {(value === 'all' || !value) && <Check className="w-3.5 h-3.5 text-[#9b111e] shrink-0" />}
               </button>
             )}
 
@@ -208,7 +208,7 @@ export function FilterSelect({
                     className={cn(
                       'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-colors',
                       isSelected
-                        ? 'bg-amber-50 text-amber-900 font-semibold'
+                        ? 'bg-rose-50 text-amber-900 font-semibold'
                         : 'text-slate-700 hover:bg-slate-50'
                     )}
                   >
@@ -226,7 +226,7 @@ export function FilterSelect({
                           {opt.count}
                         </span>
                       )}
-                      {isSelected && <Check className="w-3.5 h-3.5 text-amber-600" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#9b111e]" />}
                     </div>
                   </button>
                 );

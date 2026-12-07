@@ -97,7 +97,7 @@ export default function MarcasPage() {
         <DynamicHeader />
 
         {/* Banner Hero */}
-        <section className="bg-zinc-950 text-white border-b border-amber-500/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
           <div
             className="absolute inset-0 pointer-events-none opacity-[0.07]"
             style={{
@@ -107,24 +107,24 @@ export default function MarcasPage() {
             }}
           />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-5">
-            <nav className="flex items-center gap-2 text-xs text-zinc-400">
-              <Link href="/" className="hover:text-amber-400 transition-colors">
+            <nav className="flex items-center gap-2 text-xs text-zinc-600">
+              <Link href="/" className="hover:text-[#9b111e] transition-colors">
                 Início
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-              <span className="text-amber-400 font-semibold">Marcas & Fabricantes</span>
+              <span className="text-[#9b111e] font-semibold">Marcas & Fabricantes</span>
             </nav>
 
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-amber-400">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9b111e]">
                   <Award className="w-3.5 h-3.5" />
                   Diretório Oficial A–Z
                 </span>
                 <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
                   Todas as Marcas & Fabricantes
                 </h1>
-                <p className="text-sm text-zinc-300">
+                <p className="text-sm text-zinc-700">
                   {allBrands.length} fabricantes homologados com procedência garantida, suporte técnico de engenharia e pagamento seguro.
                 </p>
               </div>
@@ -134,12 +134,12 @@ export default function MarcasPage() {
                   href="/departamentos"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-white transition"
                 >
-                  <FolderTree className="w-4 h-4 text-amber-400" />
+                  <FolderTree className="w-4 h-4 text-[#9b111e]" />
                   Ver Departamentos
                 </Link>
                 <Link
                   href="/categorias"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold transition"
                 >
                   <Layers className="w-4 h-4" />
                   Ver Categorias
@@ -167,12 +167,12 @@ export default function MarcasPage() {
                   />
                 )}
 
-                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer hover:border-amber-400">
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer hover:border-[#9b111e]">
                   <input
                     type="checkbox"
                     checked={onlyAuthorized}
                     onChange={(e) => setOnlyAuthorized(e.target.checked)}
-                    className="accent-amber-500 rounded"
+                    className="accent-rose-500 rounded"
                   />
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Somente Distribuidor Autorizado</span>
@@ -186,7 +186,7 @@ export default function MarcasPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar fabricante ou país..."
-                  className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:bg-white"
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
                 />
                 {search && (
                   <button
@@ -207,7 +207,7 @@ export default function MarcasPage() {
                 onClick={() => setSelectedLetter('ALL')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${
                   selectedLetter === 'ALL'
-                    ? 'bg-zinc-900 text-amber-400'
+                    ? 'bg-white text-[#9b111e]'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -223,9 +223,9 @@ export default function MarcasPage() {
                     onClick={() => setSelectedLetter(letter)}
                     className={`w-7 h-7 rounded-lg text-[11px] font-bold transition shrink-0 ${
                       selectedLetter === letter
-                        ? 'bg-amber-500 text-zinc-950'
+                        ? 'bg-[#9b111e] text-white'
                         : hasBrand
-                          ? 'bg-slate-50 text-slate-700 hover:bg-amber-100 hover:text-amber-800 cursor-pointer'
+                          ? 'bg-slate-50 text-slate-700 hover:bg-rose-100 hover:text-rose-800 cursor-pointer'
                           : 'text-slate-300 cursor-not-allowed'
                     }`}
                   >
@@ -258,7 +258,7 @@ export default function MarcasPage() {
                   setSelectedSection('ALL');
                   setOnlyAuthorized(false);
                 }}
-                className="text-xs font-bold text-amber-600 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#9b111e] hover:underline cursor-pointer"
               >
                 Limpar filtros
               </button>
@@ -268,14 +268,14 @@ export default function MarcasPage() {
               {filteredBrands.map((brand) => (
                 <div
                   key={brand.id}
-                  className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-xl hover:border-amber-400 transition-all flex flex-col justify-between gap-4"
+                  className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-xl hover:border-[#9b111e] transition-all flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <BrandLogo name={brand.name} logoUrl={brand.logoUrl} size="md" />
 
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-base font-black text-slate-900 group-hover:text-amber-700 transition-colors truncate">
+                        <h3 className="text-base font-black text-slate-900 group-hover:text-[#9b111e] transition-colors truncate">
                           {brand.name}
                         </h3>
                         {brand.isAuthorizedDistributor && (
@@ -298,7 +298,7 @@ export default function MarcasPage() {
                           {brand.sectionTypes.slice(0, 2).map((sec) => (
                             <span
                               key={sec}
-                              className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/60"
+                              className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200/60"
                             >
                               {normalizeSectionLabel(sec)}
                             </span>
@@ -311,14 +311,14 @@ export default function MarcasPage() {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                     <Link
                       href={`/cotacoes/nova?marca=${encodeURIComponent(brand.name)}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-600 hover:text-amber-700"
+                      className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#9b111e] hover:text-[#9b111e]"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       Cotar itens da marca
                     </Link>
                     <Link
                       href={`/cotacoes/nova?marca=${encodeURIComponent(brand.name)}`}
-                      className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-amber-500 group-hover:text-zinc-950 text-slate-500 transition-colors"
+                      className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-[#9b111e] group-hover:text-white text-slate-500 transition-colors"
                     >
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>

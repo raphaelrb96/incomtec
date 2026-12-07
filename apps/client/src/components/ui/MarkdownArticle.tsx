@@ -48,7 +48,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[0.85em] text-amber-800"
+          className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[0.85em] text-rose-800"
         >
           {token.slice(1, -1)}
         </code>
@@ -63,7 +63,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
             <Link
               key={key}
               href={url}
-              className="font-semibold text-amber-700 underline decoration-amber-400/60 underline-offset-2 hover:text-amber-800"
+              className="font-semibold text-[#9b111e] underline decoration-amber-400/60 underline-offset-2 hover:text-rose-800"
             >
               {label}
             </Link>
@@ -73,7 +73,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-amber-700 underline decoration-amber-400/60 underline-offset-2 hover:text-amber-800"
+              className="font-semibold text-[#9b111e] underline decoration-amber-400/60 underline-offset-2 hover:text-rose-800"
             >
               {label}
             </a>
@@ -134,7 +134,7 @@ export function MarkdownArticle({ content }: MarkdownArticleProps) {
       blocks.push(
         <pre
           key={`code-${blocks.length}`}
-          className="rounded-xl bg-zinc-950 text-zinc-100 p-4 overflow-x-auto text-xs sm:text-sm font-mono border border-zinc-800"
+          className="rounded-xl bg-[#fafaf9] text-zinc-900 p-4 overflow-x-auto text-xs sm:text-sm font-mono border border-zinc-200"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>
@@ -212,7 +212,7 @@ export function MarkdownArticle({ content }: MarkdownArticleProps) {
             </thead>
             <tbody className="divide-y divide-slate-200 bg-white">
               {rows.map((row, rIdx) => (
-                <tr key={`${key}-r-${rIdx}`} className="hover:bg-amber-50/30">
+                <tr key={`${key}-r-${rIdx}`} className="hover:bg-rose-50/30">
                   {headers.map((_, cIdx) => (
                     <td key={`${key}-r-${rIdx}-c-${cIdx}`} className="px-4 py-2.5 text-slate-700">
                       {renderInline(row[cIdx] ?? '', `${key}-r-${rIdx}-c-${cIdx}`)}
@@ -238,7 +238,7 @@ export function MarkdownArticle({ content }: MarkdownArticleProps) {
       blocks.push(
         <blockquote
           key={key}
-          className="rounded-xl bg-amber-50/80 border border-amber-200 border-l-4 border-l-amber-500 px-4 py-3 text-xs sm:text-sm text-amber-950 space-y-1.5"
+          className="rounded-xl bg-rose-50/80 border border-rose-200 border-l-4 border-l-rose-500 px-4 py-3 text-xs sm:text-sm text-rose-950 space-y-1.5"
         >
           {quoteLines.map((qLine, qIdx) => (
             <p key={`${key}-${qIdx}`}>{renderInline(qLine, `${key}-${qIdx}`)}</p>

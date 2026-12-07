@@ -101,14 +101,14 @@ export default function PedidosPage() {
                   <>
                     <button
                       type="button"
-                      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       DANFE (PDF)
                     </button>
                     <button
                       type="button"
-                      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-amber-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       XML
@@ -117,7 +117,7 @@ export default function PedidosPage() {
                 )}
                 <Link
                   href="/carrinho"
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center gap-1.5"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Comprar novamente

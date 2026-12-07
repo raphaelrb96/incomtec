@@ -40,9 +40,9 @@ export function BrandLogo({ name, logoUrl, size = 'md' }: BrandLogoProps) {
 
   return (
     <div
-      className={`w-full ${heightClass} rounded-lg bg-gradient-to-br from-zinc-800 to-zinc-900 border border-white/10 flex items-center justify-center`}
+      className={`w-full ${heightClass} rounded-lg bg-gradient-to-br from-rose-50 to-white border border-rose-200/80 flex items-center justify-center`}
     >
-      <span className="text-sm font-black tracking-wider text-amber-400 font-mono">
+      <span className="text-sm font-black tracking-wider text-[#9b111e] font-mono">
         {initials || name.slice(0, 2).toUpperCase()}
       </span>
     </div>

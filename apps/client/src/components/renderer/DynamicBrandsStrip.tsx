@@ -38,7 +38,7 @@ export function DynamicBrandsStrip() {
       <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-amber-600">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9b111e]">
               <Award className="w-3.5 h-3.5" />
               Fabricantes & Marcas Homologadas
             </span>
@@ -54,7 +54,7 @@ export function DynamicBrandsStrip() {
             )}
             <Link
               href="/marcas"
-              className="text-xs sm:text-sm font-extrabold text-amber-600 hover:text-amber-700 inline-flex items-center gap-1"
+              className="text-xs sm:text-sm font-extrabold text-[#9b111e] hover:text-[#9b111e] inline-flex items-center gap-1"
             >
               Ver todas as marcas
               <ArrowRight className="w-4 h-4" />
@@ -67,11 +67,11 @@ export function DynamicBrandsStrip() {
             <Link
               key={brand.id}
               href={`/cotacoes/nova?marca=${encodeURIComponent(brand.name)}`}
-              className="group p-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 hover:bg-white hover:border-amber-400 hover:shadow-md transition-all flex flex-col items-center justify-between text-center gap-2"
+              className="group p-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 hover:bg-white hover:border-[#9b111e] hover:shadow-md transition-all flex flex-col items-center justify-between text-center gap-2"
             >
               <BrandLogo name={brand.name} logoUrl={brand.logoUrl} size="md" />
               <div className="w-full space-y-0.5">
-                <span className="block text-xs font-extrabold text-slate-800 group-hover:text-amber-700 truncate">
+                <span className="block text-xs font-extrabold text-slate-800 group-hover:text-[#9b111e] truncate">
                   {brand.name}
                 </span>
                 {brand.isAuthorizedDistributor && (

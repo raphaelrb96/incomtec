@@ -72,21 +72,21 @@ export function AuthQuickModal() {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div
         onClick={closeAuthModal}
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+        className="fixed inset-0 bg-white/75 backdrop-blur-sm"
       />
 
-      <div className="relative w-full max-w-md bg-zinc-950 border border-amber-500/30 rounded-3xl shadow-2xl overflow-hidden text-white z-10">
+      <div className="relative w-full max-w-md bg-[#fafaf9] border border-[#9b111e]/30 rounded-3xl shadow-2xl overflow-hidden text-white z-10">
         {/* Topo */}
         <div className="px-6 pt-6 pb-4 border-b border-white/[0.08] flex items-start justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-400">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#9b111e]">
               <ShieldCheck className="w-3.5 h-3.5" />
               Acesso Rápido INCOMTEC
             </span>
             <h2 className="text-lg font-black text-white mt-1">
               {mode === 'login' ? 'Entre para continuar' : 'Crie sua conta em segundos'}
             </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className="text-xs text-zinc-600 mt-0.5">
               Você não perderá a tela atual — sua ação será concluída automaticamente.
             </p>
           </div>
@@ -94,7 +94,7 @@ export function AuthQuickModal() {
           <button
             type="button"
             onClick={closeAuthModal}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-600 hover:text-white hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -102,7 +102,7 @@ export function AuthQuickModal() {
 
         {/* Abas Entrar / Criar Conta */}
         <div className="px-6 pt-4">
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-900 border border-white/[0.06]">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white border border-white/[0.06]">
             <button
               type="button"
               onClick={() => {
@@ -111,8 +111,8 @@ export function AuthQuickModal() {
               }}
               className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-[#9b111e] text-white'
+                  : 'text-zinc-600 hover:text-white'
               }`}
             >
               Já tenho conta
@@ -125,8 +125,8 @@ export function AuthQuickModal() {
               }}
               className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-[#9b111e] text-white'
+                  : 'text-zinc-600 hover:text-white'
               }`}
             >
               Cadastro Rápido
@@ -144,7 +144,7 @@ export function AuthQuickModal() {
           {mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-zinc-300 block">E-mail</label>
+                <label className="text-[11px] font-semibold text-zinc-700 block">E-mail</label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -153,18 +153,18 @@ export function AuthQuickModal() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="compras@empresa.com.br"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-zinc-300">Senha</label>
+                  <label className="text-[11px] font-semibold text-zinc-700">Senha</label>
                   <Link
                     href="/recuperar-senha"
                     onClick={closeAuthModal}
-                    className="text-[11px] text-amber-400 hover:underline"
+                    className="text-[11px] text-[#9b111e] hover:underline"
                   >
                     Esqueci a senha
                   </Link>
@@ -177,7 +177,7 @@ export function AuthQuickModal() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
                   />
                 </div>
               </div>
@@ -185,7 +185,7 @@ export function AuthQuickModal() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-extrabold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                className="w-full py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 {submitting ? 'Autenticando...' : 'Entrar e continuar'}
                 <ArrowRight className="w-4 h-4" />
@@ -199,8 +199,8 @@ export function AuthQuickModal() {
                   onClick={() => setAccountType('pf')}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     accountType === 'pf'
-                      ? 'border-amber-400 bg-amber-500/15 text-amber-300'
-                      : 'border-white/10 bg-zinc-900 text-zinc-400'
+                      ? 'border-[#9b111e] bg-[#9b111e]/15 text-[#9b111e]'
+                      : 'border-white/10 bg-white text-zinc-600'
                   }`}
                 >
                   <User className="w-3.5 h-3.5" /> Pessoa Física
@@ -210,8 +210,8 @@ export function AuthQuickModal() {
                   onClick={() => setAccountType('pj')}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     accountType === 'pj'
-                      ? 'border-amber-400 bg-amber-500/15 text-amber-300'
-                      : 'border-white/10 bg-zinc-900 text-zinc-400'
+                      ? 'border-[#9b111e] bg-[#9b111e]/15 text-[#9b111e]'
+                      : 'border-white/10 bg-white text-zinc-600'
                   }`}
                 >
                   <Building2 className="w-3.5 h-3.5" /> Empresa (PJ)
@@ -225,7 +225,7 @@ export function AuthQuickModal() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder={accountType === 'pj' ? 'Seu nome' : 'Nome completo'}
-                  className="px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="tel"
@@ -233,7 +233,7 @@ export function AuthQuickModal() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="WhatsApp / Telefone"
-                  className="px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
                 />
               </div>
 
@@ -244,7 +244,7 @@ export function AuthQuickModal() {
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Razão Social da Empresa"
-                  className="w-full px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
                 />
               )}
 
@@ -254,7 +254,7 @@ export function AuthQuickModal() {
                 value={documentId}
                 onChange={(e) => setDocumentId(e.target.value)}
                 placeholder={accountType === 'pj' ? 'CNPJ (00.000.000/0001-00)' : 'CPF (000.000.000-00)'}
-                className="w-full px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -264,7 +264,7 @@ export function AuthQuickModal() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="E-mail"
-                  className="px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="password"
@@ -272,14 +272,14 @@ export function AuthQuickModal() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Senha (mín. 6)"
-                  className="px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="px-3 py-2.5 rounded-xl bg-white border border-white/10 text-xs text-white focus:outline-none focus:border-[#9b111e]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-extrabold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                className="w-full py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 {submitting ? 'Criando conta...' : 'Criar conta e continuar'}
                 <ArrowRight className="w-4 h-4" />
@@ -291,7 +291,7 @@ export function AuthQuickModal() {
             <Link
               href={mode === 'login' ? '/entrar' : '/cadastro'}
               onClick={closeAuthModal}
-              className="text-[11px] text-zinc-400 hover:text-amber-400 transition-colors"
+              className="text-[11px] text-zinc-600 hover:text-[#9b111e] transition-colors"
             >
               Prefere abrir a página completa de {mode === 'login' ? 'login' : 'cadastro'}?
             </Link>

@@ -44,13 +44,13 @@ export default function CarteiraPage() {
           <div>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-amber-600 mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Voltar para a vitrine
             </Link>
             <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-              <Wallet className="w-6 h-6 text-amber-600" />
+              <Wallet className="w-6 h-6 text-[#9b111e]" />
               Carteira Digital
             </h1>
             <p className="text-sm text-slate-500">
@@ -60,21 +60,21 @@ export default function CarteiraPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Saldo em Carteira */}
-            <div className="bg-zinc-950 text-white rounded-2xl p-6 shadow-sm border border-amber-500/25 flex flex-col justify-between">
+            <div className="bg-[#fafaf9] text-white rounded-2xl p-6 shadow-sm border border-[#9b111e]/25 flex flex-col justify-between">
               <div>
-                <span className="text-xs font-medium text-zinc-400">
+                <span className="text-xs font-medium text-zinc-600">
                   Saldo Disponível em Carteira
                 </span>
-                <p className="text-3xl font-black text-amber-400 mt-2">
+                <p className="text-3xl font-black text-[#9b111e] mt-2">
                   R$ {walletBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                 </p>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-xs text-zinc-600 mt-1">
                   Utilize no checkout combinado com Pix, Cartão ou Boleto.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-zinc-800 flex items-center justify-between text-xs">
+              <div className="mt-6 pt-4 border-t border-zinc-200 flex items-center justify-between text-xs">
                 <span className="text-emerald-400 font-semibold">Pagamento Seguro ativo</span>
-                <Link href="/checkout" className="text-amber-400 hover:underline font-bold">
+                <Link href="/checkout" className="text-[#9b111e] hover:underline font-bold">
                   Usar no checkout →
                 </Link>
               </div>
@@ -96,7 +96,7 @@ export default function CarteiraPage() {
               </div>
               <Link
                 href="/pedidos"
-                className="text-xs font-bold text-amber-600 hover:underline"
+                className="text-xs font-bold text-[#9b111e] hover:underline"
               >
                 Ver meus pedidos e notas fiscais →
               </Link>

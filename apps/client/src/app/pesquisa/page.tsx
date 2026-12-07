@@ -81,14 +81,14 @@ function PesquisaContent() {
         <DynamicHeader />
 
         {/* Banner de Pesquisa */}
-        <section className="bg-zinc-950 text-white border-b border-amber-500/20 py-8">
+        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 py-8">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
-            <nav className="flex items-center gap-2 text-xs text-zinc-400">
-              <Link href="/" className="hover:text-amber-400">
+            <nav className="flex items-center gap-2 text-xs text-zinc-600">
+              <Link href="/" className="hover:text-[#9b111e]">
                 Início
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-              <span className="text-amber-400 font-semibold">Pesquisa Geral</span>
+              <span className="text-[#9b111e] font-semibold">Pesquisa Geral</span>
             </nav>
 
             <div className="space-y-2">
@@ -96,13 +96,13 @@ function PesquisaContent() {
                 {initialQuery ? (
                   <>
                     Resultados para{' '}
-                    <span className="text-amber-400">&ldquo;{initialQuery}&rdquo;</span>
+                    <span className="text-[#9b111e]">&ldquo;{initialQuery}&rdquo;</span>
                   </>
                 ) : (
                   'Pesquisa Geral no Catálogo'
                 )}
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-400">
+              <p className="text-xs sm:text-sm text-zinc-600">
                 {loading
                   ? 'Buscando em produtos, categorias, departamentos e marcas...'
                   : `${totalCount} resultado(s) encontrado(s) no catálogo real.`}
@@ -110,13 +110,13 @@ function PesquisaContent() {
             </div>
 
             <form onSubmit={handleSubmit} className="max-w-2xl relative flex items-center">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-4 pointer-events-none" />
+              <Search className="w-4 h-4 text-zinc-600 absolute left-4 pointer-events-none" />
               <input
                 type="text"
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder="Refinar busca por Part Number (MPN), SKU, categoria ou fabricante..."
-                className="w-full pl-11 pr-32 py-3 rounded-xl bg-zinc-900 border border-white/15 focus:border-amber-500 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+                className="w-full pl-11 pr-32 py-3 rounded-xl bg-white border border-white/15 focus:border-[#9b111e] text-sm text-white placeholder:text-zinc-500 focus:outline-none"
               />
               {queryText && (
                 <button
@@ -125,14 +125,14 @@ function PesquisaContent() {
                     setQueryText('');
                     router.push('/pesquisa');
                   }}
-                  className="absolute right-24 text-zinc-400 hover:text-white p-1 cursor-pointer"
+                  className="absolute right-24 text-zinc-600 hover:text-white p-1 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
               <button
                 type="submit"
-                className="absolute right-1.5 top-1.5 bottom-1.5 px-5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+                className="absolute right-1.5 top-1.5 bottom-1.5 px-5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
               >
                 Buscar
               </button>
@@ -150,8 +150,8 @@ function PesquisaContent() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition cursor-pointer ${
                   activeTab === tab.id
-                    ? 'bg-zinc-900 text-amber-400 border-zinc-900'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-amber-400'
+                    ? 'bg-white text-[#9b111e] border-zinc-900'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#9b111e]'
                 }`}
               >
                 {tab.label} ({tab.count})
@@ -170,7 +170,7 @@ function PesquisaContent() {
             </div>
           ) : totalCount === 0 ? (
             <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center max-w-2xl mx-auto space-y-4">
-              <Search className="w-10 h-10 text-amber-500 mx-auto" />
+              <Search className="w-10 h-10 text-[#9b111e] mx-auto" />
               <h2 className="text-xl font-black text-slate-900">
                 Não encontrou &ldquo;{initialQuery}&rdquo; no catálogo?
               </h2>
@@ -179,7 +179,7 @@ function PesquisaContent() {
               </p>
               <Link
                 href={`/cotacoes/nova?mpn=${encodeURIComponent(initialQuery)}`}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold transition"
               >
                 <FileText className="w-4 h-4" />
                 Solicitar Cotação para &ldquo;{initialQuery || 'Item Especial'}&rdquo;
@@ -192,7 +192,7 @@ function PesquisaContent() {
                 results.products.length > 0 && (
                   <section className="space-y-4">
                     <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                      <Package className="w-5 h-5 text-amber-600" />
+                      <Package className="w-5 h-5 text-[#9b111e]" />
                       Produtos ({results.products.length})
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -201,7 +201,7 @@ function PesquisaContent() {
                         return (
                           <div
                             key={prod.id}
-                            className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg hover:border-amber-400 transition flex flex-col justify-between gap-4"
+                            className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg hover:border-[#9b111e] transition flex flex-col justify-between gap-4"
                           >
                             <Link href={`/produto/${encodeURIComponent(prod.slug)}`} className="space-y-3 block">
                               <div className="h-44 rounded-xl bg-slate-50 border border-slate-100 p-3 flex items-center justify-center">
@@ -244,7 +244,7 @@ function PesquisaContent() {
                                     moq: prod.moq,
                                   })
                                 }
-                                className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="flex-1 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                               >
                                 <ShoppingCart className="w-3.5 h-3.5" />
                                 Comprar
@@ -282,7 +282,7 @@ function PesquisaContent() {
                 results.categories.length > 0 && (
                   <section className="space-y-4">
                     <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                      <Layers className="w-5 h-5 text-amber-600" />
+                      <Layers className="w-5 h-5 text-[#9b111e]" />
                       Categorias ({results.categories.length})
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -290,19 +290,19 @@ function PesquisaContent() {
                         <Link
                           key={cat.id}
                           href={`/categorias/${encodeURIComponent(cat.slug)}`}
-                          className="group bg-white rounded-2xl border border-slate-200 p-4 hover:border-amber-400 hover:shadow-md transition flex items-center justify-between gap-3"
+                          className="group bg-white rounded-2xl border border-slate-200 p-4 hover:border-[#9b111e] hover:shadow-md transition flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             {cat.departmentName && (
-                              <span className="text-[10px] font-bold uppercase text-amber-700 block truncate">
+                              <span className="text-[10px] font-bold uppercase text-[#9b111e] block truncate">
                                 {cat.departmentName}
                               </span>
                             )}
-                            <p className="text-sm font-extrabold text-slate-900 group-hover:text-amber-700 truncate">
+                            <p className="text-sm font-extrabold text-slate-900 group-hover:text-[#9b111e] truncate">
                               {cat.name}
                             </p>
                           </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 shrink-0" />
+                          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#9b111e] shrink-0" />
                         </Link>
                       ))}
                     </div>
@@ -314,7 +314,7 @@ function PesquisaContent() {
                 results.departments.length > 0 && (
                   <section className="space-y-4">
                     <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                      <FolderTree className="w-5 h-5 text-amber-600" />
+                      <FolderTree className="w-5 h-5 text-[#9b111e]" />
                       Departamentos ({results.departments.length})
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -322,17 +322,17 @@ function PesquisaContent() {
                         <Link
                           key={dept.id}
                           href={`/categorias?departamento=${encodeURIComponent(dept.slug)}`}
-                          className="group bg-zinc-950 text-white rounded-2xl p-4 border border-zinc-800 hover:border-amber-500 transition flex items-center justify-between gap-3"
+                          className="group bg-[#fafaf9] text-white rounded-2xl p-4 border border-zinc-200 hover:border-[#9b111e] transition flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-extrabold group-hover:text-amber-300 truncate">
+                            <p className="text-sm font-extrabold group-hover:text-[#9b111e] truncate">
                               {dept.name}
                             </p>
-                            <p className="text-[11px] text-zinc-400">
+                            <p className="text-[11px] text-zinc-600">
                               {dept.categoryCount} categorias
                             </p>
                           </div>
-                          <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" />
+                          <ArrowRight className="w-4 h-4 text-[#9b111e] shrink-0" />
                         </Link>
                       ))}
                     </div>
@@ -343,7 +343,7 @@ function PesquisaContent() {
               {(activeTab === 'all' || activeTab === 'brands') && results.brands.length > 0 && (
                 <section className="space-y-4">
                   <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                    <Award className="w-5 h-5 text-amber-600" />
+                    <Award className="w-5 h-5 text-[#9b111e]" />
                     Marcas ({results.brands.length})
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -351,7 +351,7 @@ function PesquisaContent() {
                       <Link
                         key={brand.id}
                         href={`/cotacoes/nova?marca=${encodeURIComponent(brand.name)}`}
-                        className="bg-white rounded-2xl border border-slate-200 p-3 hover:border-amber-400 transition flex flex-col items-center gap-2 text-center"
+                        className="bg-white rounded-2xl border border-slate-200 p-3 hover:border-[#9b111e] transition flex flex-col items-center gap-2 text-center"
                       >
                         <BrandLogo name={brand.name} logoUrl={brand.logoUrl} size="sm" />
                         <span className="text-xs font-extrabold text-slate-900 truncate w-full">
@@ -364,18 +364,18 @@ function PesquisaContent() {
               )}
 
               {/* CTA de Cotação no rodapé da busca */}
-              <div className="bg-zinc-950 text-white rounded-3xl p-6 sm:p-8 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-[#fafaf9] text-white rounded-3xl p-6 sm:p-8 border border-[#9b111e]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-sm sm:text-base font-extrabold">
                     Precisa de uma especificação especial ou grande volume?
                   </p>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-zinc-600 mt-0.5">
                     Envie o Part Number ou planilha BOM para nossa engenharia responder com proposta comercial.
                   </p>
                 </div>
                 <Link
                   href={`/cotacoes/nova?mpn=${encodeURIComponent(initialQuery)}`}
-                  className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-2 shrink-0"
+                  className="px-5 py-3 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center gap-2 shrink-0"
                 >
                   <FileText className="w-4 h-4" />
                   Solicitar Cotação (RFQ)

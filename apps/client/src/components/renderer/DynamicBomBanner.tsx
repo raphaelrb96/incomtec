@@ -43,18 +43,18 @@ export function DynamicBomBanner() {
         style={{
           background: `linear-gradient(135deg, ${bomCtaBanner.gradientFrom}, ${bomCtaBanner.gradientTo})`,
         }}
-        className="rounded-3xl text-white p-8 sm:p-12 shadow-xl border border-amber-500/20 flex flex-col lg:flex-row items-center justify-between gap-8"
+        className="rounded-3xl text-zinc-900 p-8 sm:p-12 shadow-lg border border-rose-200/70 flex flex-col lg:flex-row items-center justify-between gap-8"
       >
         <div className="space-y-4 max-w-2xl">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9b111e]">
             <Award className="w-4 h-4" /> {eyebrow}
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold">{title}</h2>
-          <p className="text-sm text-zinc-300 leading-relaxed">{subtitle}</p>
-          <div className="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
+          <p className="text-sm text-zinc-700 leading-relaxed">{subtitle}</p>
+          <div className="flex flex-wrap gap-4 text-xs text-zinc-700 pt-1">
             {checklist.map((item, idx) => (
               <span key={idx} className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-amber-400" /> {item}
+                <CheckCircle2 className="w-4 h-4 text-[#9b111e]" /> {item}
               </span>
             ))}
           </div>
@@ -76,7 +76,7 @@ export function DynamicBomBanner() {
             <Link href={bomCtaBanner.secondaryButton.href}>
               <Button
                 variant="outline"
-                className="w-full border-white/25 bg-white/5 hover:bg-white/10 text-white px-7 py-3.5 rounded-xl text-xs"
+                className="w-full border-rose-300 bg-white hover:bg-rose-50 text-[#9b111e] px-7 py-3.5 rounded-xl text-xs"
               >
                 {secondaryLabel}
               </Button>

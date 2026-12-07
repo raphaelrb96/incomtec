@@ -133,8 +133,8 @@ export function DynamicHero() {
 
   return (
     <section
-      style={{ backgroundColor: theme.surfaceDark }}
-      className="relative overflow-hidden text-white border-b border-amber-500/25 min-h-[calc(100dvh-148px)] flex items-center"
+      style={{ backgroundColor: theme.surfaceDark || '#fafaf9', color: theme.textPrimary || '#18181b' }}
+      className="relative overflow-hidden border-b border-zinc-200 min-h-[calc(100dvh-148px)] flex items-center"
     >
       {/* Imagem de Fundo opcional (Admin) */}
       {hero.backgroundType === 'image_with_overlay' && hero.backgroundImageUrl && (
@@ -149,14 +149,14 @@ export function DynamicHero() {
 
       {/* Background Hero: Nuvem Neon Dourada Ofuscada + Linhas Sutis de Faísca de Circuito */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* Nuvem Neon Dourada Ofuscada com Animação Suave (intensidade reduzida) */}
+        {/* Nuvem Vermelha Sutil nos Cantos */}
         <div
-          className="absolute -top-28 -right-20 w-[520px] h-[520px] rounded-full blur-[170px] opacity-[0.09] animate-pulse"
-          style={{ backgroundColor: theme.goldPrimary, animationDuration: '7s' }}
+          className="absolute -top-28 -right-20 w-[460px] h-[460px] rounded-full blur-[160px] opacity-[0.06] animate-pulse"
+          style={{ backgroundColor: '#9b111e', animationDuration: '7s' }}
         />
         <div
-          className="absolute -bottom-32 -left-20 w-[460px] h-[460px] rounded-full blur-[170px] opacity-[0.06] animate-pulse"
-          style={{ backgroundColor: theme.goldGradientFrom, animationDuration: '9s', animationDelay: '2s' }}
+          className="absolute -bottom-32 -left-20 w-[400px] h-[400px] rounded-full blur-[160px] opacity-[0.04] animate-pulse"
+          style={{ backgroundColor: '#9b111e', animationDuration: '9s', animationDelay: '2s' }}
         />
 
         {/* Linhas Sutis Simulando Faísca de Circuito (Ofuscadas) */}
@@ -225,7 +225,7 @@ export function DynamicHero() {
             <span
               className="text-transparent bg-clip-text"
               style={{
-                backgroundImage: `linear-gradient(120deg, #fef08a 0%, ${theme.goldGradientFrom} 45%, ${theme.goldGradientTo} 100%)`,
+                backgroundImage: `linear-gradient(120deg, ${theme.goldGradientFrom} 0%, ${theme.goldGradientTo} 100%)`,
               }}
             >
               {hero.titleHighlight === 'compra imediata'
@@ -237,7 +237,7 @@ export function DynamicHero() {
               : hero.titleSuffix}
           </h1>
 
-          <p className="text-xs sm:text-sm lg:text-base text-zinc-300/90 leading-relaxed max-w-xl">
+          <p className="text-xs sm:text-sm lg:text-base text-zinc-700/90 leading-relaxed max-w-xl">
             {hero.subtitle.startsWith('CLPs, sensores, redes industriais')
               ? 'Soluções Corporativas para Modernizar e automatizar sua Empresa. Compre em poucos cliques ou envie sua cotação para receber uma proposta comercial rápida.'
               : hero.subtitle}
@@ -255,7 +255,7 @@ export function DynamicHero() {
                   background: `linear-gradient(135deg, ${theme.goldGradientFrom}, ${hero.primaryCta.bgColor})`,
                   color: hero.primaryCta.textColor,
                 }}
-                className="font-extrabold px-5 sm:px-7 py-3 rounded-xl shadow-[0_8px_24px_rgba(245,158,11,0.28)] inline-flex items-center justify-center gap-2 text-xs sm:text-sm hover:brightness-110 transition-all"
+                className="font-extrabold px-5 sm:px-7 py-3 rounded-xl shadow-[0_8px_24px_rgba(155,17,30,0.22)] inline-flex items-center justify-center gap-2 text-xs sm:text-sm hover:brightness-110 transition-all"
               >
                 {hero.primaryCta.label}
                 <ArrowRight className="w-4 h-4" />
@@ -271,7 +271,7 @@ export function DynamicHero() {
                 }}
                 className="border bg-white/[0.04] hover:bg-white/[0.1] backdrop-blur-sm font-bold px-5 sm:px-7 py-3 rounded-xl inline-flex items-center justify-center gap-2 text-xs sm:text-sm transition-colors"
               >
-                <FileText className="w-4 h-4 text-amber-400" />
+                <FileText className="w-4 h-4 text-[#9b111e]" />
                 {hero.secondaryCta.label}
               </Link>
             )}
@@ -283,7 +283,7 @@ export function DynamicHero() {
               {metricsToDisplay.map((metric, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3 py-2 backdrop-blur-sm"
+                  className="rounded-xl bg-white border border-zinc-200 px-3 py-2 shadow-sm"
                 >
                   <p
                     style={{ color: metric.valueColor }}
@@ -291,7 +291,7 @@ export function DynamicHero() {
                   >
                     {metric.value}
                   </p>
-                  <p className="text-[10px] text-zinc-400 font-medium truncate">
+                  <p className="text-[10px] text-zinc-600 font-medium truncate">
                     {metric.label}
                   </p>
                 </div>
@@ -302,16 +302,18 @@ export function DynamicHero() {
 
         {/* Coluna Direita: Carrossel Cinematográfico com Timer Animado + Transição Lateral Escalonada */}
         {showRightPanel && (
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 relative">
+            <div className="pointer-events-none absolute -top-2 -right-2 w-24 h-24 rounded-full bg-[#9b111e]/20 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-2 -left-2 w-24 h-24 rounded-full bg-[#9b111e]/15 blur-2xl" />
             {showOffers && activeOffer ? (
-              <div className="relative rounded-3xl border border-amber-400/35 shadow-2xl bg-zinc-900/95 overflow-hidden">
+              <div className="relative rounded-3xl border border-[#9b111e]/25 shadow-[0_10px_30px_rgba(0,0,0,0.07)] bg-white overflow-hidden">
                 {/* Controles Superiores */}
                 <div className="px-4 sm:px-5 pt-4 flex items-center justify-between gap-2">
                   <span
                     key={`offer-hook-${activeOffer.id}-${activeIndex}`}
-                    className="animate-hero-slide-in inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30"
+                    className="animate-hero-slide-in inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#9b111e]/15 text-[#9b111e] border border-[#9b111e]/30"
                   >
-                    <Flame className="w-3.5 h-3.5 text-amber-400" />
+                    <Flame className="w-3.5 h-3.5 text-[#9b111e]" />
                     {activeOffer.badgeText}
                   </span>
 
@@ -322,7 +324,7 @@ export function DynamicHero() {
                           type="button"
                           aria-label={isPlaying ? 'Pausar carrossel' : 'Iniciar carrossel'}
                           onClick={() => setIsPlaying((p) => !p)}
-                          className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-amber-400 hover:bg-amber-500/15 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-[#9b111e] hover:bg-rose-50 transition cursor-pointer"
                         >
                           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                         </button>
@@ -332,7 +334,7 @@ export function DynamicHero() {
                           onClick={() =>
                             setActiveIndex((prev) => (prev - 1 + offerSlides.length) % offerSlides.length)
                           }
-                          className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer"
                         >
                           <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -340,7 +342,7 @@ export function DynamicHero() {
                           type="button"
                           aria-label="Próxima oferta"
                           onClick={() => setActiveIndex((prev) => (prev + 1) % offerSlides.length)}
-                          className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer"
                         >
                           <ChevronRight className="w-4 h-4" />
                         </button>
@@ -360,7 +362,7 @@ export function DynamicHero() {
                         className="animate-hero-image max-h-full max-w-full object-contain"
                       />
                     ) : (
-                      <Layers className="w-12 h-12 text-amber-500" />
+                      <Layers className="w-12 h-12 text-[#9b111e]" />
                     )}
                   </div>
 
@@ -370,16 +372,16 @@ export function DynamicHero() {
                       style={{ animationDelay: '60ms' }}
                       className="animate-hero-slide-in flex items-center gap-2 text-[10px] font-mono font-bold"
                     >
-                      <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                      <span className="px-2 py-0.5 rounded bg-[#9b111e]/15 text-[#9b111e]">
                         {activeOffer.brand}
                       </span>
-                      <span className="text-zinc-400 truncate">MPN: {activeOffer.mpn}</span>
+                      <span className="text-zinc-600 truncate">MPN: {activeOffer.mpn}</span>
                     </div>
 
                     <h3
                       key={`offer-title-${activeOffer.id}-${activeIndex}`}
                       style={{ animationDelay: '120ms' }}
-                      className="animate-hero-slide-in text-sm sm:text-base font-extrabold text-white leading-snug line-clamp-2"
+                      className="animate-hero-slide-in text-sm sm:text-base font-extrabold text-zinc-900 leading-snug line-clamp-2"
                     >
                       {activeOffer.title}
                     </h3>
@@ -393,15 +395,15 @@ export function DynamicHero() {
                         <span className="block text-[11px] text-zinc-500 line-through">
                           R$ {activeOffer.originalPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </span>
-                        <span className="text-xl sm:text-2xl font-black text-amber-400">
+                        <span className="text-xl sm:text-2xl font-black text-[#9b111e]">
                           R$ {activeOffer.offerPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
 
                       <Link
                         href={activeOffer.ctaHref}
-                        style={{ backgroundColor: theme.goldPrimary, color: '#09090b' }}
-                        className="px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 hover:brightness-110 transition"
+                        style={{ backgroundColor: '#9b111e', color: '#ffffff' }}
+                        className="px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-[#7d0d18] transition shadow-sm"
                       >
                         {activeOffer.ctaLabel}
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -420,7 +422,7 @@ export function DynamicHero() {
                           type="button"
                           aria-label={`Oferta ${idx + 1}`}
                           onClick={() => setActiveIndex(idx)}
-                          className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeIndex ? 'w-7 bg-amber-400' : 'w-2 bg-white/20 hover:bg-white/40'
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeIndex ? 'w-7 bg-[#9b111e]' : 'w-2 bg-zinc-300 hover:bg-zinc-400'
                             }`}
                         />
                       ))}
@@ -429,7 +431,7 @@ export function DynamicHero() {
                 )}
 
                 {slideCount > 1 && (
-                  <div className="h-1 w-full bg-white/10 overflow-hidden">
+                  <div className="h-1 w-full bg-zinc-200 overflow-hidden">
                     <div
                       key={`timer-offer-${activeIndex}-${isPlaying}`}
                       style={{
@@ -443,7 +445,7 @@ export function DynamicHero() {
               </div>
             ) : showDeptShowcase && activeDept ? (
               /* Carrossel de Departamentos Reais com Transição Lateral + Timer Animado */
-              <div className="relative rounded-3xl overflow-hidden border border-amber-400/35 shadow-2xl bg-zinc-900 aspect-[16/10] flex flex-col justify-between group">
+              <div className="relative rounded-3xl overflow-hidden border border-[#9b111e]/25 shadow-[0_10px_30px_rgba(0,0,0,0.08)] bg-white aspect-[16/10] flex flex-col justify-between group">
                 {activeDept.coverImageUrl ? (
                   <>
                     <img
@@ -452,14 +454,14 @@ export function DynamicHero() {
                       alt={activeDept.name}
                       className="animate-hero-image absolute inset-0 w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/55 to-zinc-950/15" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#9b111e]/95 via-[#9b111e]/45 to-white/10" />
                   </>
                 ) : (
                   <div
                     className="absolute inset-0"
                     style={{
                       background:
-                        'radial-gradient(circle at 75% 25%, rgba(245, 158, 11, 0.22), transparent 55%), linear-gradient(145deg, #18181b 0%, #09090b 100%)',
+                        'radial-gradient(circle at 75% 25%, rgba(255, 255, 255, 0.16), transparent 55%), linear-gradient(145deg, #9b111e 0%, #7d0d18 100%)',
                     }}
                   />
                 )}
@@ -468,7 +470,7 @@ export function DynamicHero() {
                 <div className="relative p-4 sm:p-6 pb-0 flex items-center justify-between gap-2">
                   <span
                     key={`dept-hook-${activeDept.id}-${activeIndex}`}
-                    className="animate-hero-slide-in inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-950/80 backdrop-blur-md border border-amber-400/35 text-[10px] sm:text-[11px] font-bold text-amber-300"
+                    className="animate-hero-slide-in inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fafaf9]/80 backdrop-blur-md border border-[#9b111e]/35 text-[10px] sm:text-[11px] font-bold text-[#9b111e]"
                   >
                     <FolderTree className="w-3.5 h-3.5" />
                     Departamento em Destaque
@@ -481,7 +483,7 @@ export function DynamicHero() {
                           type="button"
                           aria-label={isPlaying ? 'Pausar carrossel' : 'Iniciar carrossel'}
                           onClick={() => setIsPlaying((p) => !p)}
-                          className="p-1.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-amber-400/30 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[#fafaf9]/75 backdrop-blur-md border border-[#9b111e]/30 text-[#9b111e] hover:bg-[#9b111e]/20 transition cursor-pointer"
                         >
                           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                         </button>
@@ -493,7 +495,7 @@ export function DynamicHero() {
                               (prev) => (prev - 1 + heroDepartments.length) % heroDepartments.length
                             )
                           }
-                          className="p-1.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-white/15 text-zinc-200 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[#fafaf9]/75 backdrop-blur-md border border-white/15 text-zinc-800 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer"
                         >
                           <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -503,7 +505,7 @@ export function DynamicHero() {
                           onClick={() =>
                             setActiveIndex((prev) => (prev + 1) % heroDepartments.length)
                           }
-                          className="p-1.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-white/15 text-zinc-200 hover:border-amber-400 hover:text-amber-300 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[#fafaf9]/75 backdrop-blur-md border border-white/15 text-zinc-800 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer"
                         >
                           <ChevronRight className="w-4 h-4" />
                         </button>
@@ -519,7 +521,7 @@ export function DynamicHero() {
                       <div
                         key={`dept-meta-${activeDept.id}-${activeIndex}`}
                         style={{ animationDelay: '70ms' }}
-                        className="animate-hero-slide-in flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-amber-400 font-semibold"
+                        className="animate-hero-slide-in flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-rose-100 font-semibold"
                       >
                         {activeDept.code && <span>{activeDept.code}</span>}
                         <span>•</span>
@@ -540,11 +542,11 @@ export function DynamicHero() {
                         key={`dept-cta-${activeDept.id}-${activeIndex}`}
                         href={`/categorias?departamento=${encodeURIComponent(activeDept.slug)}`}
                         style={{
-                          backgroundColor: theme.goldPrimary,
-                          color: '#09090b',
+                          backgroundColor: '#ffffff',
+                          color: '#9b111e',
                           animationDelay: '210ms',
                         }}
-                        className="animate-hero-slide-in px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg hover:brightness-110 transition"
+                        className="animate-hero-slide-in px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg hover:bg-rose-50 transition"
                       >
                         Explorar Departamento
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -558,7 +560,7 @@ export function DynamicHero() {
                             aria-label={`Ver ${d.name}`}
                             onClick={() => setActiveIndex(idx)}
                             className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeIndex
-                              ? 'w-7 bg-amber-400'
+                              ? 'w-7 bg-[#9b111e]'
                               : 'w-2 bg-white/30 hover:bg-white/60'
                               }`}
                           />
@@ -583,9 +585,9 @@ export function DynamicHero() {
                 </div>
               </div>
             ) : (
-              <div className="bg-zinc-900/80 border border-amber-500/25 rounded-3xl p-8 text-center space-y-3">
-                <Sparkles className="w-8 h-8 text-amber-400 mx-auto" />
-                <p className="text-sm font-bold text-white">Sincronizando catálogo real...</p>
+              <div className="relative bg-white/90 border border-[#9b111e]/25 rounded-3xl p-8 text-center space-y-3">
+                <Sparkles className="w-8 h-8 text-[#9b111e] mx-auto" />
+                <p className="text-sm font-bold text-zinc-800">Sincronizando catálogo real...</p>
               </div>
             )}
           </div>

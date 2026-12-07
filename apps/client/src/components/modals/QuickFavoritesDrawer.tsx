@@ -22,10 +22,10 @@ export function QuickFavoritesDrawer() {
     <div className="fixed inset-0 z-[95] flex justify-end">
       <div
         onClick={closeFavoritesDrawer}
-        className="fixed inset-0 bg-black/65 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-white/65 backdrop-blur-[2px]"
       />
 
-      <aside className="relative w-full max-w-md bg-zinc-950 border-l border-amber-500/25 text-white h-full flex flex-col shadow-2xl z-10">
+      <aside className="relative w-full max-w-md bg-[#fafaf9] border-l border-[#9b111e]/25 text-white h-full flex flex-col shadow-2xl z-10">
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -34,7 +34,7 @@ export function QuickFavoritesDrawer() {
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-white">Favoritos Rápidos</h2>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-zinc-600">
                 {favoriteItems.length} item(ns) salvos
               </p>
             </div>
@@ -43,7 +43,7 @@ export function QuickFavoritesDrawer() {
           <button
             type="button"
             onClick={closeFavoritesDrawer}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-600 hover:text-white hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -55,7 +55,7 @@ export function QuickFavoritesDrawer() {
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3 py-10">
               <Heart className="w-10 h-10 text-rose-400/70" />
               <p className="text-sm font-bold text-white">Entre para salvar seus favoritos</p>
-              <p className="text-xs text-zinc-400 max-w-xs">
+              <p className="text-xs text-zinc-600 max-w-xs">
                 Organize componentes em listas de projeto e cote em lote quando precisar.
               </p>
               <button
@@ -64,7 +64,7 @@ export function QuickFavoritesDrawer() {
                   closeFavoritesDrawer();
                   openAuthModal();
                 }}
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
               >
                 Entrar / Criar conta rápida
               </button>
@@ -72,7 +72,7 @@ export function QuickFavoritesDrawer() {
           ) : favoriteItems.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3 py-10">
               <Heart className="w-10 h-10 text-zinc-700" />
-              <p className="text-sm font-bold text-zinc-200">Nenhum item favoritado ainda</p>
+              <p className="text-sm font-bold text-zinc-800">Nenhum item favoritado ainda</p>
               <p className="text-xs text-zinc-500 max-w-xs">
                 Clique no ícone de coração nos produtos para salvá-los aqui.
               </p>
@@ -85,13 +85,13 @@ export function QuickFavoritesDrawer() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-mono text-amber-400 font-bold">
+                    <span className="text-[10px] font-mono text-[#9b111e] font-bold">
                       MPN: {item.mpn}
                     </span>
-                    <p className="text-xs font-bold text-zinc-100 line-clamp-2 mt-0.5">
+                    <p className="text-xs font-bold text-zinc-900 line-clamp-2 mt-0.5">
                       {item.name}
                     </p>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">{item.manufacturer}</p>
+                    <p className="text-[11px] text-zinc-600 mt-0.5">{item.manufacturer}</p>
                   </div>
                   <button
                     type="button"
@@ -121,7 +121,7 @@ export function QuickFavoritesDrawer() {
                         unitPrice: item.unitPrice,
                       })
                     }
-                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <ShoppingCart className="w-3 h-3" />
                     Mover p/ Carrinho
@@ -133,13 +133,13 @@ export function QuickFavoritesDrawer() {
         </div>
 
         {/* Rodapé */}
-        <div className="p-5 border-t border-white/[0.08] bg-zinc-900/60">
+        <div className="p-5 border-t border-white/[0.08] bg-white/60">
           <Link
             href="/favoritos"
             onClick={closeFavoritesDrawer}
-            className="w-full py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-zinc-100 text-xs font-bold flex items-center justify-center gap-2 transition"
+            className="w-full py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-zinc-900 text-xs font-bold flex items-center justify-center gap-2 transition"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#9b111e]" />
             Ver página completa de Favoritos
           </Link>
         </div>
