@@ -57,7 +57,7 @@ import type { CashEntry } from '@/types/finance';
 import { formatCurrency, cn } from '@/lib/utils';
 
 export default function CashControlPage() {
-  const [dateFilter, setDateFilter] = useState<DateRangeFilter>({ preset: 'today' });
+  const [dateFilter, setDateFilter] = useState<DateRangeFilter>({ preset: '30d' });
   const [orders, setOrders] = useState<RawOrderDoc[]>([]);
   const [financeDocs, setFinanceDocs] = useState<RawFinanceDoc[]>([]);
   const [cashEntries, setCashEntries] = useState<NormalizedCashEntry[]>([]);

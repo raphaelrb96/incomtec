@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node -e \"const fs=require('fs'),p='.next/standalone/apps/client/.next';if(fs.existsSync(p)&&!fs.existsSync('.next/standalone/.next'))fs.cpSync(p,'.next/standalone/.next',{recursive:true})\"",
     "start": "next start",
     "lint": "eslint"
   },
