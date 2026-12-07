@@ -5,11 +5,9 @@ import { ArrowDownLeft, ArrowUpRight, Info, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { FilterSelect } from '@/components/ui/FilterSelect';
+import { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
-import {
-  createCashEntryAction,
-  updateCashEntryAction,
-} from '@/app/actions/cash-entry-actions';
+import { cashEntriesRepo, auditRepo } from '@/lib/firestore/repository';
 import type { NormalizedCashEntry } from '@/lib/cash-control/engine';
 import {
   COST_CENTER_LABELS,
@@ -69,7 +67,7 @@ function AddCashEntryDrawerInner({
   onClose,
   onCreated,
 }: AddCashEntryDrawerProps) {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, profile } = useAuth();
   const isEditing = Boolean(editingEntry);
 
   const [direction, setDirection] = useState<CashDirection>(
@@ -152,45 +150,79 @@ function AddCashEntryDrawerInner({
 
     setSubmitting(true);
     try {
-      const idToken = await firebaseUser.getIdToken();
-      const payload = {
-        idToken,
+      const [datePart, timePart] = entryDate.split('T');
+      const [y, m, d] = datePart.split('-').map(Number);
+      const [hh, mm] = (timePart || '12:00').split(':').map(Number);
+      const entryTs = Timestamp.fromDate(new Date(y, m - 1, d, hh, mm, 0));
+
+      let dueTs: Timestamp | null = null;
+      if (dueDate) {
+        const [dy, dm, dd] = dueDate.split('-').map(Number);
+        dueTs = Timestamp.fromDate(new Date(dy, dm - 1, dd, 12, 0, 0));
+      }
+
+      const actorName = profile?.displayName || firebaseUser.email || 'Operador';
+      const actorRole = profile?.role || 'admin';
+      const cleanAmount = Number(parsedAmount.toFixed(2));
+
+      const docData = {
         direction,
         description: description.trim(),
-        amount: parsedAmount,
+        amount: cleanAmount,
         category,
         costCenter,
         paymentMethod,
         status,
-        entryDate,
-        dueDate: dueDate || '',
+        entryDate: entryTs,
+        paidAt: status === 'paid' ? entryTs : null,
+        dueDate: dueTs,
         counterparty: counterparty.trim(),
         relatedOrderNumber: relatedOrderNumber.trim(),
         invoiceOrDocNumber: invoiceOrDocNumber.trim(),
         notes: notes.trim(),
       };
 
-      const result = editingEntry
-        ? await updateCashEntryAction({ ...payload, entryId: editingEntry.id })
-        : await createCashEntryAction(payload);
-
-      if (!result.success) {
-        toast.error(
-          isEditing
-            ? 'Não foi possível atualizar a movimentação'
-            : 'Não foi possível registrar o lançamento',
-          { description: result.error }
-        );
-        return;
-      }
-
-      toast.success(
-        isEditing
-          ? 'Movimentação atualizada com sucesso!'
-          : direction === 'inflow'
+      if (editingEntry) {
+        await cashEntriesRepo.update(editingEntry.id, docData);
+        await auditRepo.create({
+          actor: actorName,
+          actorUid: firebaseUser.uid,
+          role: actorRole,
+          action: 'update',
+          entity: 'cashEntries',
+          entityId: editingEntry.id,
+          summary: `Lançamento atualizado: "${docData.description}" (R$ ${cleanAmount.toFixed(2)})`,
+          severity: 'info',
+          unread: false,
+          href: `/controle-de-caixa/movimentacoes?edit=${editingEntry.id}`,
+          createdAtLabel: new Date().toLocaleString('pt-BR'),
+        });
+        toast.success('Movimentação atualizada com sucesso!');
+      } else {
+        const newId = await cashEntriesRepo.create({
+          ...docData,
+          createdByUid: firebaseUser.uid,
+          createdByName: actorName,
+        });
+        await auditRepo.create({
+          actor: actorName,
+          actorUid: firebaseUser.uid,
+          role: actorRole,
+          action: direction === 'inflow' ? 'cash_inflow_create' : 'cash_outflow_create',
+          entity: 'cashEntries',
+          entityId: newId,
+          summary: `${direction === 'inflow' ? 'Entrada' : 'Saída'} registrada: ${docData.description} (R$ ${cleanAmount.toFixed(2)})`,
+          severity: 'info',
+          unread: false,
+          href: '/controle-de-caixa/movimentacoes',
+          createdAtLabel: new Date().toLocaleString('pt-BR'),
+        });
+        toast.success(
+          direction === 'inflow'
             ? 'Entrada registrada no Controle de Caixa!'
             : 'Saída registrada no Controle de Caixa!'
-      );
+        );
+      }
       resetForm();
       onCreated?.();
       onClose();

@@ -18,18 +18,14 @@ import {
   AlertTriangle,
   Plus,
 } from 'lucide-react';
-import { orderBy, limit } from 'firebase/firestore';
+import { orderBy, limit, serverTimestamp } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { AdminShell } from '@/components/AdminShell';
 import { PeriodFilterBar } from '@/components/cash-control/PeriodFilterBar';
 import { AddCashEntryDrawer } from '@/components/cash-control/AddCashEntryDrawer';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useAuth } from '@/contexts/AuthContext';
-import { cashEntriesRepo } from '@/lib/firestore/repository';
-import {
-  deleteCashEntryAction,
-  updateCashEntryStatusAction,
-} from '@/app/actions/cash-entry-actions';
+import { cashEntriesRepo, auditRepo } from '@/lib/firestore/repository';
 import {
   ALL_CATEGORY_META,
   COST_CENTER_LABELS,
@@ -62,7 +58,7 @@ export default function CashLedgerPage() {
 }
 
 function CashLedgerContent() {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editIdParam = searchParams.get('edit');
@@ -204,21 +200,32 @@ function CashLedgerContent() {
     const nextStatus = entry.status === 'paid' ? 'pending' : 'paid';
     setBusyId(entry.id);
     try {
-      const idToken = await firebaseUser.getIdToken();
-      const res = await updateCashEntryStatusAction({
-        idToken,
-        entryId: entry.id,
+      await cashEntriesRepo.update(entry.id, {
         status: nextStatus,
+        paidAt: nextStatus === 'paid' ? serverTimestamp() : null,
       });
-      if (!res.success) {
-        toast.error('Erro ao alterar status', { description: res.error });
-        return;
-      }
+      await auditRepo.create({
+        actor: profile?.displayName || firebaseUser.email || 'Operador',
+        actorUid: firebaseUser.uid,
+        role: profile?.role || 'admin',
+        action: 'status_change',
+        entity: 'cashEntries',
+        entityId: entry.id,
+        summary: `Status do lançamento "${entry.description}" alterado para ${nextStatus === 'paid' ? 'Liquidado' : 'Pendente'}`,
+        severity: 'info',
+        unread: false,
+        href: '/controle-de-caixa/movimentacoes',
+        createdAtLabel: new Date().toLocaleString('pt-BR'),
+      });
       toast.success(
         nextStatus === 'paid'
           ? 'Lançamento marcado como Liquidado no caixa!'
           : 'Lançamento retornado para Pendente.'
       );
+    } catch (err) {
+      toast.error('Erro ao alterar status', {
+        description: err instanceof Error ? err.message : 'Tente novamente.',
+      });
     } finally {
       setBusyId(null);
     }
@@ -228,17 +235,26 @@ function CashLedgerContent() {
     if (!firebaseUser || !deleteTarget) return;
     setBusyId(deleteTarget.id);
     try {
-      const idToken = await firebaseUser.getIdToken();
-      const res = await deleteCashEntryAction({
-        idToken,
-        entryId: deleteTarget.id,
+      await cashEntriesRepo.remove(deleteTarget.id);
+      await auditRepo.create({
+        actor: profile?.displayName || firebaseUser.email || 'Operador',
+        actorUid: firebaseUser.uid,
+        role: profile?.role || 'admin',
+        action: 'cash_entry_delete',
+        entity: 'cashEntries',
+        entityId: deleteTarget.id,
+        summary: `Lançamento removido do Controle de Caixa: "${deleteTarget.description}" (R$ ${deleteTarget.amount.toFixed(2)})`,
+        severity: 'warning',
+        unread: true,
+        href: '/controle-de-caixa/movimentacoes',
+        createdAtLabel: new Date().toLocaleString('pt-BR'),
       });
-      if (!res.success) {
-        toast.error('Erro ao excluir lançamento', { description: res.error });
-        return;
-      }
       toast.success('Lançamento excluído e registrado em auditoria.');
       setDeleteTarget(null);
+    } catch (err) {
+      toast.error('Erro ao excluir lançamento', {
+        description: err instanceof Error ? err.message : 'Tente novamente.',
+      });
     } finally {
       setBusyId(null);
     }
