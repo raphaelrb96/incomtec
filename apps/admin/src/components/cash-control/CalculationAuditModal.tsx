@@ -113,7 +113,7 @@ export function CalculationAuditModal({
       >
         <div className="px-5 py-4 border-b border-zinc-800 flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-600/30 text-red-400 flex items-center justify-center shrink-0">
               <Calculator className="w-4 h-4" />
             </div>
             <div>
@@ -218,8 +218,8 @@ export function CalculationAuditModal({
                 highlight
               />
               {metrics.salesMissingCostCount > 0 && (
-                <div className="mt-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex items-start gap-2">
-                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                <div className="mt-2 p-3 rounded-lg bg-red-600/10 border border-red-600/30 text-[11px] text-red-200 flex items-start gap-2">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
                   <span>
                     {metrics.salesMissingCostCount} recebimento(s) no período não possuem{' '}
                     <code className="font-mono">unitCost</code> preenchido nos itens; o CMV

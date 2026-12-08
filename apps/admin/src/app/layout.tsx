@@ -30,10 +30,10 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased light`}
       suppressHydrationWarning
     >
-      <body className="min-h-full bg-zinc-950 text-zinc-100 font-sans selection:bg-amber-500/30 selection:text-amber-200 transition-colors duration-300">
+      <body className="min-h-full bg-white text-zinc-900 font-sans selection:bg-red-600/20 selection:text-red-900 transition-colors duration-300">
         <ThemeProvider>
           <Suspense fallback={null}>
             <AuthProvider appEnv="admin">

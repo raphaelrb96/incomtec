@@ -84,17 +84,17 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       'Soluções Corporativas para Modernizar e automatizar sua Empresa. Compre em poucos cliques ou envie sua cotação para receber uma proposta comercial rápida.',
     primaryCta: {
       isVisible: true,
-      label: 'Explorar Produtos',
-      href: '#vitrine',
+      label: 'Fazer Cotação',
+      href: '/cotacoes/nova',
       bgColor: '#9b111e',
       textColor: '#ffffff',
     },
     secondaryCta: {
       isVisible: true,
-      label: 'Cotar Lista / BOM',
-      href: '/cotacoes/nova',
-      borderColor: 'rgba(155, 17, 30, 0.35)',
-      textColor: '#9b111e',
+      label: 'Abrir no WhatsApp',
+      href: 'https://wa.me/5511999999999?text=Ol%C3%A1%2C%20gostaria%20de%20fazer%20uma%20cota%C3%A7%C3%A3o%20com%20a%20INCOMTEC',
+      borderColor: '#16a34a',
+      textColor: '#ffffff',
     },
     metrics: [
       { value: '+1.200', label: 'Itens em estoque', valueColor: '#18181b' },

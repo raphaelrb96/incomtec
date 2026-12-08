@@ -251,16 +251,16 @@ export default function AdminGuidesManagerPage() {
           <button
             type="button"
             onClick={openCreateDrawer}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-amber-500/50 text-zinc-100 text-xs font-semibold cursor-pointer transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-red-600/50 text-zinc-100 text-xs font-semibold cursor-pointer transition"
           >
-            <Plus className="w-3.5 h-3.5 text-amber-400" />
+            <Plus className="w-3.5 h-3.5 text-red-400" />
             <span>Novo Guia</span>
           </button>
           <button
             type="button"
             disabled={publishing || saving}
             onClick={handlePublish}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-bold cursor-pointer transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-bold cursor-pointer transition"
           >
             {publishing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -283,7 +283,7 @@ export default function AdminGuidesManagerPage() {
               <p className="text-2xl font-black font-mono text-white mt-1">{guides.length}</p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-              <BookOpen className="w-5 h-5 text-amber-400" />
+              <BookOpen className="w-5 h-5 text-red-400" />
             </div>
           </div>
 
@@ -301,17 +301,17 @@ export default function AdminGuidesManagerPage() {
             </div>
           </div>
 
-          <div className="bg-zinc-950 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between">
+          <div className="bg-zinc-950 border border-red-600/30 rounded-2xl p-4 flex items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-wider font-semibold text-amber-300">
+              <p className="text-[11px] uppercase tracking-wider font-semibold text-red-300">
                 Destaques na Home (Máx. 4)
               </p>
-              <p className="text-2xl font-black font-mono text-amber-400 mt-1">
+              <p className="text-2xl font-black font-mono text-red-400 mt-1">
                 {featuredCount}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-              <Star className="w-5 h-5 text-amber-400" />
+            <div className="w-10 h-10 rounded-xl bg-red-600/10 border border-red-600/30 flex items-center justify-center">
+              <Star className="w-5 h-5 text-red-400" />
             </div>
           </div>
         </section>
@@ -325,7 +325,7 @@ export default function AdminGuidesManagerPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar guia por título, categoria ou slug..."
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -343,7 +343,7 @@ export default function AdminGuidesManagerPage() {
         {/* Listagem */}
         {loading ? (
           <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-12 flex items-center justify-center gap-2 text-xs text-zinc-400">
-            <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-red-400" />
             <span>Carregando guias...</span>
           </div>
         ) : filteredGuides.length === 0 ? (
@@ -353,7 +353,7 @@ export default function AdminGuidesManagerPage() {
             <button
               type="button"
               onClick={openCreateDrawer}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Criar Primeiro Guia
@@ -373,7 +373,7 @@ export default function AdminGuidesManagerPage() {
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/10 border border-red-600/30 text-red-300">
                       {guide.category}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 font-mono">
@@ -410,7 +410,7 @@ export default function AdminGuidesManagerPage() {
                       className={cn(
                         'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer transition',
                         guide.isFeatured
-                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                          ? 'bg-red-600/15 border-red-600/40 text-red-300'
                           : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                       )}
                     >
@@ -448,7 +448,7 @@ export default function AdminGuidesManagerPage() {
                       type="button"
                       onClick={() => openEditDrawer(guide)}
                       title="Editar guia"
-                      className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-amber-400 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-red-400 cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -474,7 +474,7 @@ export default function AdminGuidesManagerPage() {
         onClose={() => setDrawerOpen(false)}
         title={editingId ? 'Editar Guia Técnico' : 'Novo Guia Técnico'}
         subtitle="Artigo exibido em /guias/[slug] e nos destaques da Home"
-        icon={<BookOpen className="w-4 h-4 text-amber-400" />}
+        icon={<BookOpen className="w-4 h-4 text-red-400" />}
         maxWidthClass="max-w-2xl"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -489,7 +489,7 @@ export default function AdminGuidesManagerPage() {
               type="submit"
               form="guide-editor-form"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>Salvar Guia</span>
@@ -510,7 +510,7 @@ export default function AdminGuidesManagerPage() {
                 if (!slugManual) setSlug(slugifyGuide(nextTitle));
               }}
               placeholder="Ex: Como montar lista de cotação sem erros"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -524,7 +524,7 @@ export default function AdminGuidesManagerPage() {
                 setSlug(e.target.value);
               }}
               placeholder="como-montar-lista-de-cotacao-sem-erros"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 font-mono text-zinc-200 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 font-mono text-zinc-200 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -552,7 +552,7 @@ export default function AdminGuidesManagerPage() {
                 value={readTime}
                 onChange={(e) => setReadTime(e.target.value)}
                 placeholder="Ex: 4 min"
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-red-600"
               />
             </div>
           </div>
@@ -578,7 +578,7 @@ export default function AdminGuidesManagerPage() {
               className={cn(
                 'flex items-center justify-between px-3 py-2.5 rounded-xl border cursor-pointer',
                 isFeatured
-                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                  ? 'bg-red-600/15 border-red-600/40 text-red-300'
                   : 'bg-zinc-900 border-zinc-800 text-zinc-400'
               )}
             >
@@ -595,7 +595,7 @@ export default function AdminGuidesManagerPage() {
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Resumo exibido nos cards da Home e da página /guias..."
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -604,7 +604,7 @@ export default function AdminGuidesManagerPage() {
               <label className="font-semibold text-zinc-300 block">
                 Conteúdo Completo (/guias/[slug])
               </label>
-              <span className="text-[11px] text-amber-400/90 font-medium">
+              <span className="text-[11px] text-red-400/90 font-medium">
                 Markdown suportado (##, **negrito**, listas, &gt; dicas, tabelas)
               </span>
             </div>
@@ -613,7 +613,7 @@ export default function AdminGuidesManagerPage() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Escreva o guia técnico completo em Markdown (## Seções, - Listas, > Dicas, | Tabelas |)..."
-              className="w-full px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 font-mono text-xs leading-relaxed focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 font-mono text-xs leading-relaxed focus:outline-none focus:border-red-600"
             />
           </div>
         </form>

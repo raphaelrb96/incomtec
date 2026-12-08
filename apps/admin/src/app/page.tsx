@@ -118,7 +118,7 @@ export default function AdminDashboardPage() {
   const quoteFunnel = useMemo(() => {
     const total = quotes.length || 1;
     const stages = [
-      { stage: 'Novas', count: quotes.filter((q) => q.status === 'submitted' || q.status === 'new').length, color: 'bg-amber-500' },
+      { stage: 'Novas', count: quotes.filter((q) => q.status === 'submitted' || q.status === 'new').length, color: 'bg-[#9b111e]' },
       { stage: 'Em Análise', count: quotes.filter((q) => q.status === 'under_review').length, color: 'bg-orange-500' },
       { stage: 'Respondidas', count: quotes.filter((q) => q.status === 'responded').length, color: 'bg-blue-500' },
       { stage: 'Aprovadas', count: quotes.filter((q) => q.status === 'approved').length, color: 'bg-emerald-500' },
@@ -227,7 +227,7 @@ export default function AdminDashboardPage() {
                 className={cn(
                   'px-2.5 py-1 rounded-md transition cursor-pointer',
                   period === opt.id
-                    ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                    ? 'bg-[#9b111e] text-white shadow-xs'
                     : 'text-zinc-400 hover:text-zinc-100'
                 )}
               >
@@ -285,19 +285,19 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* KPI 2: Cotações Pendentes */}
-          <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800/90 flex flex-col justify-between space-y-2 hover:border-amber-500/40 transition">
+          <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800/90 flex flex-col justify-between space-y-2 hover:border-red-600/40 transition">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                 Cotações Abertas
               </span>
-              <div className="p-1.5 rounded-md bg-amber-500/10 text-amber-400">
+              <div className="p-1.5 rounded-md bg-red-600/10 text-red-400">
                 <FileText className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-black font-mono text-amber-300">
+            <div className="text-2xl font-black font-mono text-red-300">
               {kpis.pendingQuotes}
             </div>
-            <div className="flex items-center gap-1 text-[11px] text-amber-400/90">
+            <div className="flex items-center gap-1 text-[11px] text-red-400/90">
               <Clock className="w-3.5 h-3.5 shrink-0" />
               <span>{kpis.criticalSlaQuotes} com prazo urgente</span>
             </div>
@@ -309,7 +309,7 @@ export default function AdminDashboardPage() {
               <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                 Taxa de Fechamento
               </span>
-              <div className="p-1.5 rounded-md bg-amber-500/10 text-amber-400">
+              <div className="p-1.5 rounded-md bg-red-600/10 text-red-400">
                 <Percent className="w-4 h-4" />
               </div>
             </div>
@@ -397,7 +397,7 @@ export default function AdminDashboardPage() {
                       <span className="text-[11px] font-bold text-zinc-300 uppercase tracking-wide">
                         {idx + 1}. {stage.stage}
                       </span>
-                      <span className="text-[11px] font-mono font-bold text-amber-400">
+                      <span className="text-[11px] font-mono font-bold text-red-400">
                         {stage.percent}%
                       </span>
                     </div>
@@ -414,9 +414,9 @@ export default function AdminDashboardPage() {
                       <div
                         className={cn(
                           'h-full rounded-full',
-                          idx === 0 && 'bg-amber-500',
+                          idx === 0 && 'bg-[#9b111e]',
                           idx === 1 && 'bg-orange-400',
-                          idx === 2 && 'bg-amber-400',
+                          idx === 2 && 'bg-[#9b111e]',
                           idx === 3 && 'bg-emerald-400'
                         )}
                         style={{ width: `${stage.percent}%` }}
@@ -437,7 +437,7 @@ export default function AdminDashboardPage() {
               </h3>
               <Link
                 href="/clientes"
-                className="text-[11px] font-semibold text-amber-400 hover:text-amber-300"
+                className="text-[11px] font-semibold text-red-400 hover:text-red-300"
               >
                 Ver carteira →
               </Link>
@@ -481,7 +481,7 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <FileText className="w-4 h-4 text-amber-400" />
+                <FileText className="w-4 h-4 text-red-400" />
                 Fila Prioritária de Cotações
               </h3>
               <p className="text-[11px] text-zinc-400 mt-0.5">
@@ -497,7 +497,7 @@ export default function AdminDashboardPage() {
                   value={quoteSearch}
                   onChange={(e) => setQuoteSearch(e.target.value)}
                   placeholder="Filtrar número, CNPJ ou item..."
-                  className="bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500 w-full"
+                  className="bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600 w-full"
                 />
               </div>
 
@@ -517,7 +517,7 @@ export default function AdminDashboardPage() {
 
               <Link
                 href="/cotacoes"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400 hover:text-amber-300 px-2 py-1.5"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 hover:text-red-300 px-2 py-1.5"
               >
                 <span>Ver Quadro</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -545,7 +545,7 @@ export default function AdminDashboardPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-xs text-amber-400">
+                        <span className="font-mono font-bold text-xs text-red-400">
                           {quote.quoteNumber}
                         </span>
                         <span className="text-[10px] text-zinc-400 uppercase tracking-wider">
@@ -558,7 +558,7 @@ export default function AdminDashboardPage() {
                           quote.slaStatus === 'critical' &&
                             'bg-rose-500/15 text-rose-300 border-rose-500/30',
                           quote.slaStatus === 'warning' &&
-                            'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                            'bg-red-600/15 text-red-300 border-red-600/30',
                           quote.slaStatus === 'ok' &&
                             'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                         )}
@@ -592,7 +592,7 @@ export default function AdminDashboardPage() {
 
                     <Link
                       href={`/cotacoes/${quote.id}`}
-                      className="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
+                      className="bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
                     >
                       Precificar
                     </Link>
@@ -614,7 +614,7 @@ export default function AdminDashboardPage() {
               </h3>
               <Link
                 href="/estoque"
-                className="text-[11px] font-semibold text-amber-400 hover:text-amber-300"
+                className="text-[11px] font-semibold text-red-400 hover:text-red-300"
               >
                 Gerenciar →
               </Link>
@@ -641,7 +641,7 @@ export default function AdminDashboardPage() {
                             'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border',
                             item.severity === 'rupture'
                               ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                              : 'bg-red-600/15 text-red-300 border-red-600/30'
                           )}
                         >
                           {item.severity === 'rupture' ? 'Zerado' : 'Baixo'}
@@ -659,7 +659,7 @@ export default function AdminDashboardPage() {
                           description: `${item.manufacturer} ${item.partNumber} enviado para compras.`,
                         })
                       }
-                      className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded bg-zinc-800 hover:bg-amber-500 text-zinc-200 hover:text-zinc-950 transition cursor-pointer"
+                      className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded bg-zinc-800 hover:bg-[#7d0d18] text-zinc-200 hover:text-white transition cursor-pointer"
                     >
                       Repor
                     </button>
@@ -673,7 +673,7 @@ export default function AdminDashboardPage() {
           <div className="bg-zinc-950 rounded-xl border border-zinc-800/90 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <SearchX className="w-4 h-4 text-amber-400" />
+                <SearchX className="w-4 h-4 text-red-400" />
                 Buscas sem Resultado (Loja)
               </h3>
               <span className="text-[10px] font-semibold text-zinc-500 uppercase">
@@ -707,7 +707,7 @@ export default function AdminDashboardPage() {
                           description: `Termo "${item.term}" marcado para prospecção de fornecedor.`,
                         })
                       }
-                      className="shrink-0 text-[10px] font-bold px-2 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer"
+                      className="shrink-0 text-[10px] font-bold px-2 py-1 rounded bg-red-600/10 border border-red-600/30 text-red-300 hover:bg-red-600/20 transition cursor-pointer"
                     >
                       Catalogar
                     </button>
@@ -721,12 +721,12 @@ export default function AdminDashboardPage() {
           <div className="bg-zinc-950 rounded-xl border border-zinc-800/90 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Activity className="w-4 h-4 text-amber-400" />
+                <Activity className="w-4 h-4 text-red-400" />
                 Atividades & Auditoria Recente
               </h3>
               <Link
                 href="/auditoria"
-                className="text-[11px] font-semibold text-amber-400 hover:text-amber-300"
+                className="text-[11px] font-semibold text-red-400 hover:text-red-300"
               >
                 Logs →
               </Link>
@@ -747,8 +747,8 @@ export default function AdminDashboardPage() {
                       className={cn(
                         'w-2 h-2 rounded-full mt-1.5 shrink-0',
                         ev.type === 'order' && 'bg-emerald-400',
-                        ev.type === 'quote' && 'bg-amber-400',
-                        ev.type === 'credit' && 'bg-amber-400',
+                        ev.type === 'quote' && 'bg-[#9b111e]',
+                        ev.type === 'credit' && 'bg-[#9b111e]',
                         ev.type === 'stock' && 'bg-rose-400'
                       )}
                     />

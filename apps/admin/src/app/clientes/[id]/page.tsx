@@ -102,7 +102,7 @@ function Customer360Content() {
               <button
                 type="button"
                 onClick={() => setUseMockData(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600/15 border border-red-600/35 text-red-200 text-xs font-semibold cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Ativar Demonstração</span>
@@ -247,10 +247,10 @@ function Customer360Content() {
           <div className="lg:col-span-7 bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-amber-400" />
+                <CreditCard className="w-4 h-4 text-red-400" />
                 Painel de Crédito Corporativo (Faturamento B2B)
               </h2>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-600/15 text-red-300 border border-red-600/30">
                 {customer.priceTable}
               </span>
             </div>
@@ -264,7 +264,7 @@ function Customer360Content() {
               </div>
               <div className="bg-zinc-900/70 border border-zinc-800 rounded-lg p-3">
                 <span className="text-[10px] uppercase text-zinc-400 block">Em Utilização</span>
-                <span className="text-base font-black font-mono text-amber-300">
+                <span className="text-base font-black font-mono text-red-300">
                   {formatCurrency(customer.usedLimit)}
                 </span>
               </div>
@@ -285,7 +285,7 @@ function Customer360Content() {
                 <div
                   className={cn(
                     'h-full rounded-full transition-all',
-                    usedPct > 85 ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-500 to-emerald-400'
+                    usedPct > 85 ? 'bg-rose-500' : 'bg-gradient-to-r from-red-600 to-emerald-400'
                   )}
                   style={{ width: `${usedPct}%` }}
                 />
@@ -352,7 +352,7 @@ function Customer360Content() {
               </span>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Salvar Política</span>
@@ -390,7 +390,7 @@ function Customer360Content() {
                   className={cn(
                     'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer',
                     activeTab === tab.id
-                      ? 'bg-amber-500 text-zinc-950'
+                      ? 'bg-[#9b111e] text-white'
                       : 'bg-zinc-900 text-zinc-400 hover:text-white'
                   )}
                 >
@@ -419,10 +419,10 @@ function Customer360Content() {
                       <Link
                         key={o.id}
                         href={`/pedidos/${o.id}`}
-                        className="block p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-amber-500/50 transition"
+                        className="block p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-red-600/50 transition"
                       >
                         <div className="flex justify-between font-mono font-bold">
-                          <span className="text-amber-400">{o.orderNumber}</span>
+                          <span className="text-red-400">{o.orderNumber}</span>
                           <span className="text-white">{formatCurrency(o.grandTotal)}</span>
                         </div>
                         <div className="flex justify-between text-[11px] text-zinc-400 mt-1">
@@ -437,7 +437,7 @@ function Customer360Content() {
                 {/* Cotações da Empresa */}
                 <div className="space-y-3">
                   <h4 className="font-bold text-white flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-amber-400" />
+                    <FileText className="w-4 h-4 text-red-400" />
                     Cotações (RFQ)
                   </h4>
                   {companyQuotes.length === 0 ? (
@@ -449,10 +449,10 @@ function Customer360Content() {
                       <Link
                         key={q.id}
                         href={`/cotacoes/${q.id}`}
-                        className="block p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-amber-500/50 transition"
+                        className="block p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-red-600/50 transition"
                       >
                         <div className="flex justify-between font-mono font-bold">
-                          <span className="text-amber-300">{q.quoteNumber}</span>
+                          <span className="text-red-300">{q.quoteNumber}</span>
                           <span className="text-white">{formatCurrency(q.estimatedAmount)}</span>
                         </div>
                         <div className="flex justify-between text-[11px] text-zinc-400 mt-1">
@@ -496,7 +496,7 @@ function Customer360Content() {
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Vincular</span>
@@ -511,7 +511,7 @@ function Customer360Content() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-white">{ct.name}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-amber-300">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-red-300">
                           {ct.role}
                         </span>
                       </div>
@@ -539,7 +539,7 @@ function Customer360Content() {
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold cursor-pointer"
                   >
                     Salvar Nota
                   </button>

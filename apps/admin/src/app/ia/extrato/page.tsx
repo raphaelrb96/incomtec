@@ -143,7 +143,7 @@ export default function AiFullStatementPage() {
           <button
             onClick={() => void loadData()}
             disabled={loading}
-            className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition disabled:opacity-50"
+            className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-2 rounded-xl bg-[#9b111e] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#7d0d18] transition disabled:opacity-50"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             Atualizar
@@ -166,7 +166,7 @@ export default function AiFullStatementPage() {
           </div>
         ) : (
           <>
-            <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-2.5 text-[11px] text-amber-200/90">
+            <div className="rounded-xl border border-red-600/20 bg-red-600/5 px-4 py-2.5 text-[11px] text-red-200/90">
               <strong>Referência Cambial:</strong> Os valores em <strong>USD</strong> representam a medição exata da API. Os valores em <strong>BRL</strong> exibem faixa aproximada de <strong>±30%</strong> (mín.–máx.) para cobrir oscilação do dólar, IOF e encargos.
             </div>
 
@@ -191,12 +191,12 @@ export default function AiFullStatementPage() {
               <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
                 <div className="flex items-center justify-between text-xs text-zinc-400">
                   <span>Média por Chamada</span>
-                  <Receipt className="h-4 w-4 text-amber-400" />
+                  <Receipt className="h-4 w-4 text-red-400" />
                 </div>
                 <div className="mt-2 font-mono text-2xl font-bold text-white">
                   ~ R$ {avgRange.base.toFixed(4)}
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-amber-300/90">
+                <div className="mt-1 font-mono text-[11px] text-red-300/90">
                   Faixa: R$ {avgRange.min.toFixed(4)} – R$ {avgRange.max.toFixed(4)}
                 </div>
                 <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
@@ -207,7 +207,7 @@ export default function AiFullStatementPage() {
               <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
                 <div className="flex items-center justify-between text-xs text-zinc-400">
                   <span>Volume de Tokens</span>
-                  <Cpu className="h-4 w-4 text-amber-400" />
+                  <Cpu className="h-4 w-4 text-red-400" />
                 </div>
                 <div className="mt-2 font-mono text-2xl font-bold text-white">
                   {summary.totalTokens.toLocaleString('pt-BR')}
@@ -221,7 +221,7 @@ export default function AiFullStatementPage() {
             {/* Extrato Mensal em Cards */}
             <section className="space-y-3">
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-amber-400" />
+                <Calendar className="h-4 w-4 text-red-400" />
                 Consolidado Mensal
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

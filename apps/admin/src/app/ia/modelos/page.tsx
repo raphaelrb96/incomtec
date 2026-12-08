@@ -270,7 +270,7 @@ export default function AiModelsPage() {
         <button
           type="button"
           onClick={openNewModal}
-          className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition"
+          className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-[#9b111e] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#7d0d18] transition"
         >
           <Plus className="h-3.5 w-3.5" />
           Cadastrar Modelo
@@ -290,7 +290,7 @@ export default function AiModelsPage() {
               className={cn(
                 'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                 contentTypeFilter === 'all'
-                  ? 'bg-amber-500 text-zinc-950 font-bold'
+                  ? 'bg-[#9b111e] text-white font-bold'
                   : 'border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
               )}
             >
@@ -304,7 +304,7 @@ export default function AiModelsPage() {
                 className={cn(
                   'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                   contentTypeFilter === t
-                    ? 'bg-amber-500 text-zinc-950 font-bold'
+                    ? 'bg-[#9b111e] text-white font-bold'
                     : 'border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
                 )}
               >
@@ -356,7 +356,7 @@ export default function AiModelsPage() {
             <button
               type="button"
               onClick={openNewModal}
-              className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition"
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-[#9b111e] px-4 py-2 text-xs font-bold text-white hover:bg-[#7d0d18] transition"
             >
               <Plus className="h-3.5 w-3.5" />
               Cadastrar Modelo
@@ -371,8 +371,8 @@ export default function AiModelsPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10">
-                      <Cpu className="h-4 w-4 text-amber-400" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-red-600/30 bg-red-600/10">
+                      <Cpu className="h-4 w-4 text-red-400" />
                     </div>
                     <div>
                       <h2 className="text-sm font-bold text-white">{label}</h2>
@@ -389,7 +389,7 @@ export default function AiModelsPage() {
                     return (
                       <div
                         key={m.id}
-                        className="flex flex-col justify-between rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-4 space-y-3 hover:border-amber-500/35 transition"
+                        className="flex flex-col justify-between rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-4 space-y-3 hover:border-red-600/35 transition"
                       >
                         <div className="space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
@@ -427,7 +427,7 @@ export default function AiModelsPage() {
                               return (
                                 <span
                                   key={t}
-                                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300"
+                                  className="inline-flex items-center gap-1 rounded-full border border-red-600/30 bg-red-600/10 px-2.5 py-0.5 text-[10px] font-semibold text-red-300"
                                 >
                                   <Icon className="h-3 w-3" />
                                   {meta.label}
@@ -488,7 +488,7 @@ export default function AiModelsPage() {
         onClose={() => setModalOpen(false)}
         title={editingOriginalId ? 'Editar Modelo de IA' : 'Cadastrar Modelo de IA'}
         subtitle="Configure manualmente a empresa, tipos de conteúdo gerável e preços em USD no Firestore"
-        icon={<Cpu className="h-4 w-4 text-amber-400" />}
+        icon={<Cpu className="h-4 w-4 text-red-400" />}
         maxWidthClass="max-w-lg"
         footer={
           <div className="flex justify-end gap-2">
@@ -503,7 +503,7 @@ export default function AiModelsPage() {
               type="submit"
               form="ai-model-form"
               disabled={saving}
-              className="cursor-pointer disabled:cursor-not-allowed rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition disabled:opacity-50"
+              className="cursor-pointer disabled:cursor-not-allowed rounded-xl bg-[#9b111e] px-4 py-2 text-xs font-bold text-white hover:bg-[#7d0d18] transition disabled:opacity-50"
             >
               {saving ? 'Salvando...' : 'Salvar Modelo'}
             </button>
@@ -538,7 +538,7 @@ export default function AiModelsPage() {
                 value={customProvider}
                 onChange={(e) => setCustomProvider(e.target.value)}
                 placeholder="Digite o identificador da empresa..."
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
               />
             </div>
           )}
@@ -559,12 +559,12 @@ export default function AiModelsPage() {
                     className={cn(
                       'cursor-pointer flex items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-semibold transition',
                       selected
-                        ? 'border-amber-500 bg-amber-500/15 text-amber-300'
+                        ? 'border-red-600 bg-red-600/15 text-red-300'
                         : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700'
                     )}
                   >
                     <span>{meta.label}</span>
-                    {selected && <Check className="h-3.5 w-3.5 text-amber-400" />}
+                    {selected && <Check className="h-3.5 w-3.5 text-red-400" />}
                   </button>
                 );
               })}
@@ -581,7 +581,7 @@ export default function AiModelsPage() {
               value={formModel}
               onChange={(e) => setFormModel(e.target.value)}
               placeholder="gemini-3.8-flash"
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
             />
           </div>
 
@@ -594,7 +594,7 @@ export default function AiModelsPage() {
               value={formDisplayName}
               onChange={(e) => setFormDisplayName(e.target.value)}
               placeholder="Ex: Gemini 3.8 Flash"
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
             />
           </div>
 
@@ -607,7 +607,7 @@ export default function AiModelsPage() {
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
               placeholder="Ex: Alta vazão e baixo custo para catálogo B2B"
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
             />
           </div>
 
@@ -621,7 +621,7 @@ export default function AiModelsPage() {
                 step="0.0001"
                 value={formInputUsd}
                 onChange={(e) => setFormInputUsd(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
               />
             </div>
             <div>
@@ -633,7 +633,7 @@ export default function AiModelsPage() {
                 step="0.0001"
                 value={formOutputUsd}
                 onChange={(e) => setFormOutputUsd(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
               />
             </div>
           </div>
@@ -649,7 +649,7 @@ export default function AiModelsPage() {
                 value={formImageUsd}
                 onChange={(e) => setFormImageUsd(e.target.value)}
                 placeholder="Opcional"
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
               />
             </div>
             <div>
@@ -662,7 +662,7 @@ export default function AiModelsPage() {
                 value={formVideoUsd}
                 onChange={(e) => setFormVideoUsd(e.target.value)}
                 placeholder="Opcional"
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-zinc-200 focus:border-red-600/60 focus:outline-none"
               />
             </div>
           </div>

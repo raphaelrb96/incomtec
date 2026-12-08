@@ -62,7 +62,7 @@ import {
 const STAGE_COLOR_PALETTE = [
   '#ef4444',
   '#f97316',
-  '#f59e0b',
+  '#9b111e',
   '#84cc16',
   '#22c55e',
   '#06b6d4',
@@ -102,7 +102,7 @@ export default function CrmPipelinePage() {
   const [editingStageId, setEditingStageId] = useState<string | null>(null);
   const [stageForm, setStageForm] = useState({
     name: '',
-    color: '#f59e0b',
+    color: '#9b111e',
     metaConversionEventName: '',
     googleConversionEventName: '',
     conversionEventValue: 0,
@@ -303,7 +303,7 @@ export default function CrmPipelinePage() {
     setEditingStageId(null);
     setStageForm({
       name: '',
-      color: '#f59e0b',
+      color: '#9b111e',
       metaConversionEventName: '',
       googleConversionEventName: '',
       conversionEventValue: 0,
@@ -315,7 +315,7 @@ export default function CrmPipelinePage() {
     setEditingStageId(st.id);
     setStageForm({
       name: st.name,
-      color: st.color || '#f59e0b',
+      color: st.color || '#9b111e',
       metaConversionEventName: st.metaConversionEventName || '',
       googleConversionEventName: st.googleConversionEventName || '',
       conversionEventValue: Number(st.conversionEventValue ?? 0),
@@ -490,7 +490,7 @@ export default function CrmPipelinePage() {
         {/* Top Bar CRM */}
         <section className="bg-zinc-950 border border-zinc-800/90 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-600/30 flex items-center justify-center text-red-400 shrink-0">
               <LayoutGrid className="w-4 h-4" />
             </div>
             <div>
@@ -510,7 +510,7 @@ export default function CrmPipelinePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar parceiros ou leads..."
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500 transition"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600 transition"
             />
           </div>
 
@@ -557,7 +557,7 @@ export default function CrmPipelinePage() {
               <button
                 type="button"
                 onClick={() => setKpiDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-300 hover:text-amber-300 hover:bg-zinc-800/80 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-300 hover:text-red-300 hover:bg-zinc-800/80 transition cursor-pointer"
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 <span>ANÁLISE</span>
@@ -565,7 +565,7 @@ export default function CrmPipelinePage() {
               <button
                 type="button"
                 onClick={() => setStagesDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-300 hover:text-amber-300 hover:bg-zinc-800/80 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-300 hover:text-red-300 hover:bg-zinc-800/80 transition cursor-pointer"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>ETAPAS</span>
@@ -573,7 +573,7 @@ export default function CrmPipelinePage() {
               <button
                 type="button"
                 onClick={() => setConfigDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-300 hover:text-amber-300 hover:bg-zinc-800/80 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-zinc-300 hover:text-red-300 hover:bg-zinc-800/80 transition cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5" />
                 <span>CONFIG</span>
@@ -587,7 +587,7 @@ export default function CrmPipelinePage() {
                   ? setNewPipelineDrawer(true)
                   : openNewLeadForStage(stages[0]?.id)
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold uppercase tracking-wide shadow-sm transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold uppercase tracking-wide shadow-sm transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>NOVO</span>
@@ -598,12 +598,12 @@ export default function CrmPipelinePage() {
         {/* Quadro Kanban */}
         {bootstrapping ? (
           <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-12 flex items-center justify-center gap-2 text-xs text-zinc-400">
-            <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-red-400" />
             <span>Carregando pipeline em tempo real...</span>
           </div>
         ) : pipelines.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-2xl p-12 text-center space-y-3">
-            <LayoutGrid className="w-9 h-9 text-amber-400/70 mx-auto" />
+            <LayoutGrid className="w-9 h-9 text-red-400/70 mx-auto" />
             <h3 className="text-sm font-bold text-white">Nenhum pipeline criado ainda</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
               Crie seu primeiro funil manualmente e defina suas próprias etapas e eventos de conversão.
@@ -611,7 +611,7 @@ export default function CrmPipelinePage() {
             <button
               type="button"
               onClick={() => setNewPipelineDrawer(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Criar Primeiro Pipeline</span>
@@ -619,7 +619,7 @@ export default function CrmPipelinePage() {
           </div>
         ) : stages.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-2xl p-12 text-center space-y-3">
-            <SlidersHorizontal className="w-9 h-9 text-amber-400/70 mx-auto" />
+            <SlidersHorizontal className="w-9 h-9 text-red-400/70 mx-auto" />
             <h3 className="text-sm font-bold text-white">Este pipeline ainda não possui etapas</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
               Adicione manualmente as etapas do funil e vincule os eventos de Meta Ads e Google Ads.
@@ -627,7 +627,7 @@ export default function CrmPipelinePage() {
             <button
               type="button"
               onClick={() => setStagesDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Adicionar Etapas</span>
@@ -655,12 +655,12 @@ export default function CrmPipelinePage() {
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: stage.color || '#f59e0b' }}
+                          style={{ backgroundColor: stage.color || '#9b111e' }}
                         />
                         <h3 className="text-xs font-extrabold uppercase tracking-wider text-zinc-100 truncate">
                           {stage.name}
                         </h3>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-red-600/15 border border-red-600/30 text-red-300 text-[10px] font-mono font-bold">
                           {colLeads.length}
                         </span>
                       </div>
@@ -669,7 +669,7 @@ export default function CrmPipelinePage() {
                         type="button"
                         onClick={() => openEditStageDrawer(stage)}
                         title="Editar etapa e eventos"
-                        className="p-1 text-zinc-500 hover:text-amber-300 transition cursor-pointer"
+                        className="p-1 text-zinc-500 hover:text-red-300 transition cursor-pointer"
                       >
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
@@ -691,7 +691,7 @@ export default function CrmPipelinePage() {
                               draggable
                               onDragStart={() => setDraggingLeadId(lead.id)}
                               onDragEnd={() => setDraggingLeadId(null)}
-                              className="bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800/90 hover:border-amber-500/40 rounded-xl transition"
+                              className="bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800/90 hover:border-red-600/40 rounded-xl transition"
                             >
                               <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0 flex-1 cursor-grab active:cursor-grabbing">
@@ -711,12 +711,12 @@ export default function CrmPipelinePage() {
                                   type="button"
                                   onClick={() => toggleExpandCard(lead.id)}
                                   aria-label="Expandir informações do lead"
-                                  className="p-1 text-zinc-500 hover:text-amber-300 transition cursor-pointer"
+                                  className="p-1 text-zinc-500 hover:text-red-300 transition cursor-pointer"
                                 >
                                   <ChevronDown
                                     className={cn(
                                       'w-3.5 h-3.5 transition-transform',
-                                      isExpanded && 'rotate-180 text-amber-400'
+                                      isExpanded && 'rotate-180 text-red-400'
                                     )}
                                   />
                                 </button>
@@ -763,7 +763,7 @@ export default function CrmPipelinePage() {
                                     <button
                                       type="button"
                                       onClick={() => setSelectedLead(lead)}
-                                      className="px-2 py-1 rounded-lg bg-amber-500 text-zinc-950 font-bold text-[10px] flex items-center gap-1 cursor-pointer"
+                                      className="px-2 py-1 rounded-lg bg-[#9b111e] text-white font-bold text-[10px] flex items-center gap-1 cursor-pointer"
                                     >
                                       <span>Abrir</span>
                                       <ArrowRight className="w-3 h-3" />
@@ -780,7 +780,7 @@ export default function CrmPipelinePage() {
                     <button
                       type="button"
                       onClick={() => openNewLeadForStage(stage.id)}
-                      className="w-full py-2.5 px-3 border-t border-zinc-800/80 text-[11px] font-bold uppercase tracking-wider text-zinc-400 hover:text-amber-300 hover:bg-zinc-900/50 rounded-b-2xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      className="w-full py-2.5 px-3 border-t border-zinc-800/80 text-[11px] font-bold uppercase tracking-wider text-zinc-400 hover:text-red-300 hover:bg-zinc-900/50 rounded-b-2xl flex items-center justify-center gap-1.5 transition cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>NOVO LEAD</span>
@@ -820,7 +820,7 @@ export default function CrmPipelinePage() {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                   Total de Leads
                 </span>
-                <Users className="w-3.5 h-3.5 text-amber-400" />
+                <Users className="w-3.5 h-3.5 text-red-400" />
               </div>
               <p className="text-xl font-black font-mono text-white">{funnelMetrics.totalLeads}</p>
             </div>
@@ -829,9 +829,9 @@ export default function CrmPipelinePage() {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                   Taxa de Conversão
                 </span>
-                <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+                <TrendingUp className="w-3.5 h-3.5 text-red-400" />
               </div>
-              <p className="text-xl font-black font-mono text-amber-400">
+              <p className="text-xl font-black font-mono text-red-400">
                 {funnelMetrics.conversionRate}%
               </p>
             </div>
@@ -846,14 +846,14 @@ export default function CrmPipelinePage() {
                 {formatCurrency(funnelMetrics.convertedValue)}
               </p>
             </div>
-            <div className="bg-zinc-900/60 border border-amber-500/25 rounded-2xl p-3.5 space-y-2">
+            <div className="bg-zinc-900/60 border border-red-600/25 rounded-2xl p-3.5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                   Potencial Estimado
                 </span>
-                <DollarSign className="w-3.5 h-3.5 text-amber-400" />
+                <DollarSign className="w-3.5 h-3.5 text-red-400" />
               </div>
-              <p className="text-lg font-black font-mono text-amber-300">
+              <p className="text-lg font-black font-mono text-red-300">
                 {formatCurrency(funnelMetrics.potentialValue)}
               </p>
             </div>
@@ -861,7 +861,7 @@ export default function CrmPipelinePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-7 bg-zinc-900/50 border border-zinc-800 rounded-2xl p-4 space-y-4">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-red-400">
                 Volume de Leads por Etapa
               </p>
               {funnelMetrics.byStage.length === 0 ? (
@@ -877,7 +877,7 @@ export default function CrmPipelinePage() {
                           className="w-full rounded-t-xl transition-all"
                           style={{
                             height: `${heightPct}%`,
-                            background: `linear-gradient(180deg, ${stage.color || '#f59e0b'}, rgba(245, 158, 11, 0.25))`,
+                            background: `linear-gradient(180deg, ${stage.color || '#9b111e'}, rgba(155, 17, 30, 0.25))`,
                           }}
                         />
                         <span className="text-[10px] text-zinc-400 truncate max-w-full">
@@ -891,7 +891,7 @@ export default function CrmPipelinePage() {
             </div>
 
             <div className="md:col-span-5 bg-zinc-900/50 border border-zinc-800 rounded-2xl p-4 space-y-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-red-400">
                 Efeito Funil
               </p>
               <div className="space-y-3">
@@ -901,7 +901,7 @@ export default function CrmPipelinePage() {
                       <span className="flex items-center gap-1.5 text-zinc-200 truncate">
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: stage.color || '#f59e0b' }}
+                          style={{ backgroundColor: stage.color || '#9b111e' }}
                         />
                         {stage.name}
                       </span>
@@ -912,7 +912,7 @@ export default function CrmPipelinePage() {
                         className="h-full rounded-full"
                         style={{
                           width: `${pct}%`,
-                          backgroundColor: stage.color || '#f59e0b',
+                          backgroundColor: stage.color || '#9b111e',
                         }}
                       />
                     </div>
@@ -940,7 +940,7 @@ export default function CrmPipelinePage() {
             type="button"
             disabled={!activePipelineId}
             onClick={openCreateStageDrawer}
-            className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Adicionar Nova Etapa</span>
@@ -957,7 +957,7 @@ export default function CrmPipelinePage() {
               <div
                 key={st.id}
                 className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-3.5 flex items-center justify-between gap-3"
-                style={{ borderLeftWidth: 4, borderLeftColor: st.color || '#f59e0b' }}
+                style={{ borderLeftWidth: 4, borderLeftColor: st.color || '#9b111e' }}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <GripVertical className="w-4 h-4 text-zinc-600 shrink-0" />
@@ -965,7 +965,7 @@ export default function CrmPipelinePage() {
                     <p className="text-xs font-bold text-white truncate">{st.name}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {st.metaConversionEventName && (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-md bg-red-600/15 text-red-300 border border-red-600/30 text-[10px] font-semibold">
                           Meta: {st.metaConversionEventName}
                         </span>
                       )}
@@ -982,7 +982,7 @@ export default function CrmPipelinePage() {
                   <button
                     type="button"
                     onClick={() => openEditStageDrawer(st)}
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-zinc-800 cursor-pointer"
+                    className="p-1.5 rounded-lg text-zinc-400 hover:text-red-300 hover:bg-zinc-800 cursor-pointer"
                     title="Editar etapa"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -1022,7 +1022,7 @@ export default function CrmPipelinePage() {
             <button
               type="submit"
               form="stage-form"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               Salvar
             </button>
@@ -1038,7 +1038,7 @@ export default function CrmPipelinePage() {
               value={stageForm.name}
               onChange={(e) => setStageForm((f) => ({ ...f, name: e.target.value }))}
               placeholder="Ex: Proposta Enviada"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -1054,7 +1054,7 @@ export default function CrmPipelinePage() {
                     onClick={() => setStageForm((f) => ({ ...f, color: hex }))}
                     className={cn(
                       'w-8 h-8 rounded-full transition cursor-pointer',
-                      selected && 'ring-2 ring-amber-400 ring-offset-2 ring-offset-zinc-950 scale-105'
+                      selected && 'ring-2 ring-red-400 ring-offset-2 ring-offset-zinc-950 scale-105'
                     )}
                     style={{ backgroundColor: hex }}
                   />
@@ -1088,7 +1088,7 @@ export default function CrmPipelinePage() {
                 onChange={(e) =>
                   setStageForm((f) => ({ ...f, conversionEventValue: Number(e.target.value) }))
                 }
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono focus:outline-none focus:border-red-600"
               />
             </div>
           </div>
@@ -1134,7 +1134,7 @@ export default function CrmPipelinePage() {
             <button
               type="button"
               onClick={handleSavePipelineConfig}
-              className="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               Salvar Configurações
             </button>
@@ -1145,7 +1145,7 @@ export default function CrmPipelinePage() {
           {/* Topo: Seletor de Datas (Predefinidas e Personalizável) */}
           <div className="space-y-3 pb-5 border-b border-zinc-800/80">
             <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-amber-400" />
+              <Calendar className="w-3.5 h-3.5 text-red-400" />
               Período Global dos Dados
             </p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -1166,7 +1166,7 @@ export default function CrmPipelinePage() {
                   className={cn(
                     'px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer',
                     datePreset === preset.id
-                      ? 'bg-amber-500 border-amber-500 text-zinc-950 font-bold'
+                      ? 'bg-[#9b111e] border-red-600 text-white font-bold'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
                   )}
                 >
@@ -1183,7 +1183,7 @@ export default function CrmPipelinePage() {
                     type="date"
                     value={customStartDate}
                     onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1192,7 +1192,7 @@ export default function CrmPipelinePage() {
                     type="date"
                     value={customEndDate}
                     onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
                   />
                 </div>
               </div>
@@ -1215,7 +1215,7 @@ export default function CrmPipelinePage() {
 
           <div className="space-y-3 pb-5 border-b border-zinc-800/80">
             <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-              <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-red-400" />
               Regras de Ordenação
             </p>
             <div className="grid grid-cols-2 gap-2.5">
@@ -1254,7 +1254,7 @@ export default function CrmPipelinePage() {
 
           <div className="space-y-2.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5 text-amber-400" />
+              <Eye className="w-3.5 h-3.5 text-red-400" />
               Elementos do Card
             </p>
             {(
@@ -1276,7 +1276,7 @@ export default function CrmPipelinePage() {
                   onChange={(e) =>
                     setDisplayConfig((c) => ({ ...c, [item.key]: e.target.checked }))
                   }
-                  className="accent-amber-500 w-4 h-4"
+                  className="accent-red-600 w-4 h-4"
                 />
               </label>
             ))}
@@ -1304,7 +1304,7 @@ export default function CrmPipelinePage() {
             <button
               type="submit"
               form="new-pipeline-form"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               Criar Pipeline
             </button>
@@ -1320,7 +1320,7 @@ export default function CrmPipelinePage() {
               value={newPipelineName}
               onChange={(e) => setNewPipelineName(e.target.value)}
               placeholder="Ex: Aquisição de Clientes B2B"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
           <div className="space-y-1.5">
@@ -1330,7 +1330,7 @@ export default function CrmPipelinePage() {
               value={newPipelineDesc}
               onChange={(e) => setNewPipelineDesc(e.target.value)}
               placeholder="Descrição opcional"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
         </form>
@@ -1356,7 +1356,7 @@ export default function CrmPipelinePage() {
             <button
               type="submit"
               form="new-lead-form"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               Salvar Lead
             </button>
@@ -1421,7 +1421,7 @@ export default function CrmPipelinePage() {
               onChange={(e) =>
                 setLeadForm((f) => ({ ...f, acceptsQuotes: e.target.checked }))
               }
-              className="accent-amber-500"
+              className="accent-red-600"
             />
             Disponível para receber apresentação comercial e cotações
           </label>
@@ -1491,7 +1491,7 @@ export default function CrmPipelinePage() {
               />
               <button
                 type="submit"
-                className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <MessageSquarePlus className="w-3.5 h-3.5" />
                 Adicionar Anotação

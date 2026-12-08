@@ -4,8 +4,8 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 const INCOMTEC_SWATCHES = [
-  { hex: '#f59e0b', label: 'Dourado Principal' },
-  { hex: '#d97706', label: 'Dourado Hover' },
+  { hex: '#9b111e', label: 'Dourado Principal' },
+  { hex: '#7d0d18', label: 'Dourado Hover' },
   { hex: '#09090b', label: 'Fundo Grafite' },
   { hex: '#f8fafc', label: 'Fundo Claro' },
 ];
@@ -31,7 +31,7 @@ export function ColorPickerField({ label, value, onChange }: ColorPickerFieldPro
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600"
         />
         <div className="flex items-center gap-1">
           {INCOMTEC_SWATCHES.map((sw) => (
@@ -43,7 +43,7 @@ export function ColorPickerField({ label, value, onChange }: ColorPickerFieldPro
               className={cn(
                 'w-5 h-5 rounded-full border border-zinc-700 cursor-pointer transition',
                 value.toLowerCase() === sw.hex.toLowerCase() &&
-                  'ring-2 ring-amber-400 ring-offset-1 ring-offset-zinc-950'
+                  'ring-2 ring-red-400 ring-offset-1 ring-offset-zinc-950'
               )}
               style={{ backgroundColor: sw.hex }}
             />

@@ -107,7 +107,7 @@ function CashControlSettingsDrawerInner({
       onClose={onClose}
       title="Configurações do Controle de Caixa"
       subtitle="Parâmetros globais de câmbio, metas financeiras e regras do semáforo"
-      icon={<Settings className="w-4 h-4 text-amber-400" />}
+      icon={<Settings className="w-4 h-4 text-red-400" />}
       maxWidthClass="max-w-lg"
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -123,7 +123,7 @@ function CashControlSettingsDrawerInner({
             type="submit"
             form="cash-settings-form"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -148,7 +148,7 @@ function CashControlSettingsDrawerInner({
               min="0.01"
               value={usdExchangeRate}
               onChange={(e) => setUsdExchangeRate(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
 
@@ -163,7 +163,7 @@ function CashControlSettingsDrawerInner({
               min="0.01"
               value={eurExchangeRate}
               onChange={(e) => setEurExchangeRate(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
         </div>
@@ -179,7 +179,7 @@ function CashControlSettingsDrawerInner({
               min="0"
               value={minCashReserve}
               onChange={(e) => setMinCashReserve(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
 
@@ -193,7 +193,7 @@ function CashControlSettingsDrawerInner({
               min="0"
               value={monthlyRevenueGoal}
               onChange={(e) => setMonthlyRevenueGoal(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
         </div>
@@ -210,7 +210,7 @@ function CashControlSettingsDrawerInner({
               max="100"
               value={maxExpenseRatioPercent}
               onChange={(e) => setMaxExpenseRatioPercent(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
 
@@ -225,7 +225,7 @@ function CashControlSettingsDrawerInner({
               max="100"
               value={targetNetMarginPercent}
               onChange={(e) => setTargetNetMarginPercent(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
 
@@ -240,7 +240,7 @@ function CashControlSettingsDrawerInner({
               max="100"
               value={defaultTaxRatePercent}
               onChange={(e) => setDefaultTaxRatePercent(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
         </div>
@@ -250,7 +250,7 @@ function CashControlSettingsDrawerInner({
             type="checkbox"
             checked={includePendingInCommittedView}
             onChange={(e) => setIncludePendingInCommittedView(e.target.checked)}
-            className="mt-0.5 accent-amber-500"
+            className="mt-0.5 accent-red-600"
           />
           <div className="text-xs">
             <span className="font-semibold text-zinc-200 block">
@@ -263,7 +263,7 @@ function CashControlSettingsDrawerInner({
         </label>
 
         <div className="rounded-xl bg-zinc-900/50 border border-zinc-800/80 p-3 flex items-start gap-2.5 text-[11px] text-zinc-400">
-          <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <ShieldAlert className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
           <span>
             Estes parâmetros são globais para o módulo <strong>Controle de Caixa</strong> e
             ajustam automaticamente o diagnóstico de saúde financeira sem alterar a página{' '}

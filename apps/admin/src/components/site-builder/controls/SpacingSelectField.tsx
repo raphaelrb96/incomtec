@@ -30,7 +30,7 @@ export function SpacingSelectField<T extends string | number>({
               className={cn(
                 'px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer',
                 active
-                  ? 'bg-amber-500 border-amber-500 text-zinc-950 font-bold'
+                  ? 'bg-[#9b111e] border-red-600 text-white font-bold'
                   : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
               )}
             >

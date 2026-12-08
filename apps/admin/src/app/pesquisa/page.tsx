@@ -38,9 +38,9 @@ const DEPARTMENTS: DepartmentOption[] = [
     label: 'Todos os Departamentos',
     description: 'Pesquisar simultaneamente em todas as áreas do sistema',
     icon: Layers,
-    color: 'text-amber-400',
-    borderColor: 'border-amber-500/40',
-    badgeBg: 'bg-amber-500/15 text-amber-300',
+    color: 'text-red-400',
+    borderColor: 'border-red-600/40',
+    badgeBg: 'bg-red-600/15 text-red-300',
   },
   {
     key: 'cotacoes',
@@ -218,13 +218,13 @@ function SearchPageContent() {
               setQuery(e.target.value);
             }}
             placeholder="Digite o código, cliente, CNPJ, produto, SKU ou NF-e..."
-            className="w-full bg-zinc-900 border border-zinc-700/80 focus:border-amber-500 rounded-xl pl-11 pr-28 py-3 text-sm text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition"
+            className="w-full bg-zinc-900 border border-zinc-700/80 focus:border-red-600 rounded-xl pl-11 pr-28 py-3 text-sm text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-red-600/20 transition"
             autoFocus
           />
           {/* Botão de Pesquisar que aciona o submenu em gaveta */}
           <button
             type="submit"
-            className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+            className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
           >
             <span>Pesquisar</span>
             {drawerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -236,7 +236,7 @@ function SearchPageContent() {
           <div className="pt-2 border-t border-zinc-800/80 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <Sparkles className="w-3.5 h-3.5 text-red-400" />
                 Selecione o departamento para pesquisar &quot;{query}&quot;:
               </span>
               <button
@@ -262,14 +262,14 @@ function SearchPageContent() {
                     className={cn(
                       'p-3 rounded-xl border text-left transition flex items-start gap-3 cursor-pointer group',
                       isSelected
-                        ? 'bg-amber-500/15 border-amber-500/50 shadow-xs'
+                        ? 'bg-red-600/15 border-red-600/50 shadow-xs'
                         : 'bg-zinc-900/90 border-zinc-800 hover:bg-zinc-900 hover:border-zinc-700'
                     )}
                   >
                     <div
                       className={cn(
                         'p-2 rounded-lg shrink-0 transition',
-                        isSelected ? 'bg-amber-500 text-zinc-950' : 'bg-zinc-800 text-zinc-400 group-hover:text-amber-400'
+                        isSelected ? 'bg-[#9b111e] text-white' : 'bg-zinc-800 text-zinc-400 group-hover:text-red-400'
                       )}
                     >
                       <Icon className="w-4 h-4" />
@@ -279,7 +279,7 @@ function SearchPageContent() {
                         <span className="text-xs font-bold text-white tracking-tight truncate">
                           {dept.label}
                         </span>
-                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-red-400 shrink-0" />}
                       </div>
                       <p className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">
                         {dept.description}
@@ -300,7 +300,7 @@ function SearchPageContent() {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 text-zinc-200 font-semibold cursor-pointer transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-600/50 text-zinc-200 font-semibold cursor-pointer transition"
               >
                 <currentDeptConfig.icon className={cn('w-3.5 h-3.5', currentDeptConfig.color)} />
                 <span>{currentDeptConfig.label}</span>
@@ -347,7 +347,7 @@ function SearchPageContent() {
           <button
             type="button"
             onClick={() => handleSelectDepartment('todos')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer"
           >
             <span>Buscar em Todos os Departamentos</span>
           </button>

@@ -172,7 +172,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
               onClick={() => setCollapsed(false)}
               title="Expandir menu lateral"
               aria-label="Expandir menu lateral"
-              className="w-9 h-9 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-amber-500/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer"
+              className="w-9 h-9 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-600/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer"
             >
               <PanelLeftOpen className="w-4 h-4" />
             </button>
@@ -182,7 +182,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
                 <img
                   src="/incomtec-logo.svg"
                   alt="INCOMTEC"
-                  className="w-8 h-8 rounded-lg shadow-md shadow-amber-500/25 shrink-0 object-cover"
+                  className="w-8 h-8 rounded-lg shadow-md shadow-red-600/25 shrink-0 object-cover"
                 />
                 <div className="min-w-0">
                   <div className="text-sm font-black text-white tracking-wider flex items-center gap-1.5">
@@ -239,19 +239,19 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
                       'flex items-center rounded-lg transition group relative',
                       isCompact ? 'justify-center p-2.5' : 'justify-between px-2.5 py-2',
                       active
-                        ? 'bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-amber-600/10 text-white font-semibold border border-amber-500/35 shadow-xs sidebar-item-active'
-                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/80 border border-transparent'
+                        ? 'bg-gradient-to-r from-red-600/20 via-red-600/15 to-red-700/10 text-white font-semibold border border-red-600/35 shadow-xs sidebar-item-active'
+                        : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-900/80 border border-transparent'
                     )}
                   >
                     {active && !isCompact && (
-                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-gradient-to-b from-amber-400 to-orange-500" />
+                      <span className="hidden dark:block absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-gradient-to-b from-red-400 to-red-600" />
                     )}
 
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Icon
                         className={cn(
                           'w-4 h-4 shrink-0 transition',
-                          active ? 'text-amber-400' : 'text-zinc-400 group-hover:text-amber-400'
+                          active ? 'text-red-400' : 'text-zinc-400 group-hover:text-red-400'
                         )}
                       />
                       {!isCompact && <span className="truncate">{item.label}</span>}
@@ -262,11 +262,11 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
                         className={cn(
                           'text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold border shrink-0',
                           item.badgeTone === 'amber' &&
-                            'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                            'bg-red-600/15 text-red-300 border-red-600/30',
                           item.badgeTone === 'rose' &&
                             'bg-rose-500/15 text-rose-300 border-rose-500/30',
                           (!item.badgeTone || item.badgeTone === 'blue') &&
-                            'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                            'bg-red-600/15 text-red-300 border-red-600/30'
                         )}
                       >
                         {item.badge}
@@ -277,7 +277,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
                       <span
                         className={cn(
                           'w-2 h-2 rounded-full absolute top-1.5 right-1.5',
-                          item.badgeTone === 'rose' ? 'bg-rose-500' : 'bg-amber-400'
+                          item.badgeTone === 'rose' ? 'bg-rose-500' : 'bg-[#9b111e]'
                         )}
                       />
                     )}
@@ -299,14 +299,14 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
             <Link
               href="/login"
               title="Administrador — Sair"
-              className="w-8 h-8 rounded-full bg-amber-950 border border-amber-500/50 flex items-center justify-center font-bold text-xs text-amber-300 hover:border-rose-400 transition"
+              className="w-8 h-8 rounded-full bg-red-600/15 border border-red-600/40 flex items-center justify-center font-bold text-xs text-red-400 hover:border-rose-400 transition"
             >
               AD
             </Link>
           ) : (
             <>
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-amber-950 border border-amber-500/50 flex items-center justify-center font-bold text-xs text-amber-300 shrink-0">
+                <div className="w-8 h-8 rounded-full bg-red-600/15 border border-red-600/40 flex items-center justify-center font-bold text-xs text-red-400 shrink-0">
                   AD
                 </div>
                 <div className="text-[11px] min-w-0">

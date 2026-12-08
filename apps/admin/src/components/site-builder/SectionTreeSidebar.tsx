@@ -78,7 +78,7 @@ export function SectionTreeSidebar({
         key={id}
         className={`group flex items-center gap-2 px-2.5 py-2 rounded-xl border transition-colors ${
           isSelected
-            ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+            ? 'bg-red-600/10 border-red-600/40 text-red-300'
             : 'bg-zinc-900/40 border-transparent hover:border-zinc-800 hover:bg-zinc-900 text-zinc-300'
         } ${!isVisible ? 'opacity-50' : ''}`}
       >
@@ -89,7 +89,7 @@ export function SectionTreeSidebar({
         >
           <Icon
             className={`w-4 h-4 shrink-0 ${
-              isSelected ? 'text-amber-400' : 'text-zinc-500 group-hover:text-zinc-300'
+              isSelected ? 'text-red-400' : 'text-zinc-500 group-hover:text-zinc-300'
             }`}
           />
           <span className="text-xs font-medium truncate">
@@ -146,7 +146,7 @@ export function SectionTreeSidebar({
               key={item.key}
               className={`group flex items-center gap-2 px-2.5 py-2 rounded-xl border transition-colors ${
                 isSelected
-                  ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                  ? 'bg-red-600/10 border-red-600/40 text-red-300'
                   : 'bg-zinc-900/40 border-transparent hover:border-zinc-800 hover:bg-zinc-900 text-zinc-300'
               } ${!item.isVisible ? 'opacity-50' : ''}`}
             >
@@ -158,7 +158,7 @@ export function SectionTreeSidebar({
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
                     isSelected
-                      ? 'text-amber-400'
+                      ? 'text-red-400'
                       : 'text-zinc-500 group-hover:text-zinc-300'
                   }`}
                 />

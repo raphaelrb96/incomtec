@@ -154,7 +154,7 @@ export default function AiAnalysisPage() {
           <button
             onClick={() => void loadData()}
             disabled={loading}
-            className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition disabled:opacity-50"
+            className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-2 rounded-xl bg-[#9b111e] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#7d0d18] transition disabled:opacity-50"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             Atualizar
@@ -163,7 +163,7 @@ export default function AiAnalysisPage() {
       }
     >
       <div className="space-y-5 max-w-[1600px] mx-auto">
-        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-2.5 text-[11px] text-amber-200/90">
+        <div className="rounded-xl border border-red-600/20 bg-red-600/5 px-4 py-2.5 text-[11px] text-red-200/90">
           <strong>Referência Cambial:</strong> Os valores em <strong>USD</strong> refletem o consumo exato de tokens na API. Os valores em <strong>BRL</strong> exibem margem de <strong>±30%</strong> (mín.–máx.) devido à oscilação do dólar, IOF e taxas de fatura.
         </div>
 
@@ -188,12 +188,12 @@ export default function AiAnalysisPage() {
           <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>Custo Médio / Chamada</span>
-              <Coins className="h-4 w-4 text-amber-400" />
+              <Coins className="h-4 w-4 text-red-400" />
             </div>
             <div className="mt-2 text-2xl font-bold text-white font-mono">
               ~ R$ {avgRange.base.toFixed(4)}
             </div>
-            <div className="mt-1 text-[11px] text-amber-300/90 font-mono">
+            <div className="mt-1 text-[11px] text-red-300/90 font-mono">
               Faixa: R$ {avgRange.min.toFixed(4)} – R$ {avgRange.max.toFixed(4)}
             </div>
             <div className="mt-0.5 text-[10px] text-zinc-500 font-mono">
@@ -204,7 +204,7 @@ export default function AiAnalysisPage() {
           <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>Total de Tokens</span>
-              <Cpu className="h-4 w-4 text-amber-400" />
+              <Cpu className="h-4 w-4 text-red-400" />
             </div>
             <div className="mt-2 text-2xl font-bold text-white font-mono">
               {summary.totalTokens.toLocaleString('pt-BR')}
@@ -253,7 +253,7 @@ export default function AiAnalysisPage() {
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="costBrl" name="Custo (R$)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="costBrl" name="Custo (R$)" fill="#9b111e" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -288,7 +288,7 @@ export default function AiAnalysisPage() {
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-amber-400" />
+              <Receipt className="h-4 w-4 text-red-400" />
               <h2 className="text-sm font-bold text-white">
                 Extrato Histórico de Usos
               </h2>
@@ -301,7 +301,7 @@ export default function AiAnalysisPage() {
           </div>
           <Link
             href="/ia/extrato"
-            className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition shrink-0"
+            className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl bg-[#9b111e] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#7d0d18] transition shrink-0"
           >
             Abrir Extrato Completo
             <ArrowRight className="h-3.5 w-3.5" />

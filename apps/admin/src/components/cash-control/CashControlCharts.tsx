@@ -84,7 +84,7 @@ export function CashControlCharts({
       <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 space-y-4">
         <div>
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Activity className="w-4 h-4 text-amber-400" />
+            <Activity className="w-4 h-4 text-red-400" />
             Tração Real de Caixa: Entradas × Saídas Pagas × Saldo
           </h3>
           <p className="text-[11px] text-zinc-400 mt-0.5">
@@ -110,8 +110,8 @@ export function CashControlCharts({
                     <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="gradSaldo" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#9b111e" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#9b111e" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
@@ -148,7 +148,7 @@ export function CashControlCharts({
                   type="monotone"
                   dataKey="saldoLiquido"
                   name="Saldo do Período"
-                  stroke="#f59e0b"
+                  stroke="#9b111e"
                   strokeWidth={2}
                   fill="url(#gradSaldo)"
                 />
@@ -215,7 +215,7 @@ export function CashControlCharts({
         <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 space-y-4">
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <PieIcon className="w-4 h-4 text-amber-400" />
+              <PieIcon className="w-4 h-4 text-red-400" />
               Composição de Saídas por Categoria
             </h3>
             <p className="text-[11px] text-zinc-400 mt-0.5">

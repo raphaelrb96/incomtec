@@ -225,7 +225,7 @@ export function BrandFormModal({
       onClose={onClose}
       title={editingBrand ? `Editar Marca — ${editingBrand.name}` : 'Nova Marca / Fabricante'}
       subtitle="Cadastre fabricantes oficiais e vincule aos departamentos do catálogo"
-      icon={<Award className="w-4 h-4 text-amber-400" />}
+      icon={<Award className="w-4 h-4 text-red-400" />}
       maxWidthClass="max-w-2xl"
       footer={
         <div className="flex items-center justify-between gap-3">
@@ -245,7 +245,7 @@ export function BrandFormModal({
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {editingBrand ? 'Salvar Alterações' : 'Cadastrar Marca'}
@@ -297,7 +297,7 @@ export function BrandFormModal({
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="Ex: Siemens, Omron, Texas Instruments"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
           <div>
@@ -309,7 +309,7 @@ export function BrandFormModal({
               value={code}
               onChange={(e) => setCode(normalizeBrandCode(e.target.value))}
               placeholder="SIEMENS"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono uppercase text-amber-300 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono uppercase text-red-300 focus:outline-none focus:border-red-600"
             />
           </div>
         </div>
@@ -319,7 +319,7 @@ export function BrandFormModal({
           <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
             Slug & URL Pública
           </label>
-          <div className="flex items-center rounded-xl bg-zinc-900 border border-zinc-800 overflow-hidden focus-within:border-amber-500">
+          <div className="flex items-center rounded-xl bg-zinc-900 border border-zinc-800 overflow-hidden focus-within:border-red-600">
             <span className="px-3 py-2 text-[11px] font-mono text-zinc-500 bg-zinc-950 border-r border-zinc-800 shrink-0">
               /marcas/
             </span>
@@ -343,7 +343,7 @@ export function BrandFormModal({
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               placeholder="Ex: Alemanha, Japão, EUA, Brasil"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
           <div>
@@ -355,7 +355,7 @@ export function BrandFormModal({
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
               placeholder="https://www.siemens.com"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono focus:outline-none focus:border-red-600"
             />
           </div>
         </div>
@@ -369,7 +369,7 @@ export function BrandFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="CLPs SIMATIC, inversores, sensores industriais e proteção elétrica..."
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
           />
         </div>
 
@@ -389,7 +389,7 @@ export function BrandFormModal({
                   className={cn(
                     'flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors',
                     active
-                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                      ? 'bg-red-600/15 border-red-600/40 text-red-300'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
                   )}
                 >
@@ -411,7 +411,7 @@ export function BrandFormModal({
               <button
                 type="button"
                 onClick={() => setDepartmentIds([])}
-                className="text-[11px] text-amber-400 hover:text-amber-300 cursor-pointer"
+                className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
               >
                 Limpar seleção
               </button>
@@ -425,7 +425,7 @@ export function BrandFormModal({
               value={deptSearch}
               onChange={(e) => setDeptSearch(e.target.value)}
               placeholder="Filtrar departamentos por nome, código ou sessão..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -440,7 +440,7 @@ export function BrandFormModal({
                   className={cn(
                     'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-left text-[11px] transition-colors cursor-pointer',
                     checked
-                      ? 'bg-amber-500/10 border-amber-500/40 text-amber-200'
+                      ? 'bg-red-600/10 border-red-600/40 text-red-200'
                       : 'bg-zinc-950/70 border-zinc-800/80 text-zinc-400 hover:border-zinc-700'
                   )}
                 >
@@ -448,7 +448,7 @@ export function BrandFormModal({
                     <span className="font-mono text-zinc-500 mr-1">[{dept.code}]</span>
                     {dept.name}
                   </span>
-                  {checked && <Check className="w-3 h-3 text-amber-400 shrink-0" />}
+                  {checked && <Check className="w-3 h-3 text-red-400 shrink-0" />}
                 </button>
               );
             })}
@@ -471,7 +471,7 @@ export function BrandFormModal({
                     );
                     setCategoryIds(nextIds);
                   }}
-                  className="text-[11px] text-amber-400 hover:text-amber-300 cursor-pointer"
+                  className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
                 >
                   Selecionar visíveis ({availableCategories.length})
                 </button>
@@ -495,7 +495,7 @@ export function BrandFormModal({
               value={catSearch}
               onChange={(e) => setCatSearch(e.target.value)}
               placeholder="Filtrar categorias por nome..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -515,7 +515,7 @@ export function BrandFormModal({
                     className={cn(
                       'px-2 py-1 rounded-lg border text-[11px] transition-colors cursor-pointer',
                       checked
-                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                        ? 'bg-red-600/15 border-red-600/40 text-red-300'
                         : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
                     )}
                   >
@@ -545,7 +545,7 @@ export function BrandFormModal({
                 type="checkbox"
                 checked={val}
                 onChange={(e) => setter(e.target.checked)}
-                className="accent-amber-500 w-4 h-4"
+                className="accent-red-600 w-4 h-4"
               />
             </label>
           ))}

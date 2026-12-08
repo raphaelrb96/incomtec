@@ -572,7 +572,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
             type="button"
             disabled={saving}
             onClick={() => handleSave(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer"
           >
             {saving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -600,7 +600,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                   className={cn(
                     'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer',
                     active
-                      ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                      ? 'bg-[#9b111e] text-white shadow-xs'
                       : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
                   )}
                 >
@@ -629,7 +629,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       value={partNumber}
                       onChange={(e) => setPartNumber(e.target.value)}
                       placeholder="Ex: 6ES7214-1AG40-0XB0"
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -641,7 +641,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       value={sku}
                       onChange={(e) => setSku(e.target.value)}
                       placeholder="Ex: INC-CLP-0105"
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                 </div>
@@ -655,16 +655,16 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ex: CPU SIMATIC S7-1200 1214C DC/DC/DC 14DI/10DO/2AI"
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-600"
                   />
                 </div>
 
                 {/* Alerta de Integridade Referencial (Marca / Departamento / Categoria removida ou inativa) */}
                 {hasTaxonomyOrBrandIssue && (
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex items-start gap-3">
-                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="rounded-xl border border-red-600/40 bg-red-600/10 p-3.5 flex items-start gap-3">
+                    <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                     <div className="space-y-1 text-xs">
-                      <p className="font-bold text-amber-300">
+                      <p className="font-bold text-red-300">
                         Vínculo órfão ou desativado detectado neste produto
                       </p>
                       <p className="text-zinc-300 leading-relaxed">
@@ -689,7 +689,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       searchPlaceholder="Buscar departamento..."
                       buttonClassName={cn(
                         'w-full justify-between',
-                        departmentIssue && 'border-amber-500/60 bg-amber-500/5 text-amber-200'
+                        departmentIssue && 'border-red-600/60 bg-red-600/5 text-red-200'
                       )}
                       options={activeDepartments.map((d) => ({
                         value: d.id,
@@ -697,7 +697,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       }))}
                     />
                     {departmentIssue && (
-                      <p className="text-[11px] text-amber-400 flex items-center gap-1 leading-snug">
+                      <p className="text-[11px] text-red-400 flex items-center gap-1 leading-snug">
                         <AlertTriangle className="w-3 h-3 shrink-0" />
                         <span>{departmentIssue.message}</span>
                       </p>
@@ -719,7 +719,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       searchPlaceholder="Buscar categoria..."
                       buttonClassName={cn(
                         'w-full justify-between',
-                        categoryIssue && 'border-amber-500/60 bg-amber-500/5 text-amber-200'
+                        categoryIssue && 'border-red-600/60 bg-red-600/5 text-red-200'
                       )}
                       options={availableCategories.map((c) => ({
                         value: c.id,
@@ -727,7 +727,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       }))}
                     />
                     {categoryIssue && (
-                      <p className="text-[11px] text-amber-400 flex items-center gap-1 leading-snug">
+                      <p className="text-[11px] text-red-400 flex items-center gap-1 leading-snug">
                         <AlertTriangle className="w-3 h-3 shrink-0" />
                         <span>{categoryIssue.message}</span>
                       </p>
@@ -773,7 +773,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       value={ncm}
                       onChange={(e) => setNcm(e.target.value)}
                       placeholder="8537.10.20"
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -785,7 +785,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       value={ean}
                       onChange={(e) => setEan(e.target.value)}
                       placeholder="4047623400141"
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -811,7 +811,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       type="text"
                       value={originCountry}
                       onChange={(e) => setOriginCountry(e.target.value)}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                 </div>
@@ -825,7 +825,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     value={shortDescription}
                     onChange={(e) => setShortDescription(e.target.value)}
                     placeholder="Resumo objetivo em até 140 caracteres..."
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-600"
                   />
                 </div>
 
@@ -838,7 +838,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Aplicações industriais, certificações, normas atendidas..."
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-600"
                   />
                 </div>
               </div>
@@ -850,12 +850,12 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                   <h2 className="text-sm font-bold text-white">
                     Tabela de Preços por Quantidade
                   </h2>
-                  <label className="inline-flex items-center gap-2 text-xs text-amber-300 font-semibold cursor-pointer select-none">
+                  <label className="inline-flex items-center gap-2 text-xs text-red-300 font-semibold cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={requiresQuoteOnly}
                       onChange={(e) => setRequiresQuoteOnly(e.target.checked)}
-                      className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                      className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                     />
                     <span>Somente Cotação (ocultar compra direta)</span>
                   </label>
@@ -880,7 +880,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                             : [{ minQuantity: 1, unitPrice: val }]
                         );
                       }}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono font-bold text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono font-bold text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -892,7 +892,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       min={1}
                       value={moq}
                       onChange={(e) => setMoq(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -904,7 +904,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                       min={1}
                       value={orderMultiple}
                       onChange={(e) => setOrderMultiple(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-red-600"
                     />
                   </div>
                 </div>
@@ -926,7 +926,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                           },
                         ])
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-semibold hover:bg-amber-500/25 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600/15 border border-red-600/35 text-red-300 text-xs font-semibold hover:bg-red-600/25 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Nova Faixa</span>
@@ -1025,7 +1025,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     <button
                       type="button"
                       onClick={handleLoadCategoryTemplate}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-semibold hover:bg-amber-500/25 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600/15 border border-red-600/35 text-red-300 text-xs font-semibold hover:bg-red-600/25 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Carregar Template da Categoria</span>
@@ -1038,7 +1038,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                           { name: '', value: '', unit: '', isFilterable: true },
                         ])
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-semibold hover:bg-amber-500/25 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600/15 border border-red-600/35 text-red-300 text-xs font-semibold hover:bg-red-600/25 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Novo Atributo</span>
@@ -1100,7 +1100,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                               next[idx] = { ...next[idx], isFilterable: e.target.checked };
                               setSpecifications(next);
                             }}
-                            className="rounded border-zinc-700 bg-zinc-950 text-amber-500"
+                            className="rounded border-zinc-700 bg-zinc-950 text-red-600"
                           />
                         </label>
                         <button
@@ -1128,9 +1128,9 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                 <button
                   type="button"
                   onClick={() => setMediaModalMode('gallery')}
-                  className="w-full border-2 border-dashed border-zinc-700 hover:border-amber-500/60 rounded-xl p-8 text-center bg-zinc-900/40 transition cursor-pointer"
+                  className="w-full border-2 border-dashed border-zinc-700 hover:border-red-600/60 rounded-xl p-8 text-center bg-zinc-900/40 transition cursor-pointer"
                 >
-                  <Upload className="w-8 h-8 text-amber-400 mx-auto mb-2" />
+                  <Upload className="w-8 h-8 text-red-400 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-zinc-200">
                     Abrir Biblioteca de Mídia (Imagens & Vídeos)
                   </p>
@@ -1193,7 +1193,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     <button
                       type="button"
                       onClick={() => setMediaModalMode('doc')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Selecionar / Enviar Anexo</span>
@@ -1208,7 +1208,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                           className="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs"
                         >
                           <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-amber-400" />
+                            <FileText className="w-4 h-4 text-red-400" />
                             <div>
                               <p className="font-semibold text-white">{doc.title}</p>
                               <p className="text-[10px] font-mono text-zinc-500 uppercase">
@@ -1281,7 +1281,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                         type="checkbox"
                         checked={allowBackorderPurchase}
                         onChange={(e) => setAllowBackorderPurchase(e.target.checked)}
-                        className="mt-0.5 rounded border-zinc-700 bg-zinc-950 text-amber-500"
+                        className="mt-0.5 rounded border-zinc-700 bg-zinc-950 text-red-600"
                       />
                       <span>
                         <strong className="block text-white">
@@ -1387,7 +1387,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                         setRelatedSkus((prev) => [...prev, newRelatedInput.trim().toUpperCase()]);
                         setNewRelatedInput('');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 text-xs font-semibold cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#9b111e] text-white text-xs font-semibold cursor-pointer"
                     >
                       Adicionar
                     </button>
@@ -1430,7 +1430,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                         setCrossRefSkus((prev) => [...prev, newCrossRefInput.trim().toUpperCase()]);
                         setNewCrossRefInput('');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#7d0d18] text-white text-xs font-semibold cursor-pointer"
                     >
                       Adicionar
                     </button>
@@ -1439,13 +1439,13 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                     {crossRefSkus.map((item) => (
                       <span
                         key={item}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 font-mono text-[11px] text-amber-200"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-600/10 border border-red-600/30 font-mono text-[11px] text-red-200"
                       >
                         {item}
                         <button
                           type="button"
                           onClick={() => setCrossRefSkus((prev) => prev.filter((x) => x !== item))}
-                          className="text-amber-300 hover:text-rose-400 cursor-pointer"
+                          className="text-red-300 hover:text-rose-400 cursor-pointer"
                         >
                           ×
                         </button>
@@ -1464,7 +1464,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
             <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Eye className="w-4 h-4 text-amber-400" />
+                  <Eye className="w-4 h-4 text-red-400" />
                   Prévia na Loja Pública (Cliente)
                 </span>
                 <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -1475,7 +1475,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
               {/* Simulação fiel do ProductCard claro da loja */}
               <div className="bg-white text-zinc-900 rounded-lg border border-zinc-200 p-4 space-y-3 shadow-lg">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[11px] font-bold text-amber-600 uppercase">
+                  <span className="text-[11px] font-bold text-red-700 uppercase">
                     {selectedManufacturerName}
                   </span>
                   <span
@@ -1520,7 +1520,7 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
 
                 <div className="pt-2 border-t border-zinc-100">
                   {requiresQuoteOnly ? (
-                    <div className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 text-center">
+                    <div className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded px-2.5 py-1.5 text-center">
                       Sob Consulta — Solicite Cotação B2B
                     </div>
                   ) : (
@@ -1560,13 +1560,13 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
                         'py-1.5 rounded text-center text-xs font-semibold flex items-center justify-center gap-1',
                         requiresQuoteOnly
                           ? 'bg-zinc-200 text-zinc-400'
-                          : 'bg-amber-500 text-zinc-950'
+                          : 'bg-[#9b111e] text-white'
                       )}
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       <span>Comprar</span>
                     </div>
-                    <div className="py-1.5 rounded bg-amber-600 text-white text-center text-xs font-semibold flex items-center justify-center gap-1">
+                    <div className="py-1.5 rounded bg-[#7d0d18] text-white text-center text-xs font-semibold flex items-center justify-center gap-1">
                       <FileText className="w-3.5 h-3.5" />
                       <span>Cotar</span>
                     </div>

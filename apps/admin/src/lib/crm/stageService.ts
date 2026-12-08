@@ -131,7 +131,7 @@ export async function initializeDefaultStages(
     },
     {
       name: 'Apresentação / Cotação',
-      color: '#f59e0b',
+      color: '#9b111e',
       order: 2,
       metaConversionEventName: 'InitiateCheckout',
       googleConversionEventName: 'qualify_lead',

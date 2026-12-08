@@ -36,7 +36,7 @@ export function TrustBarEditor({ value, onChange }: TrustBarEditorProps) {
             key={item.id || idx}
             className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2.5"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-red-400">
               Card #{idx + 1}
             </p>
 

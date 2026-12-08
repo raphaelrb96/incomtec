@@ -150,7 +150,7 @@ function AdminChrome({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Pesquisar pedidos, cotações, produtos, clientes..."
-                className="w-full bg-zinc-900/80 hover:bg-zinc-900 focus:bg-zinc-900 border border-zinc-800 focus:border-amber-500/60 rounded-lg pl-9 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-amber-500/40 transition"
+                className="w-full bg-zinc-900/80 hover:bg-zinc-900 focus:bg-zinc-900 border border-zinc-800 focus:border-red-600/60 rounded-lg pl-9 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-red-600/40 transition"
               />
             </div>
           </form>
@@ -162,7 +162,7 @@ function AdminChrome({
               href="/pesquisa"
               title="Pesquisar no sistema"
               aria-label="Pesquisar no sistema"
-              className="md:hidden p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-amber-500/50 transition cursor-pointer"
+              className="md:hidden p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-red-600/50 transition cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </Link>
@@ -173,12 +173,12 @@ function AdminChrome({
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Mudar para Tema Claro' : 'Mudar para Tema Escuro'}
               aria-label="Alternar tema claro e escuro"
-              className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-amber-500/50 transition cursor-pointer"
+              className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-red-600/50 transition cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
+                <Sun className="w-4 h-4 text-red-400" />
               ) : (
-                <Moon className="w-4 h-4 text-amber-500" />
+                <Moon className="w-4 h-4 text-red-600" />
               )}
             </button>
 
@@ -233,8 +233,8 @@ function AdminChrome({
                                 n.severity === 'critical'
                                   ? 'text-rose-300'
                                   : n.severity === 'warning'
-                                  ? 'text-amber-300'
-                                  : 'text-amber-300'
+                                  ? 'text-red-300'
+                                  : 'text-red-300'
                               )}
                             >
                               {n.title}

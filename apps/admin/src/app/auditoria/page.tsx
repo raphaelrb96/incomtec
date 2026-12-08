@@ -26,11 +26,11 @@ const ACTION_META: Record<string, { label: string; style: string }> = {
   },
   price_override: {
     label: 'Ajuste Preço',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    style: 'bg-red-600/15 text-red-300 border-red-600/30',
   },
   status_change: {
     label: 'Mudança Status',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    style: 'bg-red-600/15 text-red-300 border-red-600/30',
   },
   update: {
     label: 'Atualização',
@@ -171,9 +171,9 @@ export default function AuditLogsPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedDiffLog(log)}
-                    className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 hover:border-amber-500/50 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer transition shrink-0"
+                    className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 hover:border-red-600/50 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer transition shrink-0"
                   >
-                    <Eye className="w-3.5 h-3.5 text-amber-400" />
+                    <Eye className="w-3.5 h-3.5 text-red-400" />
                     <span>Ver Comparativo</span>
                   </button>
                 </div>
@@ -189,7 +189,7 @@ export default function AuditLogsPage() {
           <div className="bg-zinc-950 border border-zinc-800 rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-amber-400" />
+                <ShieldAlert className="w-4 h-4 text-red-400" />
                 <div>
                   <h3 className="text-sm font-bold text-white">Comparativo da Alteração</h3>
                   <p className="text-[11px] font-mono text-zinc-400">

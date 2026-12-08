@@ -89,7 +89,7 @@ const IMAGE_PROMPT_TEMPLATES: AiPromptTemplate[] = [
     description: 'Ícone vetorial limpo para categorias e navegação',
     aspectRatio: '1:1',
     prompt:
-      'Ícone emblema vetorial plano e minimalista ultra limpo representando [TEMA / CATEGORIA INDUSTRIAL], centralizado sobre fundo sólido em grafite escuro fosco, precisão geométrica de linha contínua, acabamentos em prata metálica e detalhes em dourado âmbar quente (#F59E0B), iconografia moderna de interface industrial B2B, bordas nítidas e simetria equilibrada, sem texto, sem letras, sem números, sem marcas d’água.',
+      'Ícone emblema vetorial plano e minimalista ultra limpo representando [TEMA / CATEGORIA INDUSTRIAL], centralizado sobre fundo sólido em grafite escuro fosco, precisão geométrica de linha contínua, acabamentos em prata metálica e detalhes em dourado âmbar quente (#9b111e), iconografia moderna de interface industrial B2B, bordas nítidas e simetria equilibrada, sem texto, sem letras, sem números, sem marcas d’água.',
   },
   {
     id: 'ilustracao_3d',
@@ -512,7 +512,7 @@ export function MediaStudioPanel({
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               placeholder="Ex: Logo Oficial Siemens"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -526,7 +526,7 @@ export function MediaStudioPanel({
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
                 placeholder="geral, produtos, site-builder"
-                className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600"
               />
             </div>
           )}
@@ -580,7 +580,7 @@ export function MediaStudioPanel({
           type="button"
           disabled={uploading}
           onClick={() => fileInputRef.current?.click()}
-          className="w-full py-6 rounded-xl border-2 border-dashed border-zinc-700 hover:border-amber-500/60 bg-zinc-950/80 flex flex-col items-center justify-center gap-1.5 text-xs font-semibold text-amber-300 transition-colors cursor-pointer disabled:opacity-50"
+          className="w-full py-6 rounded-xl border-2 border-dashed border-zinc-700 hover:border-red-600/60 bg-zinc-950/80 flex flex-col items-center justify-center gap-1.5 text-xs font-semibold text-red-300 transition-colors cursor-pointer disabled:opacity-50"
         >
           {uploading ? (
             <>
@@ -606,14 +606,14 @@ export function MediaStudioPanel({
   }
 
   return (
-    <div className="p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 via-zinc-900/70 to-zinc-950 space-y-3.5">
+    <div className="p-4 rounded-2xl border border-red-600/30 bg-gradient-to-b from-red-600/10 via-zinc-900/70 to-zinc-950 space-y-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
-            <Wand2 className="w-3.5 h-3.5 text-amber-400" />
+          <div className="w-7 h-7 rounded-lg bg-red-600/20 border border-red-600/40 flex items-center justify-center">
+            <Wand2 className="w-3.5 h-3.5 text-red-400" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-amber-300">
+            <h4 className="text-xs font-bold text-red-300">
               Estúdio de Geração com Inteligência Artificial
             </h4>
             <p className="text-[11px] text-zinc-400">
@@ -633,10 +633,10 @@ export function MediaStudioPanel({
       </div>
 
       {aiContext?.entityName && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-600/10 border border-red-600/25">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="text-[11px] text-amber-200 truncate">
+            <Sparkles className="w-3.5 h-3.5 text-red-400 shrink-0" />
+            <span className="text-[11px] text-red-200 truncate">
               Contexto aplicado: <strong className="text-white">{CONTEXT_LABELS[aiContext.entityType]}</strong> — {aiContext.entityName}
               {aiContext.secondaryName ? ` (${aiContext.secondaryName})` : ''}
             </span>
@@ -648,7 +648,7 @@ export function MediaStudioPanel({
                 const tpl = activePromptTemplates.find((t) => t.id === aiTemplateId);
                 if (tpl) setAiPrompt(applyAiContextToPrompt(tpl.prompt, aiContext));
               }}
-              className="text-[10px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer shrink-0"
+              className="text-[10px] font-semibold text-red-300 hover:text-red-200 underline underline-offset-2 cursor-pointer shrink-0"
             >
               Reaplicar contexto
             </button>
@@ -815,7 +815,7 @@ export function MediaStudioPanel({
             value={aiAssetName}
             onChange={(e) => setAiAssetName(e.target.value)}
             placeholder="Opcional..."
-            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
           />
         </div>
       </div>
@@ -830,7 +830,7 @@ export function MediaStudioPanel({
             value={folder}
             onChange={(e) => setFolder(e.target.value)}
             placeholder="geral, produtos, site-builder"
-            className="w-full sm:w-64 px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500"
+            className="w-full sm:w-64 px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600"
           />
         </div>
       )}
@@ -862,7 +862,7 @@ export function MediaStudioPanel({
                 className={cn(
                   'inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold transition-colors cursor-pointer',
                   refSourceType === key
-                    ? 'bg-amber-500 text-zinc-950'
+                    ? 'bg-[#9b111e] text-white'
                     : 'text-zinc-400 hover:text-zinc-200'
                 )}
               >
@@ -883,12 +883,12 @@ export function MediaStudioPanel({
                   className={cn(
                     'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer',
                     refPickerOpen
-                      ? 'bg-zinc-900 border-amber-500/60 text-amber-300'
+                      ? 'bg-zinc-900 border-red-600/60 text-red-300'
                       : 'bg-zinc-900/90 border-zinc-800 hover:border-zinc-700 text-zinc-200'
                   )}
                 >
                   <span className="inline-flex items-center gap-2 truncate">
-                    <FolderOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <FolderOpen className="w-3.5 h-3.5 text-red-400 shrink-0" />
                     <span className="truncate">
                       {refImageLabel
                         ? `Selecionada: ${refImageLabel}`
@@ -909,7 +909,7 @@ export function MediaStudioPanel({
                         value={refSearch}
                         onChange={(e) => setRefSearch(e.target.value)}
                         placeholder="Filtrar imagens da biblioteca por nome ou pasta..."
-                        className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
                       />
                     </div>
 
@@ -945,8 +945,8 @@ export function MediaStudioPanel({
                                 className={cn(
                                   'group relative rounded-lg overflow-hidden border text-left transition-all cursor-pointer bg-zinc-950',
                                   isSelected
-                                    ? 'border-amber-500 ring-2 ring-amber-500/30'
-                                    : 'border-zinc-800 hover:border-amber-500/50'
+                                    ? 'border-red-600 ring-2 ring-red-600/30'
+                                    : 'border-zinc-800 hover:border-red-600/50'
                                 )}
                               >
                                 <div className="aspect-square w-full bg-zinc-950 overflow-hidden relative">
@@ -956,7 +956,7 @@ export function MediaStudioPanel({
                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                   />
                                   {isSelected && (
-                                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center">
+                                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#9b111e] text-white flex items-center justify-center">
                                       <Check className="w-2.5 h-2.5" />
                                     </span>
                                   )}
@@ -984,7 +984,7 @@ export function MediaStudioPanel({
                   setRefImageLabel('URL Pública Externa');
                 }}
                 placeholder="https://exemplo.com/imagem-referencia.png"
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
               />
             )}
 
@@ -1012,7 +1012,7 @@ export function MediaStudioPanel({
                 <button
                   type="button"
                   onClick={() => refLocalInputRef.current?.click()}
-                  className="w-full px-3 py-2 rounded-xl border border-dashed border-zinc-700 hover:border-amber-500/50 bg-zinc-900/60 text-xs font-medium text-amber-300 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-dashed border-zinc-700 hover:border-red-600/50 bg-zinc-900/60 text-xs font-medium text-red-300 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Selecionar imagem local como referência (PNG/JPG/WebP)
@@ -1022,7 +1022,7 @@ export function MediaStudioPanel({
           </div>
 
           {refImageUrl && (
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-amber-500/30 shrink-0">
+            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-red-600/30 shrink-0">
               <img
                 src={refImageUrl}
                 alt="Referência"
@@ -1057,7 +1057,7 @@ export function MediaStudioPanel({
             ? 'Descreva a cena, movimento de câmera e iluminação do vídeo em detalhes...'
             : 'Descreva em detalhes a imagem que a IA deve criar...'
         }
-        className="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+        className="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1096,7 +1096,7 @@ export function MediaStudioPanel({
           type="button"
           disabled={aiGenerating}
           onClick={handleGenerateAi}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
         >
           {aiGenerating ? (
             <>
@@ -1113,7 +1113,7 @@ export function MediaStudioPanel({
       </div>
 
       {aiPreview && (
-        <div className="p-3 rounded-xl bg-zinc-950 border border-amber-500/40 flex flex-col sm:flex-row items-center gap-4">
+        <div className="p-3 rounded-xl bg-zinc-950 border border-red-600/40 flex flex-col sm:flex-row items-center gap-4">
           {aiPreview.mediaKind === 'video' ? (
             <video
               src={`data:${aiPreview.mimeType};base64,${aiPreview.base64}`}

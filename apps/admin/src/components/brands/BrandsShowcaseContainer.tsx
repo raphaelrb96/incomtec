@@ -73,7 +73,7 @@ function BrandLogoThumbnail({
           className={cn('w-full h-full object-contain bg-white', paddingClass)}
         />
       ) : (
-        <span className="text-xs font-black tracking-tight text-amber-400">
+        <span className="text-xs font-black tracking-tight text-red-400">
           {(brand.code || brand.name).slice(0, 3).toUpperCase()}
         </span>
       )}
@@ -237,8 +237,8 @@ export function BrandsShowcaseContainer({
             </p>
             <p className="text-2xl font-bold text-white mt-1">{metrics.total}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-            <Award className="w-5 h-5 text-amber-400" />
+          <div className="w-10 h-10 rounded-xl bg-red-600/10 border border-red-600/30 flex items-center justify-center">
+            <Award className="w-5 h-5 text-red-400" />
           </div>
         </div>
 
@@ -271,10 +271,10 @@ export function BrandsShowcaseContainer({
             <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
               Em Destaque
             </p>
-            <p className="text-2xl font-bold text-amber-300 mt-1">{metrics.featured}</p>
+            <p className="text-2xl font-bold text-red-300 mt-1">{metrics.featured}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-amber-300" />
+          <div className="w-10 h-10 rounded-xl bg-red-600/10 border border-red-600/30 flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-red-300" />
           </div>
         </div>
 
@@ -286,21 +286,21 @@ export function BrandsShowcaseContainer({
           className={cn(
             'text-left bg-zinc-950 rounded-2xl p-4 flex items-center justify-between transition-all cursor-pointer border',
             statusFilter === 'attention'
-              ? 'border-amber-400 ring-2 ring-amber-500/30 bg-amber-500/5'
-              : 'border-amber-500/30 hover:border-amber-400/60'
+              ? 'border-red-400 ring-2 ring-red-600/30 bg-red-600/5'
+              : 'border-red-600/30 hover:border-red-400/60'
           )}
         >
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">
+            <p className="text-[11px] uppercase tracking-wider text-red-300 font-semibold">
               Requer atenção
             </p>
-            <p className="text-2xl font-bold text-amber-400 mt-1">{metrics.attention}</p>
+            <p className="text-2xl font-bold text-red-400 mt-1">{metrics.attention}</p>
             <p className="text-[10px] text-zinc-500 mt-0.5">
               {statusFilter === 'attention' ? 'Filtro ativo (clique p/ limpar)' : 'Logos públicas para validar'}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5 text-amber-400" />
+          <div className="w-10 h-10 rounded-xl bg-red-600/10 border border-red-600/30 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-5 h-5 text-red-400" />
           </div>
         </button>
       </div>
@@ -320,7 +320,7 @@ export function BrandsShowcaseContainer({
               className={cn(
                 'p-1.5 rounded-lg transition-colors cursor-pointer',
                 viewMode === 'grid'
-                  ? 'bg-amber-500 text-zinc-950'
+                  ? 'bg-[#9b111e] text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
               )}
             >
@@ -333,7 +333,7 @@ export function BrandsShowcaseContainer({
               className={cn(
                 'p-1.5 rounded-lg transition-colors cursor-pointer',
                 viewMode === 'list'
-                  ? 'bg-amber-500 text-zinc-950'
+                  ? 'bg-[#9b111e] text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
               )}
             >
@@ -350,7 +350,7 @@ export function BrandsShowcaseContainer({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar marca, código ou depto..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -405,9 +405,9 @@ export function BrandsShowcaseContainer({
             options={[
               { value: 'active', label: 'Ativas', dotColor: '#10b981' },
               { value: 'inactive', label: 'Inativas', dotColor: '#71717a' },
-              { value: 'attention', label: 'Requer atenção (Logo Pública)', dotColor: '#f59e0b' },
+              { value: 'attention', label: 'Requer atenção (Logo Pública)', dotColor: '#9b111e' },
               { value: 'authorized', label: 'Distribuidor Autorizado', dotColor: '#38bdf8' },
-              { value: 'featured', label: 'Em Destaque', dotColor: '#f59e0b' },
+              { value: 'featured', label: 'Em Destaque', dotColor: '#9b111e' },
             ]}
           />
         </div>
@@ -421,7 +421,7 @@ export function BrandsShowcaseContainer({
           <button
             type="button"
             onClick={onCreateBrand}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Cadastrar Nova Marca
@@ -449,7 +449,7 @@ export function BrandsShowcaseContainer({
                         {brand.name}
                       </h3>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-amber-300">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-red-300">
                           {brand.code || 'BRAND'}
                         </span>
                         <span className="text-[11px] text-zinc-500 truncate">
@@ -470,17 +470,17 @@ export function BrandsShowcaseContainer({
                 </div>
 
                 {brand.logoUrl && brand.logoIsExternal && (
-                  <div className="rounded-xl border border-amber-500/35 border-l-2 border-l-amber-400 bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-zinc-950 p-3 space-y-2.5">
+                  <div className="rounded-xl border border-red-600/35 border-l-2 border-l-red-400 bg-gradient-to-br from-red-600/10 via-red-600/5 to-zinc-950 p-3 space-y-2.5">
                     <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
+                      <div className="w-6 h-6 rounded-lg bg-red-600/20 border border-red-600/40 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="w-3.5 h-3.5 text-red-300" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
-                          <p className="text-[11px] font-bold text-amber-200 leading-tight">
+                          <p className="text-[11px] font-bold text-red-200 leading-tight">
                             Logo Pública
                           </p>
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-zinc-950/90 border border-amber-500/25 text-amber-300 truncate max-w-[120px]">
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-zinc-950/90 border border-red-600/25 text-red-300 truncate max-w-[120px]">
                             {(() => {
                               try {
                                 return new URL(brand.logoUrl).hostname.replace(/^www\./, '');
@@ -515,7 +515,7 @@ export function BrandsShowcaseContainer({
                         onClick={() => setReplaceLogoBrand(brand)}
                         className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-100 text-[10px] font-bold cursor-pointer disabled:opacity-50 transition"
                       >
-                        <FolderOpen className="w-3 h-3 text-amber-400" />
+                        <FolderOpen className="w-3 h-3 text-red-400" />
                         <span>Substituir</span>
                       </button>
                     </div>
@@ -540,7 +540,7 @@ export function BrandsShowcaseContainer({
                       </span>
                     ))}
                     {brand.departmentNames.length > 3 && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-red-600/10 border border-red-600/30 text-red-300">
                         +{brand.departmentNames.length - 3} deptos
                       </span>
                     )}
@@ -573,11 +573,11 @@ export function BrandsShowcaseContainer({
                     className={cn(
                       'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full border cursor-pointer transition',
                       brand.isFeatured
-                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                        : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-amber-300'
+                        ? 'bg-red-600/15 border-red-600/40 text-red-300'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-red-300'
                     )}
                   >
-                    <Star className={cn('w-3 h-3', brand.isFeatured && 'fill-amber-400 text-amber-400')} />
+                    <Star className={cn('w-3 h-3', brand.isFeatured && 'fill-red-400 text-red-400')} />
                     <span>{brand.isFeatured ? 'Destaque' : 'Destacar'}</span>
                   </button>
                   {!brand.isActive && (
@@ -597,7 +597,7 @@ export function BrandsShowcaseContainer({
                     type="button"
                     onClick={() => onEditBrand(brand)}
                     title="Editar marca"
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-900 cursor-pointer"
+                    className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-900 cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -643,7 +643,7 @@ export function BrandsShowcaseContainer({
                             {brand.name}
                           </span>
                           {brand.logoUrl && brand.logoIsExternal && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-amber-300 font-medium">
+                            <span className="inline-flex items-center gap-1 text-[10px] text-red-300 font-medium">
                               <AlertTriangle className="w-3 h-3" />
                               Logo Pública • Requer validação
                             </span>
@@ -702,7 +702,7 @@ export function BrandsShowcaseContainer({
                               title="Substituir pela Biblioteca de Mídia"
                               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
                             >
-                              <FolderOpen className="w-3 h-3 text-amber-400" />
+                              <FolderOpen className="w-3 h-3 text-red-400" />
                               <span>Substituir</span>
                             </button>
                           </>
@@ -725,16 +725,16 @@ export function BrandsShowcaseContainer({
                           className={cn(
                             'p-1.5 rounded-lg cursor-pointer transition',
                             brand.isFeatured
-                              ? 'text-amber-400 bg-amber-500/10'
-                              : 'text-zinc-500 hover:text-amber-400 hover:bg-zinc-900'
+                              ? 'text-red-400 bg-red-600/10'
+                              : 'text-zinc-500 hover:text-red-400 hover:bg-zinc-900'
                           )}
                         >
-                          <Star className={cn('w-3.5 h-3.5', brand.isFeatured && 'fill-amber-400')} />
+                          <Star className={cn('w-3.5 h-3.5', brand.isFeatured && 'fill-red-400')} />
                         </button>
                         <button
                           type="button"
                           onClick={() => onEditBrand(brand)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-900 cursor-pointer"
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-900 cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>

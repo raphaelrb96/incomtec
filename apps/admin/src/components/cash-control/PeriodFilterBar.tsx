@@ -60,11 +60,11 @@ export function PeriodFilterBar({ value, onChange, align = 'right' }: PeriodFilt
         className={cn(
           'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer',
           open
-            ? 'bg-zinc-900 border-amber-500/60 text-white'
+            ? 'bg-zinc-900 border-red-600/60 text-white'
             : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700 text-zinc-200'
         )}
       >
-        <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+        <Calendar className="w-3.5 h-3.5 text-red-400 shrink-0" />
         <span className="truncate max-w-[180px]">{currentLabel}</span>
         <ChevronDown
           className={cn('w-3.5 h-3.5 text-zinc-400 transition-transform', open && 'rotate-180')}
@@ -97,12 +97,12 @@ export function PeriodFilterBar({ value, onChange, align = 'right' }: PeriodFilt
                 className={cn(
                   'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer',
                   active
-                    ? 'bg-amber-500/15 text-amber-300 font-semibold'
+                    ? 'bg-red-600/15 text-red-300 font-semibold'
                     : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
                 )}
               >
                 <span>{opt.label}</span>
-                {active && <Check className="w-3.5 h-3.5 text-amber-400" />}
+                {active && <Check className="w-3.5 h-3.5 text-red-400" />}
               </button>
             );
           })}
@@ -119,7 +119,7 @@ export function PeriodFilterBar({ value, onChange, align = 'right' }: PeriodFilt
                   onChange={(e) =>
                     onChange({ ...value, preset: 'custom', customStart: e.target.value })
                   }
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-amber-500/60"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-red-600/60"
                 />
               </div>
               <div className="space-y-1">
@@ -132,13 +132,13 @@ export function PeriodFilterBar({ value, onChange, align = 'right' }: PeriodFilt
                   onChange={(e) =>
                     onChange({ ...value, preset: 'custom', customEnd: e.target.value })
                   }
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-amber-500/60"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-red-600/60"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-[11px] font-bold cursor-pointer"
+                className="w-full py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-[11px] font-bold cursor-pointer"
               >
                 Aplicar Período
               </button>

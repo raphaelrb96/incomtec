@@ -134,7 +134,7 @@ export default function ReportsBiPage() {
               toast.info('Preparando PDF consolidado...');
               window.print();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>PDF</span>
@@ -161,7 +161,7 @@ export default function ReportsBiPage() {
               <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 space-y-4">
                 <div>
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-amber-400" />
+                    <Layers className="w-4 h-4 text-red-400" />
                     Cotado × Convertido por Departamento
                   </h3>
                   <p className="text-[11px] text-zinc-400">
@@ -189,7 +189,7 @@ export default function ReportsBiPage() {
                         formatter={(val: unknown) => formatCurrency(Number(val ?? 0))}
                       />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <Bar dataKey="cotado" name="Volume Cotado" fill="#f59e0b" radius={[5, 5, 0, 0]} />
+                      <Bar dataKey="cotado" name="Volume Cotado" fill="#9b111e" radius={[5, 5, 0, 0]} />
                       <Bar dataKey="convertido" name="Convertido em Pedido" fill="#10b981" radius={[5, 5, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -200,7 +200,7 @@ export default function ReportsBiPage() {
               <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 space-y-4">
                 <div>
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Factory className="w-4 h-4 text-amber-400" />
+                    <Factory className="w-4 h-4 text-red-400" />
                     Faturamento por Fabricante Homologado
                   </h3>
                   <p className="text-[11px] text-zinc-400">
@@ -239,7 +239,7 @@ export default function ReportsBiPage() {
                         }}
                         formatter={(val: unknown) => [formatCurrency(Number(val ?? 0)), 'Receita']}
                       />
-                      <Bar dataKey="revenue" fill="#f59e0b" radius={[0, 6, 6, 0]} barSize={22} />
+                      <Bar dataKey="revenue" fill="#9b111e" radius={[0, 6, 6, 0]} barSize={22} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

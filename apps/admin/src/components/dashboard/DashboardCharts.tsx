@@ -35,7 +35,7 @@ interface DashboardChartsProps {
   quotesBySegment: SegmentPoint[];
 }
 
-const SEGMENT_COLORS = ['#f59e0b', '#ea580c', '#fbbf24', '#10b981', '#a1a1aa'];
+const SEGMENT_COLORS = ['#9b111e', '#ea580c', '#dc2626', '#10b981', '#a1a1aa'];
 
 function formatCompactCurrency(value: number) {
   if (value >= 1_000_000) return `R$ ${(value / 1_000_000).toFixed(1)}M`;
@@ -61,7 +61,7 @@ export function DashboardCharts({ salesTimeline, quotesBySegment }: DashboardCha
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-amber-400" />
+              <TrendingUp className="w-4 h-4 text-red-400" />
               Evolução Comercial: Faturado vs. Cotado
             </h3>
             <p className="text-[11px] text-zinc-400 mt-0.5">
@@ -116,8 +116,8 @@ export function DashboardCharts({ salesTimeline, quotesBySegment }: DashboardCha
                     <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="gradCotado" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#9b111e" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#9b111e" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
@@ -155,7 +155,7 @@ export function DashboardCharts({ salesTimeline, quotesBySegment }: DashboardCha
                   <Area
                     type="monotone"
                     dataKey="cotado"
-                    stroke="#f59e0b"
+                    stroke="#9b111e"
                     strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#gradCotado)"
@@ -181,7 +181,7 @@ export function DashboardCharts({ salesTimeline, quotesBySegment }: DashboardCha
       <div className="bg-zinc-950 rounded-xl border border-zinc-800/90 p-5 flex flex-col justify-between">
         <div className="mb-5">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Factory className="w-4 h-4 text-amber-400" />
+            <Factory className="w-4 h-4 text-red-400" />
             Demanda por Setor Industrial
           </h3>
           <p className="text-[11px] text-zinc-400 mt-0.5">

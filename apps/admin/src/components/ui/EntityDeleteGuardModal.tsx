@@ -138,8 +138,8 @@ export function EntityDeleteGuardModal({
       >
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-zinc-800 bg-zinc-900/60">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-4 h-4 text-amber-400" />
+            <div className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-600/30 flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-4 h-4 text-red-400" />
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-zinc-100">
@@ -161,7 +161,7 @@ export function EntityDeleteGuardModal({
         <div className="p-5 space-y-4">
           {checking ? (
             <div className="flex items-center justify-center py-8 gap-2 text-xs text-zinc-400">
-              <Loader2 className="w-5 h-5 animate-spin text-amber-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-red-400" />
               Verificando vínculos em produtos, categorias e marcas...
             </div>
           ) : !usage ? (
@@ -174,17 +174,17 @@ export function EntityDeleteGuardModal({
               <div
                 className={`p-3.5 rounded-xl border space-y-2 ${
                   hasAnyLink
-                    ? 'bg-amber-500/10 border-amber-500/30'
+                    ? 'bg-red-600/10 border-red-600/30'
                     : 'bg-emerald-500/10 border-emerald-500/30'
                 }`}
               >
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <AlertTriangle
                     className={`w-4 h-4 shrink-0 ${
-                      hasAnyLink ? 'text-amber-400' : 'text-emerald-400'
+                      hasAnyLink ? 'text-red-400' : 'text-emerald-400'
                     }`}
                   />
-                  <span className={hasAnyLink ? 'text-amber-200' : 'text-emerald-200'}>
+                  <span className={hasAnyLink ? 'text-red-200' : 'text-emerald-200'}>
                     {hasAnyLink
                       ? `Trava de Integridade: ${usage.totalAffected} vínculo(s) ativo(s) encontrado(s)`
                       : 'Nenhum vínculo encontrado — exclusão segura'}
@@ -196,19 +196,19 @@ export function EntityDeleteGuardModal({
                     {usage.productCount > 0 && (
                       <div className="px-2.5 py-1.5 rounded-lg bg-zinc-950/80 border border-zinc-800">
                         Produtos no catálogo:{' '}
-                        <strong className="text-amber-300">{usage.productCount}</strong>
+                        <strong className="text-red-300">{usage.productCount}</strong>
                       </div>
                     )}
                     {usage.pipelineCount > 0 && (
                       <div className="px-2.5 py-1.5 rounded-lg bg-zinc-950/80 border border-zinc-800">
                         Itens na importação:{' '}
-                        <strong className="text-amber-300">{usage.pipelineCount}</strong>
+                        <strong className="text-red-300">{usage.pipelineCount}</strong>
                       </div>
                     )}
                     {usage.childCategoryCount > 0 && (
                       <div className="px-2.5 py-1.5 rounded-lg bg-zinc-950/80 border border-zinc-800">
                         Categorias filhas:{' '}
-                        <strong className="text-amber-300">
+                        <strong className="text-red-300">
                           {usage.childCategoryCount}
                         </strong>
                       </div>
@@ -216,7 +216,7 @@ export function EntityDeleteGuardModal({
                     {usage.brandCount > 0 && (
                       <div className="px-2.5 py-1.5 rounded-lg bg-zinc-950/80 border border-zinc-800">
                         Marcas referenciadas:{' '}
-                        <strong className="text-amber-300">{usage.brandCount}</strong>
+                        <strong className="text-red-300">{usage.brandCount}</strong>
                       </div>
                     )}
                   </div>
@@ -247,7 +247,7 @@ export function EntityDeleteGuardModal({
                     {submitting === 'deactivate' ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                      <EyeOff className="w-3.5 h-3.5 text-red-400" />
                     )}
                     Desativar
                   </button>
@@ -258,7 +258,7 @@ export function EntityDeleteGuardModal({
               {requiresTarget && (
                 <div className="p-3.5 rounded-xl bg-zinc-900/40 border border-zinc-800 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
-                    <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
+                    <ArrowRightLeft className="w-3.5 h-3.5 text-red-400" />
                     Migrar vínculos antes de excluir
                   </div>
                   <p className="text-[11px] text-zinc-400">

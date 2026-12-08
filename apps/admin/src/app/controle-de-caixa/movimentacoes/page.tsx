@@ -296,7 +296,7 @@ function CashLedgerContent() {
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Adicionar Movimentação</span>
@@ -356,12 +356,12 @@ function CashLedgerContent() {
               </p>
               <p className="text-sm font-black font-mono text-white mt-1">
                 {formatCurrency(summary.paidOutTotal)}{' '}
-                <span className="text-amber-400 text-xs font-semibold">
+                <span className="text-red-400 text-xs font-semibold">
                   / {formatCurrency(summary.pendingOutTotal)} pend.
                 </span>
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-lg bg-red-600/10 text-red-400">
               <Wallet className="w-5 h-5" />
             </div>
           </div>
@@ -388,7 +388,7 @@ function CashLedgerContent() {
                   className={cn(
                     'px-2.5 py-1 rounded-md transition cursor-pointer',
                     directionFilter === opt.id
-                      ? 'bg-amber-500 text-zinc-950'
+                      ? 'bg-[#9b111e] text-white'
                       : 'text-zinc-400 hover:text-white'
                   )}
                 >
@@ -406,7 +406,7 @@ function CashLedgerContent() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar descrição, sócio, fornecedor, OC..."
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-red-600/60"
               />
             </div>
 
@@ -511,7 +511,7 @@ function CashLedgerContent() {
                             'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer disabled:opacity-50',
                             isPaid
                               ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+                              : 'bg-red-600/15 text-red-300 border-red-600/30 hover:bg-red-600/25'
                           )}
                         >
                           {isPaid ? (
@@ -539,7 +539,7 @@ function CashLedgerContent() {
                           <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-zinc-400">
                             {entry.counterparty && <span>{entry.counterparty}</span>}
                             {entry.relatedOrderNumber && (
-                              <span className="font-mono text-amber-400">
+                              <span className="font-mono text-red-400">
                                 {entry.relatedOrderNumber}
                               </span>
                             )}
@@ -602,7 +602,7 @@ function CashLedgerContent() {
                           disabled={busyId === entry.id}
                           onClick={() => handleOpenEdit(entry)}
                           title="Editar movimentação"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-amber-400 hover:border-amber-500/40 text-xs font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-red-400 hover:border-red-600/40 text-xs font-semibold transition cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           <span>Editar</span>

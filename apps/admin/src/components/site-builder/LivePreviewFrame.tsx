@@ -80,7 +80,7 @@ export function LivePreviewFrame({ device, refreshSignal = 0 }: LivePreviewFrame
             type="button"
             onClick={() => setContentZoom(DEFAULT_CONTENT_ZOOM)}
             title="Resetar zoom do conteúdo para 80%"
-            className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-400 shrink-0 transition-colors"
+            className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-red-400 shrink-0 transition-colors"
           >
             {Math.round(contentZoom * 100)}%
           </button>
@@ -116,7 +116,7 @@ export function LivePreviewFrame({ device, refreshSignal = 0 }: LivePreviewFrame
             target="_blank"
             rel="noopener noreferrer"
             title="Abrir preview em nova aba"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </a>

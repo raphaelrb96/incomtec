@@ -133,8 +133,8 @@ export function DynamicHero() {
 
   return (
     <section
-      style={{ backgroundColor: theme.surfaceDark || '#fafaf9', color: theme.textPrimary || '#18181b' }}
-      className="relative overflow-hidden border-b border-zinc-200 min-h-[calc(100dvh-148px)] flex items-center"
+      style={{ color: theme.textPrimary || '#18181b' }}
+      className="relative overflow-hidden border-b border-rose-200/70 bg-gradient-to-br from-rose-50/90 via-white/95 to-zinc-100/90 backdrop-blur-2xl py-8 sm:py-12 lg:py-14 lg:max-h-[680px] flex items-center"
     >
       {/* Imagem de Fundo opcional (Admin) */}
       {hero.backgroundType === 'image_with_overlay' && hero.backgroundImageUrl && (
@@ -147,16 +147,20 @@ export function DynamicHero() {
         />
       )}
 
-      {/* Background Hero: Nuvem Neon Dourada Ofuscada + Linhas Sutis de Faísca de Circuito */}
+      {/* Background Hero: Neblina Vermelha Pulsante + Efeito Nublado + Circuito Animado */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* Nuvem Vermelha Sutil nos Cantos */}
         <div
-          className="absolute -top-28 -right-20 w-[460px] h-[460px] rounded-full blur-[160px] opacity-[0.06] animate-pulse"
-          style={{ backgroundColor: '#9b111e', animationDuration: '7s' }}
+          className="absolute -left-16 -bottom-20 w-56 h-56 sm:w-80 sm:h-80 rounded-full bg-rose-200/45 blur-[75px] sm:blur-[100px] animate-pulse"
+          style={{ animationDuration: '7s' }}
+        />
+        <div className="absolute left-1/3 -top-24 w-60 h-60 sm:w-96 sm:h-96 rounded-full bg-zinc-200/60 blur-[80px] sm:blur-[110px]" />
+        <div
+          className="absolute -right-16 -top-16 w-56 h-56 sm:w-80 sm:h-80 rounded-full bg-[#9b111e]/15 blur-[75px] sm:blur-[105px] animate-pulse"
+          style={{ animationDuration: '8s', animationDelay: '1.5s' }}
         />
         <div
-          className="absolute -bottom-32 -left-20 w-[400px] h-[400px] rounded-full blur-[160px] opacity-[0.04] animate-pulse"
-          style={{ backgroundColor: '#9b111e', animationDuration: '9s', animationDelay: '2s' }}
+          className="absolute right-1/4 -bottom-16 w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-[#9b111e]/10 blur-[70px] sm:blur-[95px] animate-pulse"
+          style={{ animationDuration: '10s', animationDelay: '3s' }}
         />
 
         {/* Linhas Sutis Simulando Faísca de Circuito (Ofuscadas) */}
@@ -250,30 +254,47 @@ export function DynamicHero() {
           >
             {hero.primaryCta.isVisible && (
               <Link
-                href={hero.primaryCta.href === '#vitrine' ? '#departamentos-catalogo' : hero.primaryCta.href}
+                href={
+                  hero.primaryCta.href === '#vitrine' || hero.primaryCta.href === '#departamentos-catalogo'
+                    ? '/cotacoes/nova'
+                    : hero.primaryCta.href
+                }
                 style={{
-                  background: `linear-gradient(135deg, ${theme.goldGradientFrom}, ${hero.primaryCta.bgColor})`,
-                  color: hero.primaryCta.textColor,
+                  backgroundColor: '#9b111e',
+                  color: '#ffffff',
                 }}
-                className="font-extrabold px-5 sm:px-7 py-3 rounded-xl shadow-[0_8px_24px_rgba(155,17,30,0.22)] inline-flex items-center justify-center gap-2 text-xs sm:text-sm hover:brightness-110 transition-all"
+                className="font-extrabold px-5 sm:px-7 py-3 rounded-xl shadow-sm inline-flex items-center justify-center gap-2 text-xs sm:text-sm hover:bg-[#7d0d18] transition-all"
               >
-                {hero.primaryCta.label}
+                {hero.primaryCta.label === 'Explorar Produtos'
+                  ? 'Fazer Cotação'
+                  : hero.primaryCta.label}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             )}
 
             {hero.secondaryCta.isVisible && (
-              <Link
-                href={hero.secondaryCta.href}
-                style={{
-                  borderColor: hero.secondaryCta.borderColor,
-                  color: hero.secondaryCta.textColor,
-                }}
-                className="border bg-white/[0.04] hover:bg-white/[0.1] backdrop-blur-sm font-bold px-5 sm:px-7 py-3 rounded-xl inline-flex items-center justify-center gap-2 text-xs sm:text-sm transition-colors"
+              <a
+                href={
+                  hero.secondaryCta.href?.startsWith('http')
+                    ? hero.secondaryCta.href
+                    : 'https://wa.me/5511999999999?text=Ol%C3%A1%2C%20gostaria%20de%20fazer%20uma%20cota%C3%A7%C3%A3o%20com%20a%20INCOMTEC'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-[#16a34a] hover:bg-[#15803d] text-white font-bold px-5 sm:px-7 py-3 rounded-xl shadow-sm inline-flex items-center justify-center gap-2 text-xs sm:text-sm transition-colors"
               >
-                <FileText className="w-4 h-4 text-[#9b111e]" />
-                {hero.secondaryCta.label}
-              </Link>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  className="w-4 h-4 text-white shrink-0"
+                >
+                  <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.094-1.328-5.109-4.453-5.266-4.656-.156-.203-1.266-1.688-1.266-3.219s.797-2.281 1.078-2.594c.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.328-.313.516-.156.188-.328.422-.469.563-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.766-.891.969-1.203.203-.313.406-.266.688-.156.281.109 1.797.844 2.109 1s.516.234.594.359c.078.125.078.734-.172 1.438z" />
+                </svg>
+                {hero.secondaryCta.label === 'Cotar Lista / BOM'
+                  ? 'Abrir no WhatsApp'
+                  : hero.secondaryCta.label}
+              </a>
             )}
           </div>
 
@@ -303,10 +324,8 @@ export function DynamicHero() {
         {/* Coluna Direita: Carrossel Cinematográfico com Timer Animado + Transição Lateral Escalonada */}
         {showRightPanel && (
           <div className="lg:col-span-6 relative">
-            <div className="pointer-events-none absolute -top-2 -right-2 w-24 h-24 rounded-full bg-[#9b111e]/20 blur-2xl" />
-            <div className="pointer-events-none absolute -bottom-2 -left-2 w-24 h-24 rounded-full bg-[#9b111e]/15 blur-2xl" />
             {showOffers && activeOffer ? (
-              <div className="relative rounded-3xl border border-[#9b111e]/25 shadow-[0_10px_30px_rgba(0,0,0,0.07)] bg-white overflow-hidden">
+              <div className="relative rounded-3xl border border-zinc-200 shadow-lg shadow-zinc-200/70 bg-white overflow-hidden">
                 {/* Controles Superiores */}
                 <div className="px-4 sm:px-5 pt-4 flex items-center justify-between gap-2">
                   <span
@@ -445,7 +464,7 @@ export function DynamicHero() {
               </div>
             ) : showDeptShowcase && activeDept ? (
               /* Carrossel de Departamentos Reais com Transição Lateral + Timer Animado */
-              <div className="relative rounded-3xl overflow-hidden border border-[#9b111e]/25 shadow-[0_10px_30px_rgba(0,0,0,0.08)] bg-white aspect-[16/10] flex flex-col justify-between group">
+              <div className="relative rounded-3xl overflow-hidden border border-zinc-200 shadow-lg shadow-zinc-200/70 bg-white aspect-[16/10] flex flex-col justify-between group">
                 {activeDept.coverImageUrl ? (
                   <>
                     <img

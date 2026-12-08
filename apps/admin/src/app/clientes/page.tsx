@@ -27,7 +27,7 @@ const CUSTOMER_STATUS_META: Record<string, { label: string; style: string }> = {
   active: { label: 'Ativo / Aprovado', style: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
   pending_verification: {
     label: 'Aguard. Aprovação',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    style: 'bg-red-600/15 text-red-300 border-red-600/30',
   },
   blocked_credit: {
     label: 'Crédito Bloqueado',
@@ -154,7 +154,7 @@ export default function CustomersListPage() {
         <button
           type="button"
           onClick={() => setNewCustomerOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold uppercase tracking-wide cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold uppercase tracking-wide cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Novo Cliente</span>
@@ -183,11 +183,11 @@ export default function CustomersListPage() {
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Pendentes de Aprovação
               </p>
-              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+              <p className="text-xl font-black font-mono text-red-300 mt-1">
                 {stats.pendingCount} cadastros
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
               <Clock className="w-5 h-5" />
             </div>
           </div>
@@ -197,11 +197,11 @@ export default function CustomersListPage() {
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Crédito B2B Concedido
               </p>
-              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+              <p className="text-xl font-black font-mono text-red-300 mt-1">
                 {formatCurrency(stats.totalCreditGranted)}
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
               <CreditCard className="w-5 h-5" />
             </div>
           </div>
@@ -215,7 +215,7 @@ export default function CustomersListPage() {
                 {formatCurrency(stats.totalCreditUsed)}
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
               <ShieldCheck className="w-5 h-5" />
             </div>
           </div>
@@ -230,7 +230,7 @@ export default function CustomersListPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar Razão Social, CNPJ, cidade ou segmento..."
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -248,7 +248,7 @@ export default function CustomersListPage() {
                 className={cn(
                   'px-3 py-1.5 rounded-xl border transition cursor-pointer',
                   statusFilter === opt.id
-                    ? 'bg-amber-500 border-amber-500 text-zinc-950 font-bold'
+                    ? 'bg-[#9b111e] border-red-600 text-white font-bold'
                     : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                 )}
               >
@@ -261,7 +261,7 @@ export default function CustomersListPage() {
         {/* Grid de Cards de Clientes PJ */}
         {filteredCustomers.length === 0 ? (
           <div className="bg-zinc-950 border border-dashed border-zinc-800 rounded-2xl p-12 text-center space-y-3">
-            <Database className="w-9 h-9 text-amber-400/70 mx-auto" />
+            <Database className="w-9 h-9 text-red-400/70 mx-auto" />
             <h3 className="text-sm font-bold text-white">Nenhuma empresa encontrada no Firestore</h3>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
               Empresas cadastradas na coleção <code className="text-zinc-300">customers</code> aparecerão aqui para análise e gestão de crédito.
@@ -284,7 +284,7 @@ export default function CustomersListPage() {
                       <div className="min-w-0">
                         <Link
                           href={`/clientes/${c.id}`}
-                          className="font-bold text-sm text-white hover:text-amber-400 transition truncate block"
+                          className="font-bold text-sm text-white hover:text-red-400 transition truncate block"
                         >
                           {c.tradeName}
                         </Link>
@@ -331,7 +331,7 @@ export default function CustomersListPage() {
                             <div
                               className={cn(
                                 'h-full rounded-full transition-all duration-300',
-                                pctUsed > 85 ? 'bg-rose-500' : 'bg-amber-500'
+                                pctUsed > 85 ? 'bg-rose-500' : 'bg-[#9b111e]'
                               )}
                               style={{ width: `${pctUsed}%` }}
                             />
@@ -355,7 +355,7 @@ export default function CustomersListPage() {
 
                     <Link
                       href={`/clientes/${c.id}`}
-                      className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
+                      className="inline-flex items-center gap-1.5 bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
                     >
                       <span>Visão 360°</span>
                       <ArrowRight className="w-3 h-3" />
@@ -387,7 +387,7 @@ export default function CustomersListPage() {
             <button
               type="submit"
               form="new-customer-form"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               Salvar Cliente
             </button>

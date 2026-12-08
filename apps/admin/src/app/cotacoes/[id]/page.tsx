@@ -65,10 +65,10 @@ const MIN_MARGIN_FLOOR = 18;
 
 const STATUS_LABELS: Record<string, { label: string; style: string }> = {
   submitted: { label: 'Nova', style: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
-  under_review: { label: 'Em Análise', style: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+  under_review: { label: 'Em Análise', style: 'bg-red-600/15 text-red-300 border-red-600/30' },
   awaiting_supplier: {
     label: 'Aguard. Fornecedor',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    style: 'bg-red-600/15 text-red-300 border-red-600/30',
   },
   responded: { label: 'Enviada', style: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
   negotiating: {
@@ -267,7 +267,7 @@ function QuoteDetailEditorContent() {
               <button
                 type="button"
                 onClick={() => setUseMockData(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600/15 hover:bg-red-600/25 border border-red-600/35 text-red-200 text-xs font-semibold transition cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Ativar Demonstração</span>
@@ -300,14 +300,14 @@ function QuoteDetailEditorContent() {
             onClick={() => setPreviewOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
           >
-            <FileDown className="w-3.5 h-3.5 text-amber-400" />
+            <FileDown className="w-3.5 h-3.5 text-red-400" />
             <span>Espelho PDF</span>
           </button>
 
           <button
             type="button"
             onClick={handleSendProposal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Enviar Proposta</span>
@@ -381,7 +381,7 @@ function QuoteDetailEditorContent() {
                 sourceQuote.slaStatus === 'critical' &&
                   'bg-rose-500/15 text-rose-300 border-rose-500/30',
                 sourceQuote.slaStatus === 'warning' &&
-                  'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                  'bg-red-600/15 text-red-300 border-red-600/30',
                 sourceQuote.slaStatus === 'ok' &&
                   'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
               )}
@@ -439,7 +439,7 @@ function QuoteDetailEditorContent() {
                   <button
                     type="button"
                     onClick={() => handleApplyTargetMargin(25)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 text-[11px] font-semibold text-zinc-200 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-600/50 text-[11px] font-semibold text-zinc-200 transition cursor-pointer"
                   >
                     <Percent className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Aplicar Margem 25%</span>
@@ -447,7 +447,7 @@ function QuoteDetailEditorContent() {
                   <button
                     type="button"
                     onClick={handleAddLine}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 hover:bg-amber-500/25 text-[11px] font-semibold text-amber-300 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600/15 border border-red-600/35 hover:bg-red-600/25 text-[11px] font-semibold text-red-300 transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Adicionar Item</span>
@@ -482,7 +482,7 @@ function QuoteDetailEditorContent() {
                         <tr key={line.id} className="hover:bg-zinc-900/40 align-top">
                           <td className="py-3 px-3 min-w-[240px]">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-amber-400 uppercase">
+                              <span className="text-[10px] font-bold text-red-400 uppercase">
                                 {line.manufacturer}
                               </span>
                               <span className="text-[10px] text-zinc-500">•</span>
@@ -499,7 +499,7 @@ function QuoteDetailEditorContent() {
                                   updateLine(line.id, 'offeredPartNumber', e.target.value)
                                 }
                                 aria-label="Part Number ofertado"
-                                className="bg-zinc-900 border border-zinc-800 rounded px-2 py-0.5 font-mono text-[11px] text-zinc-200 focus:outline-none focus:border-amber-500 w-40"
+                                className="bg-zinc-900 border border-zinc-800 rounded px-2 py-0.5 font-mono text-[11px] text-zinc-200 focus:outline-none focus:border-red-600 w-40"
                               />
                               <label className="inline-flex items-center gap-1 text-[10px] text-zinc-400 cursor-pointer select-none">
                                 <input
@@ -508,10 +508,10 @@ function QuoteDetailEditorContent() {
                                   onChange={(e) =>
                                     updateLine(line.id, 'isAlternative', e.target.checked)
                                   }
-                                  className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                                  className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                                 />
                                 <span
-                                  className={cn(line.isAlternative && 'text-amber-300 font-bold')}
+                                  className={cn(line.isAlternative && 'text-red-300 font-bold')}
                                 >
                                   Substituto
                                 </span>
@@ -531,7 +531,7 @@ function QuoteDetailEditorContent() {
                                   Math.max(1, Number(e.target.value) || 1)
                                 )
                               }
-                              className="w-16 text-center bg-zinc-900 border border-zinc-800 rounded px-1.5 py-1 font-mono text-xs text-white focus:outline-none focus:border-amber-500"
+                              className="w-16 text-center bg-zinc-900 border border-zinc-800 rounded px-1.5 py-1 font-mono text-xs text-white focus:outline-none focus:border-red-600"
                             />
                           </td>
 
@@ -548,7 +548,7 @@ function QuoteDetailEditorContent() {
                               onChange={(e) =>
                                 updateLine(line.id, 'unitCost', Number(e.target.value) || 0)
                               }
-                              className="w-24 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 font-mono text-xs text-zinc-300 focus:outline-none focus:border-amber-500"
+                              className="w-24 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 font-mono text-xs text-zinc-300 focus:outline-none focus:border-red-600"
                             />
                           </td>
 
@@ -561,7 +561,7 @@ function QuoteDetailEditorContent() {
                               onChange={(e) =>
                                 updateLine(line.id, 'unitPrice', Number(e.target.value) || 0)
                               }
-                              className="w-24 bg-zinc-900 border border-amber-500/40 rounded px-2 py-1 font-mono text-xs font-bold text-white focus:outline-none focus:border-amber-400"
+                              className="w-24 bg-zinc-900 border border-red-600/40 rounded px-2 py-1 font-mono text-xs font-bold text-white focus:outline-none focus:border-red-400"
                             />
                           </td>
 
@@ -573,7 +573,7 @@ function QuoteDetailEditorContent() {
                               onChange={(e) =>
                                 updateLine(line.id, 'leadTimeDays', Number(e.target.value) || 0)
                               }
-                              className="w-14 text-center bg-zinc-900 border border-zinc-800 rounded px-1.5 py-1 font-mono text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
+                              className="w-14 text-center bg-zinc-900 border border-zinc-800 rounded px-1.5 py-1 font-mono text-xs text-zinc-200 focus:outline-none focus:border-red-600"
                             />
                           </td>
 
@@ -585,7 +585,7 @@ function QuoteDetailEditorContent() {
                                   'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
                                 lineMargin >= MIN_MARGIN_FLOOR &&
                                   lineMargin < 22 &&
-                                  'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                                  'bg-red-600/15 text-red-300 border-red-600/30',
                                 lineMargin < MIN_MARGIN_FLOOR &&
                                   'bg-rose-500/15 text-rose-300 border-rose-500/30'
                               )}
@@ -664,7 +664,7 @@ function QuoteDetailEditorContent() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-semibold text-zinc-400 flex items-center gap-1.5">
-                    <Truck className="w-3.5 h-3.5 text-amber-400" />
+                    <Truck className="w-3.5 h-3.5 text-red-400" />
                     Modalidade de Frete
                   </label>
                   <FilterSelect
@@ -705,7 +705,7 @@ function QuoteDetailEditorContent() {
 
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-semibold text-zinc-400 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                    <Calendar className="w-3.5 h-3.5 text-red-400" />
                     Validade da Proposta
                   </label>
                   <FilterSelect
@@ -733,7 +733,7 @@ function QuoteDetailEditorContent() {
                   rows={2}
                   value={commercialNotes}
                   onChange={(e) => setCommercialNotes(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-red-600"
                 />
               </div>
             </div>
@@ -743,7 +743,7 @@ function QuoteDetailEditorContent() {
           <div className="xl:col-span-4 bg-zinc-950 border border-zinc-800/90 rounded-xl flex flex-col h-[500px] xl:h-[640px]">
             <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-amber-400" />
+                <MessageSquare className="w-4 h-4 text-red-400" />
                 <div>
                   <h3 className="text-xs font-bold text-white">Negociação com o Comprador</h3>
                   <p className="text-[10px] text-zinc-400">{sourceQuote.buyerName}</p>
@@ -767,15 +767,15 @@ function QuoteDetailEditorContent() {
                     className={cn(
                       'rounded-lg p-3 text-xs space-y-1 border',
                       msg.isInternal
-                        ? 'bg-amber-500/10 border-amber-500/30 text-amber-100'
+                        ? 'bg-red-600/10 border-red-600/30 text-red-100'
                         : msg.senderRole === 'admin'
-                        ? 'bg-amber-500/15 border-amber-500/30 text-zinc-100 ml-4'
+                        ? 'bg-red-600/15 border-red-600/30 text-zinc-100 ml-4'
                         : 'bg-zinc-900 border-zinc-800 text-zinc-200 mr-4'
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[11px] flex items-center gap-1">
-                        {msg.isInternal && <Lock className="w-3 h-3 text-amber-400" />}
+                        {msg.isInternal && <Lock className="w-3 h-3 text-red-400" />}
                         {msg.senderName}
                       </span>
                       <span className="text-[10px] text-zinc-400">{msg.sentAt}</span>
@@ -793,10 +793,10 @@ function QuoteDetailEditorContent() {
                     type="checkbox"
                     checked={isInternalNote}
                     onChange={(e) => setIsInternalNote(e.target.checked)}
-                    className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                    className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                   />
-                  <Lock className="w-3 h-3 text-amber-400" />
-                  <span className={cn(isInternalNote && 'text-amber-300 font-semibold')}>
+                  <Lock className="w-3 h-3 text-red-400" />
+                  <span className={cn(isInternalNote && 'text-red-300 font-semibold')}>
                     Nota interna (invisível ao cliente)
                   </span>
                 </label>
@@ -811,15 +811,15 @@ function QuoteDetailEditorContent() {
                       ? 'Registrar observação interna...'
                       : 'Responder ao comprador...'
                   }
-                  className="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                  className="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
                 />
                 <button
                   type="submit"
                   className={cn(
                     'p-2 rounded-lg text-white transition cursor-pointer',
                     isInternalNote
-                      ? 'bg-amber-600 hover:bg-amber-700'
-                      : 'bg-amber-500 hover:bg-amber-600'
+                      ? 'bg-[#7d0d18] hover:bg-[#7d0d18]'
+                      : 'bg-[#9b111e] hover:bg-[#660a13]'
                   )}
                   title="Enviar"
                 >
@@ -837,7 +837,7 @@ function QuoteDetailEditorContent() {
           <div className="bg-white text-zinc-900 rounded-xl w-full max-w-3xl shadow-2xl overflow-hidden my-8">
             <div className="bg-zinc-900 text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded bg-amber-500 flex items-center justify-center font-black text-sm">
+                <div className="w-8 h-8 rounded bg-[#9b111e] flex items-center justify-center font-black text-sm">
                   IN
                 </div>
                 <div>
@@ -856,7 +856,7 @@ function QuoteDetailEditorContent() {
                     toast.success('Preparando impressão / PDF...');
                     window.print();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#9b111e] hover:bg-[#660a13] text-xs font-semibold cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Imprimir / PDF</span>
@@ -912,7 +912,7 @@ function QuoteDetailEditorContent() {
                       <td className="py-2 font-mono font-bold text-zinc-900">
                         {l.offeredPartNumber}
                         {l.isAlternative && (
-                          <span className="block text-[9px] text-amber-700 font-sans uppercase">
+                          <span className="block text-[9px] text-red-700 font-sans uppercase">
                             Equivalente
                           </span>
                         )}

@@ -34,8 +34,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const PRIORITY_STYLES: Record<string, { label: string; style: string }> = {
   urgent: { label: 'Urgente', style: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
-  high: { label: 'Alta', style: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-  medium: { label: 'Média', style: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+  high: { label: 'Alta', style: 'bg-red-600/15 text-red-300 border-red-600/30' },
+  medium: { label: 'Média', style: 'bg-red-600/15 text-red-300 border-red-600/30' },
   low: { label: 'Baixa', style: 'bg-zinc-700/40 text-zinc-300 border-zinc-600/50' },
 };
 
@@ -201,7 +201,7 @@ export default function SupportHelpdeskPage() {
                       className={cn(
                         'px-2 py-1 rounded border transition cursor-pointer',
                         categoryFilter === c.id
-                          ? 'bg-amber-500/20 border-amber-500/40 text-amber-200'
+                          ? 'bg-red-600/20 border-red-600/40 text-red-200'
                           : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white'
                       )}
                     >
@@ -222,11 +222,11 @@ export default function SupportHelpdeskPage() {
                       onClick={() => setSelectedTicketId(tk.id)}
                       className={cn(
                         'w-full text-left p-3.5 space-y-1.5 transition cursor-pointer',
-                        selected ? 'bg-amber-500/15 border-l-2 border-l-amber-500' : 'hover:bg-zinc-900/60'
+                        selected ? 'bg-red-600/15 border-l-2 border-l-red-600' : 'hover:bg-zinc-900/60'
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] font-bold text-amber-400">
+                        <span className="font-mono text-[11px] font-bold text-red-400">
                           {tk.ticketNumber}
                         </span>
                         <span
@@ -241,7 +241,7 @@ export default function SupportHelpdeskPage() {
                       <p className="text-xs font-bold text-white line-clamp-1">{tk.subject}</p>
                       <div className="flex items-center justify-between text-[10px] text-zinc-400">
                         <span className="truncate pr-2">{tk.companyName}</span>
-                        <span className="inline-flex items-center gap-0.5 font-mono text-amber-300 shrink-0">
+                        <span className="inline-flex items-center gap-0.5 font-mono text-red-300 shrink-0">
                           <Clock className="w-2.5 h-2.5" />
                           {tk.slaRemaining}
                         </span>
@@ -259,7 +259,7 @@ export default function SupportHelpdeskPage() {
                   <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-amber-400">
+                        <span className="font-mono text-xs font-bold text-red-400">
                           {activeTicket.ticketNumber}
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">
@@ -291,15 +291,15 @@ export default function SupportHelpdeskPage() {
                         className={cn(
                           'rounded-lg p-3 text-xs border space-y-1',
                           m.isInternal
-                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-100'
+                            ? 'bg-red-600/10 border-red-600/30 text-red-100'
                             : m.senderType === 'agent'
-                            ? 'bg-amber-500/15 border-amber-500/30 text-zinc-100 ml-6'
+                            ? 'bg-red-600/15 border-red-600/30 text-zinc-100 ml-6'
                             : 'bg-zinc-900 border-zinc-800 text-zinc-200 mr-6'
                         )}
                       >
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-bold flex items-center gap-1">
-                            {m.isInternal && <Lock className="w-3 h-3 text-amber-400" />}
+                            {m.isInternal && <Lock className="w-3 h-3 text-red-400" />}
                             {m.senderName}
                           </span>
                           <span className="text-[10px] text-zinc-400">{m.time}</span>
@@ -312,7 +312,7 @@ export default function SupportHelpdeskPage() {
                   {/* Macros + Composer */}
                   <form onSubmit={handleSendReply} className="p-3 border-t border-zinc-800 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Zap className="w-3 h-3 text-amber-400" />
+                      <Zap className="w-3 h-3 text-red-400" />
                       {QUICK_MACROS.map((mac) => (
                         <button
                           key={mac.label}
@@ -331,10 +331,10 @@ export default function SupportHelpdeskPage() {
                           type="checkbox"
                           checked={isInternalNote}
                           onChange={(e) => setIsInternalNote(e.target.checked)}
-                          className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                          className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                         />
-                        <Lock className="w-3 h-3 text-amber-400" />
-                        <span className={cn(isInternalNote && 'text-amber-300 font-semibold')}>
+                        <Lock className="w-3 h-3 text-red-400" />
+                        <span className={cn(isInternalNote && 'text-red-300 font-semibold')}>
                           Nota interna (privada)
                         </span>
                       </label>
@@ -350,15 +350,15 @@ export default function SupportHelpdeskPage() {
                             ? 'Escrever nota interna para a engenharia...'
                             : 'Responder ao cliente...'
                         }
-                        className="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                        className="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-600"
                       />
                       <button
                         type="submit"
                         className={cn(
                           'px-3 py-2 rounded-lg text-white transition cursor-pointer',
                           isInternalNote
-                            ? 'bg-amber-600 hover:bg-amber-700'
-                            : 'bg-amber-500 hover:bg-amber-600'
+                            ? 'bg-[#7d0d18] hover:bg-[#7d0d18]'
+                            : 'bg-[#9b111e] hover:bg-[#660a13]'
                         )}
                       >
                         <Send className="w-4 h-4" />
@@ -390,7 +390,7 @@ export default function SupportHelpdeskPage() {
                     <p className="text-[11px] text-zinc-400">{activeTicket.requesterEmail}</p>
                     <Link
                       href={`/clientes/${activeTicket.companyId}`}
-                      className="inline-flex items-center gap-1 text-[11px] text-amber-400 hover:text-amber-300 font-semibold pt-1"
+                      className="inline-flex items-center gap-1 text-[11px] text-red-400 hover:text-red-300 font-semibold pt-1"
                     >
                       <span>Abrir Perfil 360°</span>
                       <ExternalLink className="w-3 h-3" />
@@ -404,9 +404,9 @@ export default function SupportHelpdeskPage() {
                       </span>
                       <Link
                         href={`/pedidos/${activeTicket.orderId}`}
-                        className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-amber-500/40 transition"
+                        className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-600/40 transition"
                       >
-                        <span className="font-mono font-bold text-amber-400 flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-red-400 flex items-center gap-1.5">
                           <ShoppingCart className="w-3.5 h-3.5" />
                           {activeTicket.orderNumber}
                         </span>
@@ -420,7 +420,7 @@ export default function SupportHelpdeskPage() {
                       Responsável e Prazo
                     </span>
                     <p className="text-zinc-200 font-semibold">{activeTicket.assignedAgent}</p>
-                    <p className="text-[11px] font-mono text-amber-300">
+                    <p className="text-[11px] font-mono text-red-300">
                       Prazo Restante: {activeTicket.slaRemaining}
                     </p>
                   </div>
@@ -430,8 +430,8 @@ export default function SupportHelpdeskPage() {
                       Avaliação do Cliente
                     </span>
                     {activeTicket.csat ? (
-                      <div className="flex items-center gap-1 text-amber-400 font-bold">
-                        <Star className="w-4 h-4 fill-amber-400" />
+                      <div className="flex items-center gap-1 text-red-400 font-bold">
+                        <Star className="w-4 h-4 fill-red-400" />
                         <span>{activeTicket.csat}.0 / 5.0</span>
                       </div>
                     ) : (

@@ -9,7 +9,7 @@ export function SplashScreen() {
         <img
           src="/incomtec-logo.svg"
           alt="INCOMTEC"
-          className="h-14 w-14 rounded-xl shadow-lg shadow-amber-500/20 object-cover"
+          className="h-14 w-14 rounded-xl shadow-lg shadow-red-600/20 object-cover"
         />
         <div className="flex flex-col items-center gap-1">
           <h1 className="text-lg font-semibold tracking-widest text-zinc-100">
@@ -20,7 +20,7 @@ export function SplashScreen() {
           </p>
         </div>
         <div className="mt-2 h-1 w-36 overflow-hidden rounded-full bg-zinc-800">
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-amber-500" />
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-[#9b111e]" />
         </div>
       </div>
     </div>

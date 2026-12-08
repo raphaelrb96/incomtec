@@ -136,7 +136,7 @@ export default function IntegrationProviderDetailPage() {
           <p className="text-sm text-zinc-300">Integração &ldquo;{providerId}&rdquo; não encontrada.</p>
           <Link
             href="/integracoes"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#9b111e] text-white text-xs font-bold"
           >
             <ArrowLeft className="w-4 h-4" /> Voltar para Integrações
           </Link>
@@ -223,7 +223,7 @@ export default function IntegrationProviderDetailPage() {
     >
       {loading ? (
         <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-12 flex items-center justify-center gap-2 text-xs text-zinc-400">
-          <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+          <Loader2 className="w-4 h-4 animate-spin text-red-400" />
           <span>Carregando detalhes da integração...</span>
         </div>
       ) : (
@@ -233,7 +233,7 @@ export default function IntegrationProviderDetailPage() {
             <section className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-600/30 text-red-400 flex items-center justify-center">
                     <Gauge className="w-4 h-4" />
                   </div>
                   <div>
@@ -280,7 +280,7 @@ export default function IntegrationProviderDetailPage() {
                     onChange={(e) =>
                       setUsage((u) => ({ ...u, limit: Math.max(1, Number(e.target.value || 1)) }))
                     }
-                    className="mt-1 w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-500"
+                    className="mt-1 w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-red-300 focus:outline-none focus:border-red-600"
                   />
                 </div>
               </div>
@@ -301,7 +301,7 @@ export default function IntegrationProviderDetailPage() {
                       usagePct >= 90
                         ? 'bg-rose-500'
                         : usagePct >= 70
-                          ? 'bg-amber-500'
+                          ? 'bg-[#9b111e]'
                           : 'bg-emerald-500'
                     )}
                     style={{ width: `${usagePct}%` }}
@@ -315,7 +315,7 @@ export default function IntegrationProviderDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-6 space-y-4">
               <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-5 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-2">
                   <DollarSign className="w-4 h-4" />
                   Sobre & Modelo de Custos
                 </h3>
@@ -326,7 +326,7 @@ export default function IntegrationProviderDetailPage() {
               </div>
 
               <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-5 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-2">
                   <BookOpen className="w-4 h-4" />
                   Como Integrar
                 </h3>
@@ -342,7 +342,7 @@ export default function IntegrationProviderDetailPage() {
                     href={meta.docsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/40 text-xs font-bold text-amber-300 transition"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-red-600/40 text-xs font-bold text-red-300 transition"
                   >
                     <span>Acessar Documentação Oficial</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -352,14 +352,14 @@ export default function IntegrationProviderDetailPage() {
 
               {savedConfigured ? (
                 <div className="bg-zinc-950 border border-zinc-800/90 rounded-2xl p-5 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-2">
                     <ShieldAlert className="w-4 h-4" />
                     Regras & Limitações da API
                   </h3>
                   <ul className="space-y-2 text-xs text-zinc-300">
                     {meta.rateLimits.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -387,14 +387,14 @@ export default function IntegrationProviderDetailPage() {
             >
               <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-amber-400" />
+                  <KeyRound className="w-4 h-4 text-red-400" />
                   Credenciais & Ativação
                 </h3>
                 <div className="flex items-center gap-2.5">
                   <span
                     className={cn(
                       'text-[11px] font-bold uppercase tracking-wider',
-                      enabled ? 'text-amber-300' : 'text-zinc-500'
+                      enabled ? 'text-red-300' : 'text-zinc-500'
                     )}
                   >
                     {enabled ? 'Ativa' : 'Inativa'}
@@ -407,7 +407,7 @@ export default function IntegrationProviderDetailPage() {
                     className={cn(
                       'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 focus:outline-none',
                       enabled
-                        ? 'bg-amber-500 border-amber-400 shadow-sm shadow-amber-500/30'
+                        ? 'bg-[#9b111e] border-red-400 shadow-sm shadow-red-600/30'
                         : 'bg-zinc-900 border-zinc-700'
                     )}
                   >
@@ -436,7 +436,7 @@ export default function IntegrationProviderDetailPage() {
                         setFieldValues((prev) => ({ ...prev, [field.key]: e.target.value }))
                       }
                       placeholder={field.placeholder}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
                     />
                   </div>
                 ))}
@@ -445,7 +445,7 @@ export default function IntegrationProviderDetailPage() {
               {meta.category === 'ai' && (
                 <div className="pt-4 border-t border-zinc-800 space-y-4">
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-2">
                       <Cpu className="w-3.5 h-3.5" />
                       Modelos Padrão por Área de Trabalho
                     </h4>
@@ -479,7 +479,7 @@ export default function IntegrationProviderDetailPage() {
                             }))
                           }
                           placeholder={area.placeholder}
-                          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500"
+                          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600"
                         />
                       </div>
                     ))}
@@ -512,7 +512,7 @@ export default function IntegrationProviderDetailPage() {
                                 <div className="text-xs font-bold text-white">
                                   {m.displayName}
                                 </div>
-                                <code className="text-[10px] text-amber-400">{m.model}</code>
+                                <code className="text-[10px] text-red-400">{m.model}</code>
                               </div>
                               <div className="flex flex-wrap gap-1">
                                 {(m.generatableTypes && m.generatableTypes.length > 0
@@ -546,8 +546,8 @@ export default function IntegrationProviderDetailPage() {
                                     className={cn(
                                       'cursor-pointer rounded-lg px-2 py-1 text-[10px] font-semibold transition',
                                       isActive
-                                        ? 'bg-amber-500 text-zinc-950 font-bold'
-                                        : 'border border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-amber-500/40 hover:text-amber-300'
+                                        ? 'bg-[#9b111e] text-white font-bold'
+                                        : 'border border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-red-600/40 hover:text-red-300'
                                     )}
                                   >
                                     {area.label}
@@ -567,7 +567,7 @@ export default function IntegrationProviderDetailPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-2 cursor-pointer"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   Salvar Configurações

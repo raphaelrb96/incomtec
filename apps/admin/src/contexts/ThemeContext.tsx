@@ -11,12 +11,12 @@ interface ThemeContextValue {
   setTheme: (mode: ThemeMode) => void;
 }
 
-const STORAGE_KEY = 'incomtec_admin_theme';
+const STORAGE_KEY = 'incomtec_admin_theme_v2';
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>('dark');
+  const [theme, setThemeState] = useState<ThemeMode>('light');
 
   const applyThemeClass = useCallback((mode: ThemeMode) => {
     const root = document.documentElement;
@@ -35,7 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage access issues
     }
-    applyThemeClass('dark');
+    applyThemeClass('light');
   }, [applyThemeClass]);
 
   const setTheme = useCallback(

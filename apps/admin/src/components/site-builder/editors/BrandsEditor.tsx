@@ -55,7 +55,7 @@ export function BrandsEditor({ value, onChange }: BrandsEditorProps) {
           <button
             type="button"
             onClick={addBrand}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-[11px] font-medium hover:bg-amber-500/20"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600/10 text-red-400 text-[11px] font-medium hover:bg-red-600/20"
           >
             <Plus className="w-3.5 h-3.5" /> Adicionar Marca
           </button>

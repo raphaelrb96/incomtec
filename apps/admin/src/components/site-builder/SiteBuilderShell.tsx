@@ -335,7 +335,7 @@ export function SiteBuilderShell() {
     return (
       <div className="flex items-center justify-center h-[600px] bg-zinc-950 border border-zinc-800 rounded-2xl">
         <div className="flex flex-col items-center gap-3 text-zinc-400">
-          <Loader2 className="w-7 h-7 animate-spin text-amber-500" />
+          <Loader2 className="w-7 h-7 animate-spin text-red-600" />
           <p className="text-sm">Carregando Editor Visual...</p>
         </div>
       </div>
@@ -348,7 +348,7 @@ export function SiteBuilderShell() {
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 shrink-0">
         <div className="flex items-center gap-3">
           {hasUnpublishedChanges || !hasPublished ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-600/10 text-red-400 border border-red-600/30">
               <Clock className="w-3.5 h-3.5" />
               Rascunho não publicado
             </span>
@@ -361,7 +361,7 @@ export function SiteBuilderShell() {
 
           {saving && (
             <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-red-400" />
               Salvando rascunho...
             </span>
           )}
@@ -374,7 +374,7 @@ export function SiteBuilderShell() {
             onClick={() => setDevice('desktop')}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
               device === 'desktop'
-                ? 'bg-amber-500 text-zinc-950'
+                ? 'bg-[#9b111e] text-white'
                 : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
@@ -386,7 +386,7 @@ export function SiteBuilderShell() {
             onClick={() => setDevice('tablet')}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
               device === 'tablet'
-                ? 'bg-amber-500 text-zinc-950'
+                ? 'bg-[#9b111e] text-white'
                 : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
@@ -398,7 +398,7 @@ export function SiteBuilderShell() {
             onClick={() => setDevice('mobile')}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
               device === 'mobile'
-                ? 'bg-amber-500 text-zinc-950'
+                ? 'bg-[#9b111e] text-white'
                 : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
@@ -437,7 +437,7 @@ export function SiteBuilderShell() {
             type="button"
             disabled={publishing}
             onClick={() => setConfirmPublishOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 text-zinc-950 hover:bg-amber-400 disabled:opacity-50 transition-colors shadow-lg shadow-amber-500/20"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#9b111e] text-white hover:bg-[#7d0d18] disabled:opacity-50 transition-colors shadow-lg shadow-red-600/20"
           >
             {publishing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -465,7 +465,7 @@ export function SiteBuilderShell() {
         {/* Coluna Central: Inspetor Granulado */}
         <section className="flex flex-col h-full bg-zinc-950 min-h-0 min-w-0">
           <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/40 shrink-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-red-400">
               Inspetor de Seção
             </p>
             <h2 className="text-sm font-semibold text-zinc-100 mt-0.5">
@@ -489,7 +489,7 @@ export function SiteBuilderShell() {
             </h3>
             <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
               O rascunho atual será copiado para{' '}
-              <code className="text-amber-400">cms/site_config_published</code> e
+              <code className="text-red-400">cms/site_config_published</code> e
               entrará no ar imediatamente para todos os visitantes da loja,
               gerando um snapshot no histórico de versões.
             </p>
@@ -507,7 +507,7 @@ export function SiteBuilderShell() {
                 type="button"
                 disabled={publishing}
                 onClick={handlePublish}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#9b111e] text-white hover:bg-[#7d0d18] disabled:opacity-50"
               >
                 {publishing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

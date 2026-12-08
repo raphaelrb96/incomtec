@@ -41,7 +41,7 @@ export function NewsletterEditor({ value, onChange }: NewsletterEditorProps) {
           value={value.eyebrowText ?? ''}
           onChange={(e) => onChange({ ...value, eyebrowText: e.target.value })}
           placeholder="OFERTAS & LANÇAMENTOS"
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -53,7 +53,7 @@ export function NewsletterEditor({ value, onChange }: NewsletterEditorProps) {
           type="text"
           value={value.title}
           onChange={(e) => onChange({ ...value, title: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -65,7 +65,7 @@ export function NewsletterEditor({ value, onChange }: NewsletterEditorProps) {
           rows={3}
           value={value.subtitle}
           onChange={(e) => onChange({ ...value, subtitle: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -78,7 +78,7 @@ export function NewsletterEditor({ value, onChange }: NewsletterEditorProps) {
           value={value.placeholder ?? ''}
           onChange={(e) => onChange({ ...value, placeholder: e.target.value })}
           placeholder="Digite seu melhor e-mail corporativo..."
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -90,7 +90,7 @@ export function NewsletterEditor({ value, onChange }: NewsletterEditorProps) {
           type="text"
           value={value.buttonLabel}
           onChange={(e) => onChange({ ...value, buttonLabel: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -102,7 +102,7 @@ export function NewsletterEditor({ value, onChange }: NewsletterEditorProps) {
         />
         <ColorPickerField
           label="Cor de Destaque"
-          value={value.accentColor || '#f59e0b'}
+          value={value.accentColor || '#9b111e'}
           onChange={(accentColor) => onChange({ ...value, accentColor })}
         />
       </div>

@@ -40,7 +40,7 @@ export function ImageUploadField({
         <button
           type="button"
           onClick={() => setShowUrlInput((v) => !v)}
-          className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-500 hover:text-amber-400 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-500 hover:text-red-400 transition-colors cursor-pointer"
         >
           <Link2 className="w-3 h-3" />
           {showUrlInput ? 'Ocultar URL manual' : 'Inserir URL manual'}
@@ -62,7 +62,7 @@ export function ImageUploadField({
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-[11px] font-semibold text-amber-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600/10 hover:bg-red-600/20 border border-red-600/30 text-[11px] font-semibold text-red-300 transition-colors cursor-pointer"
               >
                 <FolderOpen className="w-3 h-3" />
                 Trocar na Biblioteca
@@ -85,11 +85,11 @@ export function ImageUploadField({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 border-dashed border-zinc-800 hover:border-amber-500/50 bg-zinc-900/40 hover:bg-zinc-900/80 transition-all text-left cursor-pointer group"
+          className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 border-dashed border-zinc-800 hover:border-red-600/50 bg-zinc-900/40 hover:bg-zinc-900/80 transition-all text-left cursor-pointer group"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-zinc-950 border border-zinc-800 group-hover:border-amber-500/40 flex items-center justify-center shrink-0 transition-colors">
-              <ImageIcon className="w-5 h-5 text-zinc-500 group-hover:text-amber-400 transition-colors" />
+            <div className="w-11 h-11 rounded-xl bg-zinc-950 border border-zinc-800 group-hover:border-red-600/40 flex items-center justify-center shrink-0 transition-colors">
+              <ImageIcon className="w-5 h-5 text-zinc-500 group-hover:text-red-400 transition-colors" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-zinc-200 group-hover:text-white truncate">
@@ -101,7 +101,7 @@ export function ImageUploadField({
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] font-bold text-amber-300 shrink-0 group-hover:bg-amber-500 group-hover:text-zinc-950 transition-colors">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600/10 border border-red-600/30 text-[11px] font-bold text-red-300 shrink-0 group-hover:bg-[#7d0d18] group-hover:text-white transition-colors">
             <Sparkles className="w-3 h-3" />
             Biblioteca
           </span>
@@ -124,7 +124,7 @@ export function ImageUploadField({
             }
           }}
           placeholder="https://... cole uma URL direta de imagem"
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600"
         />
       )}
 

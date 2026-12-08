@@ -46,12 +46,12 @@ const KANBAN_COLUMNS: {
   dotColor: string;
 }[] = [
   { id: 'submitted', label: 'Nova', accent: 'border-t-orange-500', dotColor: 'bg-orange-400' },
-  { id: 'under_review', label: 'Em Análise', accent: 'border-t-amber-500', dotColor: 'bg-amber-400' },
+  { id: 'under_review', label: 'Em Análise', accent: 'border-t-red-600', dotColor: 'bg-[#9b111e]' },
   {
     id: 'awaiting_supplier',
     label: 'Aguard. Fornecedor',
-    accent: 'border-t-amber-500',
-    dotColor: 'bg-amber-400',
+    accent: 'border-t-red-600',
+    dotColor: 'bg-[#9b111e]',
   },
   { id: 'responded', label: 'Enviada', accent: 'border-t-orange-500', dotColor: 'bg-orange-400' },
   {
@@ -268,7 +268,7 @@ export default function QuotesPage() {
               className={cn(
                 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition cursor-pointer',
                 viewMode === 'kanban'
-                  ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                  ? 'bg-[#9b111e] text-white shadow-xs'
                   : 'text-zinc-400 hover:text-white'
               )}
             >
@@ -281,7 +281,7 @@ export default function QuotesPage() {
               className={cn(
                 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition cursor-pointer',
                 viewMode === 'list'
-                  ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                  ? 'bg-[#9b111e] text-white shadow-xs'
                   : 'text-zinc-400 hover:text-white'
               )}
             >
@@ -293,7 +293,7 @@ export default function QuotesPage() {
           <button
             type="button"
             onClick={() => setNewQuoteOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold uppercase tracking-wide cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold uppercase tracking-wide cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Nova Cotação</span>
@@ -315,7 +315,7 @@ export default function QuotesPage() {
                     {formatCurrency(pipelineStats.totalPipeline)}
                   </p>
                 </div>
-                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
                   <DollarSign className="w-5 h-5" />
                 </div>
               </div>
@@ -325,11 +325,11 @@ export default function QuotesPage() {
                   <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                     Cotações em Aberto
                   </p>
-                  <p className="text-xl font-black font-mono text-amber-300 mt-1">
+                  <p className="text-xl font-black font-mono text-red-300 mt-1">
                     {pipelineStats.activeCount} abertas
                   </p>
                 </div>
-                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
                   <FileText className="w-5 h-5" />
                 </div>
               </div>
@@ -373,7 +373,7 @@ export default function QuotesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar cotação, CNPJ, empresa ou código..."
-                className="bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500 w-full"
+                className="bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600 w-full"
               />
             </div>
 
@@ -416,7 +416,7 @@ export default function QuotesPage() {
                   quickFilter === chip.id
                     ? chip.id === 'critical'
                       ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-                      : 'bg-amber-500/20 border-amber-500/40 text-amber-200'
+                      : 'bg-red-600/20 border-red-600/40 text-red-200'
                     : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                 )}
               >
@@ -479,13 +479,13 @@ export default function QuotesPage() {
                         colQuotes.map((quote) => (
                           <div
                             key={quote.id}
-                            className="bg-zinc-900/90 border border-zinc-800 hover:border-amber-500/50 rounded-lg p-3 space-y-2.5 transition group"
+                            className="bg-zinc-900/90 border border-zinc-800 hover:border-red-600/50 rounded-lg p-3 space-y-2.5 transition group"
                           >
                             {/* Linha 1: RFQ + SLA */}
                             <div className="flex items-center justify-between gap-2">
                               <Link
                                 href={`/cotacoes/${quote.id}`}
-                                className="font-mono text-xs font-bold text-amber-400 hover:text-amber-300"
+                                className="font-mono text-xs font-bold text-red-400 hover:text-red-300"
                               >
                                 {quote.quoteNumber}
                               </Link>
@@ -495,7 +495,7 @@ export default function QuotesPage() {
                                   quote.slaStatus === 'critical' &&
                                     'bg-rose-500/15 text-rose-300 border-rose-500/30',
                                   quote.slaStatus === 'warning' &&
-                                    'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                                    'bg-red-600/15 text-red-300 border-red-600/30',
                                   quote.slaStatus === 'ok' &&
                                     'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                                 )}
@@ -534,7 +534,7 @@ export default function QuotesPage() {
                                 type="button"
                                 onClick={() => setAssignModalQuote(quote)}
                                 title="Alterar responsável"
-                                className="inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-amber-300 bg-zinc-950 px-2 py-1 rounded border border-zinc-800 transition cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-red-300 bg-zinc-950 px-2 py-1 rounded border border-zinc-800 transition cursor-pointer"
                               >
                                 <UserCheck className="w-3 h-3" />
                                 <span className="truncate max-w-[95px]">
@@ -562,7 +562,7 @@ export default function QuotesPage() {
 
                               <Link
                                 href={`/cotacoes/${quote.id}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-zinc-950 text-[10px] font-bold transition shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#9b111e] hover:bg-[#7d0d18] text-white text-[10px] font-bold transition shrink-0"
                               >
                                 <span>Abrir</span>
                                 <ArrowRight className="w-3 h-3" />
@@ -595,7 +595,7 @@ export default function QuotesPage() {
                       <div>
                         <Link
                           href={`/cotacoes/${quote.id}`}
-                          className="font-mono font-bold text-sm text-amber-400 hover:text-amber-300 block"
+                          className="font-mono font-bold text-sm text-red-400 hover:text-red-300 block"
                         >
                           {quote.quoteNumber}
                         </Link>
@@ -612,7 +612,7 @@ export default function QuotesPage() {
                           quote.slaStatus === 'critical' &&
                             'bg-rose-500/15 text-rose-300 border-rose-500/30',
                           quote.slaStatus === 'warning' &&
-                            'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                            'bg-red-600/15 text-red-300 border-red-600/30',
                           quote.slaStatus === 'ok' &&
                             'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                         )}
@@ -658,7 +658,7 @@ export default function QuotesPage() {
                       <button
                         type="button"
                         onClick={() => setAssignModalQuote(quote)}
-                        className="text-[10px] text-zinc-400 hover:text-amber-400 block text-left"
+                        className="text-[10px] text-zinc-400 hover:text-red-400 block text-left"
                       >
                         Resp: {quote.assignedToName}
                       </button>
@@ -669,7 +669,7 @@ export default function QuotesPage() {
 
                     <Link
                       href={`/cotacoes/${quote.id}`}
-                      className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
+                      className="inline-flex items-center gap-1.5 bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
                     >
                       <span>Precificar</span>
                       <ArrowRight className="w-3 h-3" />
@@ -723,7 +723,7 @@ export default function QuotesPage() {
                     className={cn(
                       'w-full text-left p-3.5 rounded-xl border flex items-center justify-between transition cursor-pointer',
                       isSelected
-                        ? 'bg-amber-500/15 border-amber-500/40 text-white'
+                        ? 'bg-red-600/15 border-red-600/40 text-white'
                         : 'bg-zinc-900/70 border-zinc-800 text-zinc-300 hover:border-zinc-700'
                     )}
                   >
@@ -734,7 +734,7 @@ export default function QuotesPage() {
                       </div>
                     </div>
                     {isSelected && (
-                      <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-bold text-red-300 bg-red-600/15 px-2 py-0.5 rounded-md">
                         Atual
                       </span>
                     )}
@@ -765,7 +765,7 @@ export default function QuotesPage() {
             <button
               type="submit"
               form="new-quote-form"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               Criar Cotação
             </button>

@@ -39,7 +39,7 @@ export function TopbarEditor({ value, onChange }: TopbarEditorProps) {
           type="checkbox"
           checked={value.isVisible}
           onChange={(e) => onChange({ ...value, isVisible: e.target.checked })}
-          className="accent-amber-500 w-4 h-4"
+          className="accent-red-600 w-4 h-4"
         />
       </label>
 
@@ -63,7 +63,7 @@ export function TopbarEditor({ value, onChange }: TopbarEditorProps) {
           type="text"
           value={value.announcementText}
           onChange={(e) => onChange({ ...value, announcementText: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -75,7 +75,7 @@ export function TopbarEditor({ value, onChange }: TopbarEditorProps) {
           type="text"
           value={value.phoneText}
           onChange={(e) => onChange({ ...value, phoneText: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -85,7 +85,7 @@ export function TopbarEditor({ value, onChange }: TopbarEditorProps) {
           <button
             type="button"
             onClick={addLink}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-[11px] font-medium hover:bg-amber-500/20"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-600/10 text-red-400 text-[11px] font-medium hover:bg-red-600/20"
           >
             <Plus className="w-3 h-3" /> Adicionar
           </button>
@@ -144,7 +144,7 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
           type="checkbox"
           checked={value.isSticky}
           onChange={(e) => onChange({ ...value, isSticky: e.target.checked })}
-          className="accent-amber-500 w-4 h-4"
+          className="accent-red-600 w-4 h-4"
         />
       </label>
 
@@ -154,13 +154,13 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
           type="checkbox"
           checked={value.showDepartmentBar !== false}
           onChange={(e) => onChange({ ...value, showDepartmentBar: e.target.checked })}
-          className="accent-amber-500 w-4 h-4"
+          className="accent-red-600 w-4 h-4"
         />
       </label>
 
       <ColorPickerField
         label="Cor da Borda Dourada Inferior"
-        value={value.accentBorderColor || 'rgba(245, 158, 11, 0.25)'}
+        value={value.accentBorderColor || 'rgba(155, 17, 30, 0.25)'}
         onChange={(accentBorderColor) => onChange({ ...value, accentBorderColor })}
       />
 
@@ -173,7 +173,7 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
             type="text"
             value={value.logoText}
             onChange={(e) => onChange({ ...value, logoText: e.target.value })}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
           />
         </div>
         <div>
@@ -184,7 +184,7 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
             type="text"
             value={value.logoBadgeText}
             onChange={(e) => onChange({ ...value, logoBadgeText: e.target.value })}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
           />
         </div>
       </div>
@@ -197,7 +197,7 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
           type="text"
           value={value.logoSubtitle}
           onChange={(e) => onChange({ ...value, logoSubtitle: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -209,7 +209,7 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
           type="text"
           value={value.searchPlaceholder}
           onChange={(e) => onChange({ ...value, searchPlaceholder: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -221,7 +221,7 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
           type="text"
           value={value.quoteButtonLabel}
           onChange={(e) => onChange({ ...value, quoteButtonLabel: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -243,7 +243,7 @@ export function HeaderEditor({ value, onChange }: HeaderEditorProps) {
               type="checkbox"
               checked={value[key]}
               onChange={(e) => onChange({ ...value, [key]: e.target.checked })}
-              className="accent-amber-500 w-4 h-4"
+              className="accent-red-600 w-4 h-4"
             />
           </label>
         ))}

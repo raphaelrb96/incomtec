@@ -89,7 +89,7 @@ export default function MarcasPage() {
         <button
           type="button"
           onClick={handleCreate}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Nova Marca
@@ -98,7 +98,7 @@ export default function MarcasPage() {
     >
       {loading ? (
         <div className="flex items-center justify-center h-64 text-zinc-400 gap-2 text-xs">
-          <Loader2 className="w-5 h-5 animate-spin text-amber-400" />
+          <Loader2 className="w-5 h-5 animate-spin text-red-400" />
           Carregando marcas cadastradas...
         </div>
       ) : (

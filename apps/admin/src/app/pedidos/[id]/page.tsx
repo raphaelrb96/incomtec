@@ -169,7 +169,7 @@ function OrderDetailContent() {
     return (
       <AdminShell title="Detalhe do Pedido" subtitle="Gestão híbrida, NF-e e expedição">
         <div className="max-w-xl mx-auto mt-10 bg-zinc-950 border border-zinc-800 rounded-xl p-10 text-center space-y-3">
-          <Loader2 className="w-8 h-8 text-amber-400 animate-spin mx-auto" />
+          <Loader2 className="w-8 h-8 text-red-400 animate-spin mx-auto" />
           <p className="text-xs text-zinc-400">Carregando dados do pedido no Firestore...</p>
         </div>
       </AdminShell>
@@ -198,7 +198,7 @@ function OrderDetailContent() {
               <button
                 type="button"
                 onClick={() => setUseMockData(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600/15 border border-red-600/35 text-red-200 text-xs font-semibold cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Ativar Demonstração</span>
@@ -376,7 +376,7 @@ function OrderDetailContent() {
                   className={cn(
                     'rounded-lg border p-3 flex flex-col gap-1 transition',
                     active
-                      ? 'bg-amber-500/15 border-amber-500/50 text-white'
+                      ? 'bg-red-600/15 border-red-600/50 text-white'
                       : completed
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                       : 'bg-zinc-900/50 border-zinc-800 text-zinc-500'
@@ -385,7 +385,7 @@ function OrderDetailContent() {
                   <div className="flex items-center justify-between text-[10px] font-mono font-bold">
                     <span>0{idx + 1}</span>
                     {completed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
-                    {active && <Clock className="w-3.5 h-3.5 text-amber-400" />}
+                    {active && <Clock className="w-3.5 h-3.5 text-red-400" />}
                   </div>
                   <span className="text-xs font-bold leading-tight">{step.label}</span>
                 </div>
@@ -402,7 +402,7 @@ function OrderDetailContent() {
               <div className="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Package className="w-4 h-4 text-amber-400" />
+                    <Package className="w-4 h-4 text-red-400" />
                     Itens do Pedido & Origem Logística (Local vs. Fornecedor)
                   </h2>
                   <p className="text-[11px] text-zinc-400">
@@ -456,14 +456,14 @@ function OrderDetailContent() {
                           {item.sourcingType !== 'local_stock' && (
                             <div className="mt-1.5">
                               {item.supplierPurchaseOrderNumber ? (
-                                <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">
+                                <span className="text-[10px] font-mono font-bold text-red-300 bg-red-600/10 border border-red-600/30 px-2 py-0.5 rounded">
                                   OC: {item.supplierPurchaseOrderNumber}
                                 </span>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => handleIssueSupplierPo(item.id)}
-                                  className="text-[10px] font-bold px-2 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer"
+                                  className="text-[10px] font-bold px-2 py-1 rounded bg-[#7d0d18] hover:bg-[#7d0d18] text-white transition cursor-pointer"
                                 >
                                   + Emitir OC ao Fornecedor
                                 </button>
@@ -642,7 +642,7 @@ function OrderDetailContent() {
                 </h3>
                 <Link
                   href={`/clientes/${order.companyId}`}
-                  className="inline-flex items-center gap-1 text-[11px] text-amber-400 hover:text-amber-300 font-semibold"
+                  className="inline-flex items-center gap-1 text-[11px] text-red-400 hover:text-red-300 font-semibold"
                 >
                   <span>Perfil 360°</span>
                   <ExternalLink className="w-3 h-3" />
@@ -661,7 +661,7 @@ function OrderDetailContent() {
 
             <div className="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 space-y-3 text-xs">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-amber-400" />
+                <MapPin className="w-4 h-4 text-red-400" />
                 Endereço de Entrega
               </h3>
               <p className="text-zinc-300 leading-relaxed">{order.deliveryAddress}</p>
@@ -682,7 +682,7 @@ function OrderDetailContent() {
                     'inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border',
                     order.paymentStatus === 'paid'
                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      : 'bg-red-600/15 text-red-300 border-red-600/30'
                   )}
                 >
                   Status: {order.paymentStatus === 'paid' ? 'Pago' : order.paymentStatus}

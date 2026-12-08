@@ -106,7 +106,7 @@ export default function AdminLoginPage() {
         className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 shadow-sm transition cursor-pointer"
       >
         {theme === 'dark' ? (
-          <Sun className="w-4 h-4 text-amber-400" />
+          <Sun className="w-4 h-4 text-red-400" />
         ) : (
           <Moon className="w-4 h-4 text-zinc-400" />
         )}
@@ -115,7 +115,7 @@ export default function AdminLoginPage() {
       <div className="relative w-full max-w-md space-y-6">
         {/* Cabeçalho */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shadow-lg">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-red-600/15 border border-red-600/30 text-red-400 shadow-lg">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">
@@ -144,7 +144,7 @@ export default function AdminLoginPage() {
                   autoComplete="email"
                   placeholder="nome@incomtec.com.br"
                   {...register('email')}
-                  className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/30 focus:border-red-600 transition"
                 />
               </div>
               {errors.email && (
@@ -167,7 +167,7 @@ export default function AdminLoginPage() {
                   autoComplete="current-password"
                   placeholder="••••••••"
                   {...register('password')}
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/30 focus:border-red-600 transition"
                 />
                 <button
                   type="button"
@@ -186,7 +186,7 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-sm font-bold text-zinc-950 flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-sm font-bold text-white flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

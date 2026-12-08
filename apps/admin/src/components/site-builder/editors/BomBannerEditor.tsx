@@ -88,7 +88,7 @@ export function BomBannerEditor({ value, onChange }: BomBannerEditorProps) {
           <button
             type="button"
             onClick={addChecklist}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-[11px]"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-600/10 text-red-400 text-[11px]"
           >
             <Plus className="w-3 h-3" /> Item
           </button>
@@ -114,7 +114,7 @@ export function BomBannerEditor({ value, onChange }: BomBannerEditorProps) {
       </div>
 
       <div className="pt-2 border-t border-zinc-800 space-y-3">
-        <p className="text-xs font-semibold text-amber-400">Botão Primário</p>
+        <p className="text-xs font-semibold text-red-400">Botão Primário</p>
         <div className="grid grid-cols-2 gap-2">
           <input
             type="text"
@@ -180,7 +180,7 @@ export function BomBannerEditor({ value, onChange }: BomBannerEditorProps) {
                 },
               })
             }
-            className="accent-amber-500"
+            className="accent-red-600"
           />
         </div>
         <div className="grid grid-cols-2 gap-2">

@@ -57,7 +57,7 @@ export function HowItWorksEditor({ value, onChange }: HowItWorksEditorProps) {
           type="text"
           value={value.eyebrowText}
           onChange={(e) => onChange({ ...value, eyebrowText: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -69,7 +69,7 @@ export function HowItWorksEditor({ value, onChange }: HowItWorksEditorProps) {
           type="text"
           value={value.title}
           onChange={(e) => onChange({ ...value, title: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -81,7 +81,7 @@ export function HowItWorksEditor({ value, onChange }: HowItWorksEditorProps) {
           rows={2}
           value={value.subtitle}
           onChange={(e) => onChange({ ...value, subtitle: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -117,7 +117,7 @@ export function HowItWorksEditor({ value, onChange }: HowItWorksEditorProps) {
                   type="text"
                   value={step.stepNumber}
                   onChange={(e) => updateStep(idx, { stepNumber: e.target.value })}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-mono text-amber-300 focus:outline-none focus:border-amber-500"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-mono text-red-300 focus:outline-none focus:border-red-600"
                 />
               </div>
 
@@ -145,7 +145,7 @@ export function HowItWorksEditor({ value, onChange }: HowItWorksEditorProps) {
                 type="text"
                 value={step.title}
                 onChange={(e) => updateStep(idx, { title: e.target.value })}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
               />
             </div>
 
@@ -157,7 +157,7 @@ export function HowItWorksEditor({ value, onChange }: HowItWorksEditorProps) {
                 rows={2}
                 value={step.description}
                 onChange={(e) => updateStep(idx, { description: e.target.value })}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
               />
             </div>
           </div>

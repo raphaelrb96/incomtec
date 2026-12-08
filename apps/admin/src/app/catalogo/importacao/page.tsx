@@ -69,7 +69,7 @@ const AI_OPTIONS = [
 const KANBAN_COLUMNS: { id: PipelineStage; label: string; subtitle: string; color: string }[] = [
   { id: 'captured', label: '1. Capturados (APIs)', subtitle: 'Busca manual aguardando normalização', color: 'border-zinc-700 bg-zinc-900/60' },
   { id: 'enriching', label: '2. Enriquecimento', subtitle: 'Padronização PT-BR e atributos', color: 'border-sky-500/30 bg-sky-950/20' },
-  { id: 'review', label: '3. Revisão & Conferência', subtitle: 'Pronto para análise final (IA entra aqui)', color: 'border-amber-500/30 bg-amber-950/20' },
+  { id: 'review', label: '3. Revisão & Conferência', subtitle: 'Pronto para análise final (IA entra aqui)', color: 'border-red-600/30 bg-red-950/20' },
   { id: 'published', label: '4. Publicados', subtitle: 'Ativos no catálogo oficial', color: 'border-emerald-500/30 bg-emerald-950/20' },
 ];
 
@@ -600,7 +600,7 @@ export default function CatalogoImportacaoPage() {
             className={cn(
               'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
               viewContainer === 'search'
-                ? 'bg-amber-500 text-zinc-950'
+                ? 'bg-[#9b111e] text-white'
                 : 'text-zinc-400 hover:text-zinc-100'
             )}
           >
@@ -613,7 +613,7 @@ export default function CatalogoImportacaoPage() {
             className={cn(
               'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
               viewContainer === 'kanban'
-                ? 'bg-amber-500 text-zinc-950'
+                ? 'bg-[#9b111e] text-white'
                 : 'text-zinc-400 hover:text-zinc-100'
             )}
           >
@@ -626,7 +626,7 @@ export default function CatalogoImportacaoPage() {
             className={cn(
               'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
               viewContainer === 'grid'
-                ? 'bg-amber-500 text-zinc-950'
+                ? 'bg-[#9b111e] text-white'
                 : 'text-zinc-400 hover:text-zinc-100'
             )}
           >
@@ -637,7 +637,7 @@ export default function CatalogoImportacaoPage() {
 
         <Link
           href="/integracoes"
-          className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-amber-400 transition-colors px-3 py-1.5"
+          className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-red-400 transition-colors px-3 py-1.5"
         >
           <Settings className="w-3.5 h-3.5" />
           Configurar APIs
@@ -646,8 +646,8 @@ export default function CatalogoImportacaoPage() {
 
       {/* Barra Flutuante de Ações em Massa */}
       {selectedIds.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl px-4 py-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 bg-red-600/10 border border-red-600/30 rounded-2xl px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-red-300">
             <CheckSquare className="w-4 h-4" />
             {selectedIds.length} produto(s) selecionado(s)
           </div>
@@ -657,7 +657,7 @@ export default function CatalogoImportacaoPage() {
                 type="button"
                 disabled={savingToPipeline}
                 onClick={handleSaveSearchToPipeline}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
               >
                 {savingToPipeline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 Salvar no Pipeline ({engineMode === 'ai' ? 'Etapa 3: Revisão' : 'Etapa 1: Capturados'})
@@ -667,7 +667,7 @@ export default function CatalogoImportacaoPage() {
                 <button
                   type="button"
                   onClick={() => setBulkDrawerOpen(true)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   Editar Atributos / Publicar em Massa
@@ -719,7 +719,7 @@ export default function CatalogoImportacaoPage() {
                   onClick={() => handleEngineSwitch('ai')}
                   className={cn(
                     'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
-                    engineMode === 'ai' ? 'bg-amber-500/20 text-amber-300' : 'text-zinc-500 hover:text-zinc-300'
+                    engineMode === 'ai' ? 'bg-red-600/20 text-red-300' : 'text-zinc-500 hover:text-zinc-300'
                   )}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -748,12 +748,12 @@ export default function CatalogoImportacaoPage() {
                     ? 'Ex: E2B-M12KS04-M1-B1, 6ES7214-1AG40-0XB0...'
                     : 'Ex: Gere 10 sensores indutivos M12 24VDC PNP IP67 reais da Omron/Sick...'
                 }
-                className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                 Buscar
@@ -762,10 +762,10 @@ export default function CatalogoImportacaoPage() {
           </form>
 
           {engineMode === 'ai' && (
-            <div className="bg-amber-500/5 border border-amber-500/25 rounded-2xl p-4 space-y-3">
+            <div className="bg-red-600/5 border border-red-600/25 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                  <h3 className="text-xs font-bold text-red-300 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" />
                     Geração 100% Automática em Massa (Genkit + Gemini)
                   </h3>
@@ -807,7 +807,7 @@ export default function CatalogoImportacaoPage() {
                   type="button"
                   disabled={autoGenerating || !autoCategoryId}
                   onClick={handleAutoGenerateBatch}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
                 >
                   {autoGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   {autoGenerating ? 'Gerando lote...' : 'Gerar Lote Automático'}
@@ -817,7 +817,7 @@ export default function CatalogoImportacaoPage() {
           )}
 
           {warnings.length > 0 && (
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-300 flex items-start gap-2">
+            <div className="bg-red-600/10 border border-red-600/30 rounded-xl p-3 text-xs text-red-300 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>{warnings.join(' | ')}</div>
             </div>
@@ -834,14 +834,14 @@ export default function CatalogoImportacaoPage() {
                     className={cn(
                       'cursor-pointer rounded-2xl border p-4 transition-all space-y-2.5',
                       selected
-                        ? 'border-amber-500 bg-amber-500/5'
+                        ? 'border-red-600 bg-red-600/5'
                         : 'border-zinc-800/90 bg-zinc-950 hover:border-zinc-700'
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
                         {selected ? (
-                          <CheckSquare className="w-4 h-4 text-amber-400 shrink-0" />
+                          <CheckSquare className="w-4 h-4 text-red-400 shrink-0" />
                         ) : (
                           <Square className="w-4 h-4 text-zinc-600 shrink-0" />
                         )}
@@ -863,7 +863,7 @@ export default function CatalogoImportacaoPage() {
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="flex items-center gap-1 text-amber-400 hover:underline"
+                          className="flex items-center gap-1 text-red-400 hover:underline"
                         >
                           <FileText className="w-3 h-3" /> Datasheet
                         </a>
@@ -909,13 +909,13 @@ export default function CatalogoImportacaoPage() {
                         onClick={() => toggleSelect(item.id)}
                         className={cn(
                           'cursor-pointer rounded-xl border p-3 transition-all space-y-2 bg-zinc-950/90',
-                          selected ? 'border-amber-500 ring-1 ring-amber-500/40' : 'border-zinc-800 hover:border-zinc-700'
+                          selected ? 'border-red-600 ring-1 ring-red-600/40' : 'border-zinc-800 hover:border-zinc-700'
                         )}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
                             {selected ? (
-                              <CheckSquare className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                              <CheckSquare className="w-3.5 h-3.5 text-red-400 shrink-0" />
                             ) : (
                               <Square className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
                             )}
@@ -990,7 +990,7 @@ export default function CatalogoImportacaoPage() {
                     setGridStatusFilter('all');
                     setGridTypeFilter('all');
                   }}
-                  className="text-[11px] font-medium text-amber-400 hover:text-amber-300 transition-colors"
+                  className="text-[11px] font-medium text-red-400 hover:text-red-300 transition-colors"
                 >
                   Limpar filtros
                 </button>
@@ -1003,7 +1003,7 @@ export default function CatalogoImportacaoPage() {
                 value={gridSearch}
                 onChange={(e) => setGridSearch(e.target.value)}
                 placeholder="Buscar título, MPN ou marca..."
-                className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
               />
 
               <FilterSelect
@@ -1053,7 +1053,7 @@ export default function CatalogoImportacaoPage() {
                 options={[
                   { value: 'draft', label: 'Rascunho', dotColor: '#71717a' },
                   { value: 'published', label: 'Publicado', dotColor: '#10b981' },
-                  { value: 'quote_only', label: 'Sob Cotação', dotColor: '#f59e0b' },
+                  { value: 'quote_only', label: 'Sob Cotação', dotColor: '#9b111e' },
                 ]}
               />
 
@@ -1079,13 +1079,13 @@ export default function CatalogoImportacaoPage() {
                 onClick={() => toggleSelect(item.id)}
                 className={cn(
                   'cursor-pointer rounded-2xl border p-4 transition-all space-y-2.5 bg-zinc-900/60',
-                  selected ? 'border-amber-500 bg-amber-500/5' : 'border-zinc-800 hover:border-zinc-700'
+                  selected ? 'border-red-600 bg-red-600/5' : 'border-zinc-800 hover:border-zinc-700'
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {selected ? (
-                      <CheckSquare className="w-4 h-4 text-amber-400 shrink-0" />
+                      <CheckSquare className="w-4 h-4 text-red-400 shrink-0" />
                     ) : (
                       <Square className="w-4 h-4 text-zinc-600 shrink-0" />
                     )}
@@ -1135,7 +1135,7 @@ export default function CatalogoImportacaoPage() {
               type="button"
               disabled={bulkSaving}
               onClick={handleApplyBulkPipeline}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold disabled:opacity-50"
             >
               {bulkSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
               Aplicar em Massa

@@ -41,7 +41,7 @@ const ORDER_STATUS_META: Record<string, { label: string; style: string }> = {
   },
   awaiting_supplier_po: {
     label: 'Aguard. OC Fornecedor',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    style: 'bg-red-600/15 text-red-300 border-red-600/30',
   },
   in_transit_from_supplier: {
     label: 'Trânsito Fornecedor',
@@ -49,7 +49,7 @@ const ORDER_STATUS_META: Record<string, { label: string; style: string }> = {
   },
   in_separation: {
     label: 'Em Separação',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    style: 'bg-red-600/15 text-red-300 border-red-600/30',
   },
   invoiced: {
     label: 'Faturado (NF-e)',
@@ -228,7 +228,7 @@ export default function OrdersListPage() {
         <button
           type="button"
           onClick={() => setNewOrderOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold uppercase tracking-wide cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold uppercase tracking-wide cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Novo Pedido</span>
@@ -257,12 +257,12 @@ export default function OrdersListPage() {
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Aguard. Fornecedor
               </p>
-              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+              <p className="text-xl font-black font-mono text-red-300 mt-1">
                 {stats.awaitingSupplier} pedidos
               </p>
               <p className="text-[10px] text-zinc-500 mt-0.5">Pedido ao fornecedor ou em trânsito</p>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
               <Clock className="w-5 h-5" />
             </div>
           </div>
@@ -272,11 +272,11 @@ export default function OrdersListPage() {
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Em Separação (CD Local)
               </p>
-              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+              <p className="text-xl font-black font-mono text-red-300 mt-1">
                 {stats.inSeparation} pedidos
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
               <Package className="w-5 h-5" />
             </div>
           </div>
@@ -290,7 +290,7 @@ export default function OrdersListPage() {
                 {stats.totalOrders} pedidos
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400">
               <Truck className="w-5 h-5" />
             </div>
           </div>
@@ -312,7 +312,7 @@ export default function OrdersListPage() {
                   className={cn(
                     'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer',
                     statusTab === tab.id
-                      ? 'bg-amber-500 text-zinc-950'
+                      ? 'bg-[#9b111e] text-white'
                       : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'
                   )}
                 >
@@ -331,7 +331,7 @@ export default function OrdersListPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar pedido, ordem de compra, CNPJ ou empresa..."
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
               />
             </div>
 
@@ -374,7 +374,7 @@ export default function OrdersListPage() {
                       <div>
                         <Link
                           href={`/pedidos/${ord.id}`}
-                          className="font-mono font-bold text-sm text-amber-400 hover:text-amber-300 block"
+                          className="font-mono font-bold text-sm text-red-400 hover:text-red-300 block"
                         >
                           {ord.orderNumber}
                         </Link>
@@ -386,7 +386,7 @@ export default function OrdersListPage() {
                             </>
                           ) : (
                             <>
-                              <FileText className="w-3.5 h-3.5 text-amber-400" />
+                              <FileText className="w-3.5 h-3.5 text-red-400" />
                               <span>{ord.sourceQuoteNumber}</span>
                             </>
                           )}
@@ -463,7 +463,7 @@ export default function OrdersListPage() {
                       )}
                       <Link
                         href={`/pedidos/${ord.id}`}
-                        className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
+                        className="inline-flex items-center gap-1.5 bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow-sm"
                       >
                         <span>Gerenciar</span>
                         <ArrowRight className="w-3 h-3" />
@@ -496,7 +496,7 @@ export default function OrdersListPage() {
             <button
               type="submit"
               form="new-order-form"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold cursor-pointer"
             >
               Salvar Pedido
             </button>

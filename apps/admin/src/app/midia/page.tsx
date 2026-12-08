@@ -51,7 +51,7 @@ import { cn } from '@/lib/utils';
 const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB referência
 
 const TYPE_COLORS: Record<MediaType, string> = {
-  image: 'bg-amber-500',
+  image: 'bg-[#9b111e]',
   video: 'bg-violet-500',
   pdf: 'bg-rose-500',
   spreadsheet: 'bg-emerald-500',
@@ -156,7 +156,7 @@ export default function BibliotecaMidiaPage() {
           <button
             type="button"
             onClick={() => openStudio('ai')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600/10 hover:bg-red-600/20 border border-red-600/30 text-red-300 text-xs font-bold transition-colors cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             Gerar com IA
@@ -164,7 +164,7 @@ export default function BibliotecaMidiaPage() {
           <button
             type="button"
             onClick={() => openStudio('upload')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Adicionar Nova Mídia
@@ -178,8 +178,8 @@ export default function BibliotecaMidiaPage() {
           <div className="md:col-span-2 bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-                  <HardDrive className="w-4 h-4 text-amber-400" />
+                <div className="w-9 h-9 rounded-xl bg-red-600/10 border border-red-600/30 flex items-center justify-center">
+                  <HardDrive className="w-4 h-4 text-red-400" />
                 </div>
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -279,7 +279,7 @@ export default function BibliotecaMidiaPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar por nome, arquivo original ou pasta..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -327,7 +327,7 @@ export default function BibliotecaMidiaPage() {
               className={cn(
                 'p-1.5 rounded-lg transition-colors cursor-pointer',
                 viewMode === 'grid'
-                  ? 'bg-amber-500 text-zinc-950'
+                  ? 'bg-[#9b111e] text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
               )}
             >
@@ -340,7 +340,7 @@ export default function BibliotecaMidiaPage() {
               className={cn(
                 'p-1.5 rounded-lg transition-colors cursor-pointer',
                 viewMode === 'list'
-                  ? 'bg-amber-500 text-zinc-950'
+                  ? 'bg-[#9b111e] text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
               )}
             >
@@ -352,7 +352,7 @@ export default function BibliotecaMidiaPage() {
         {/* Listagem Completa */}
         {loading ? (
           <div className="flex items-center justify-center h-64 text-zinc-400 gap-2 text-xs">
-            <Loader2 className="w-5 h-5 animate-spin text-amber-400" />
+            <Loader2 className="w-5 h-5 animate-spin text-red-400" />
             Carregando Biblioteca de Mídia...
           </div>
         ) : filteredAssets.length === 0 ? (
@@ -368,7 +368,7 @@ export default function BibliotecaMidiaPage() {
               <button
                 type="button"
                 onClick={() => openStudio('upload')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Enviar Primeira Mídia
@@ -376,7 +376,7 @@ export default function BibliotecaMidiaPage() {
               <button
                 type="button"
                 onClick={() => openStudio('ai')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600/10 hover:bg-red-600/20 border border-red-600/30 text-red-300 text-xs font-bold cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Gerar com IA
@@ -443,12 +443,12 @@ export default function BibliotecaMidiaPage() {
                                     if (e.key === 'Enter') handleListRename(asset.id);
                                     if (e.key === 'Escape') setRenamingId(null);
                                   }}
-                                  className="px-2 py-1 rounded bg-zinc-900 border border-amber-500 text-xs text-white"
+                                  className="px-2 py-1 rounded bg-zinc-900 border border-red-600 text-xs text-white"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => handleListRename(asset.id)}
-                                  className="px-2 py-1 rounded bg-amber-500 text-zinc-950 font-semibold"
+                                  className="px-2 py-1 rounded bg-[#9b111e] text-white font-semibold"
                                 >
                                   OK
                                 </button>
@@ -519,7 +519,7 @@ export default function BibliotecaMidiaPage() {
                               setRenamingId(asset.id);
                             }}
                             title="Renomear"
-                            className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-900"
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-900"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -568,7 +568,7 @@ export default function BibliotecaMidiaPage() {
         onClose={() => setStudioOpen(false)}
         title="Adicionar Mídia à Biblioteca"
         subtitle="Envie arquivos locais ou gere imagens e vídeos com Inteligência Artificial"
-        icon={<FolderOpen className="w-4 h-4 text-amber-400" />}
+        icon={<FolderOpen className="w-4 h-4 text-red-400" />}
         maxWidthClass="max-w-4xl"
         footer={
           <div className="flex justify-end">
@@ -590,8 +590,8 @@ export default function BibliotecaMidiaPage() {
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer border',
                 studioMode === 'upload'
-                  ? 'bg-amber-500 text-zinc-950 border-amber-400'
-                  : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-amber-500/40'
+                  ? 'bg-[#9b111e] text-white border-red-400'
+                  : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-red-600/40'
               )}
             >
               <Upload className="w-3.5 h-3.5" />
@@ -604,8 +604,8 @@ export default function BibliotecaMidiaPage() {
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border',
                 studioMode === 'ai'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-zinc-950 border-amber-400 shadow-lg shadow-amber-500/20'
-                  : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
+                  ? 'bg-gradient-to-r from-red-600 to-orange-500 text-zinc-950 border-red-400 shadow-lg shadow-red-600/20'
+                  : 'bg-red-600/10 text-red-300 border-red-600/30 hover:bg-red-600/20'
               )}
             >
               <Sparkles className="w-3.5 h-3.5" />

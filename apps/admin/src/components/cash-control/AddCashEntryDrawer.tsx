@@ -273,7 +273,7 @@ function AddCashEntryDrawerInner({
               'inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer disabled:opacity-60',
               direction === 'inflow'
                 ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                : 'bg-amber-500 hover:bg-amber-400 text-zinc-950'
+                : 'bg-[#9b111e] hover:bg-[#7d0d18] text-white'
             )}
           >
             {submitting ? (
@@ -339,7 +339,7 @@ function AddCashEntryDrawerInner({
                 ? 'Ex.: Aporte sócio p/ capital de giro, Reembolso Pilz...'
                 : 'Ex.: Pagamento OC-2026-0412 Siemens, Guia DAS, Frete Braspress...'
             }
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-red-600/60"
           />
         </div>
 
@@ -356,7 +356,7 @@ function AddCashEntryDrawerInner({
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               placeholder="0,00"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
 
@@ -454,7 +454,7 @@ function AddCashEntryDrawerInner({
               required
               value={entryDate}
               onChange={(e) => setEntryDate(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
 
@@ -466,7 +466,7 @@ function AddCashEntryDrawerInner({
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
         </div>
@@ -486,7 +486,7 @@ function AddCashEntryDrawerInner({
                 ? 'Ex.: Sócio João Silva, Banco Itaú PJ, Siemens Brasil'
                 : 'Ex.: Pilz do Brasil, Braspress, Receita Federal'
             }
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-red-600/60"
           />
         </div>
 
@@ -500,7 +500,7 @@ function AddCashEntryDrawerInner({
               value={relatedOrderNumber}
               onChange={(e) => setRelatedOrderNumber(e.target.value)}
               placeholder="Ex.: PED-2026-0842 ou OC-412"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
 
@@ -513,7 +513,7 @@ function AddCashEntryDrawerInner({
               value={invoiceOrDocNumber}
               onChange={(e) => setInvoiceOrDocNumber(e.target.value)}
               placeholder="Ex.: NF 004.892 / DARF 0561"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500/60"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600/60"
             />
           </div>
         </div>
@@ -527,13 +527,13 @@ function AddCashEntryDrawerInner({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Detalhes adicionais para auditoria contábil..."
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60 resize-none"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-red-600/60 resize-none"
           />
         </div>
 
         {/* Componente Informativo / Dicas de Controladoria */}
         <div className="rounded-xl bg-zinc-900/70 border border-zinc-800 p-3.5 space-y-2 text-[11px] text-zinc-400">
-          <div className="flex items-center gap-1.5 text-amber-400 font-bold uppercase tracking-wider text-[10px]">
+          <div className="flex items-center gap-1.5 text-red-400 font-bold uppercase tracking-wider text-[10px]">
             <Info className="w-3.5 h-3.5 shrink-0" />
             <span>Guia Rápido de Movimentação</span>
           </div>

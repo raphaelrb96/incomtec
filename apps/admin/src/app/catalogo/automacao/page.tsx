@@ -178,7 +178,7 @@ export default function CatalogoAutomacaoPage() {
             className={cn(
               'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer',
               activeTab === 'external'
-                ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                ? 'bg-[#9b111e] text-white shadow-sm'
                 : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-200'
             )}
           >
@@ -192,7 +192,7 @@ export default function CatalogoAutomacaoPage() {
             className={cn(
               'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer',
               activeTab === 'url'
-                ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                ? 'bg-[#9b111e] text-white shadow-sm'
                 : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-200'
             )}
           >
@@ -226,12 +226,12 @@ export default function CatalogoAutomacaoPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Digite o código da peça ou fabricante (Ex: Siemens 6ES7, Omron E2B, Festo CPX, WEG W22)..."
-                  className="w-full bg-zinc-900 border border-zinc-700/80 focus:border-amber-500 rounded-xl pl-10 pr-32 py-3 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition"
+                  className="w-full bg-zinc-900 border border-zinc-700/80 focus:border-red-600 rounded-xl pl-10 pr-32 py-3 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/20 transition"
                 />
                 <button
                   type="submit"
                   disabled={isSearching}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isSearching ? (
                     <>
@@ -279,7 +279,7 @@ export default function CatalogoAutomacaoPage() {
           <div className="bg-zinc-950 p-5 sm:p-6 rounded-xl border border-zinc-800/90 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-white">
-                <Globe className="w-4 h-4 text-amber-400" />
+                <Globe className="w-4 h-4 text-red-400" />
                 <span>Link do Produto no Site do Fornecedor / Fabricante</span>
               </div>
               <span className="text-[11px] text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-medium">
@@ -299,12 +299,12 @@ export default function CatalogoAutomacaoPage() {
                   value={sourceUrl}
                   onChange={(e) => setSourceUrl(e.target.value)}
                   placeholder="Exemplo: https://fornecedor.com/omron-e2b-m12 ou https://distribuidor.com/siemens-s7-1200"
-                  className="w-full bg-zinc-900 border border-zinc-700/80 focus:border-amber-500 rounded-xl pl-10 pr-32 py-3 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition"
+                  className="w-full bg-zinc-900 border border-zinc-700/80 focus:border-red-600 rounded-xl pl-10 pr-32 py-3 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/20 transition"
                 />
                 <button
                   type="submit"
                   disabled={isCapturingUrl}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isCapturingUrl ? (
                     <>
@@ -326,7 +326,7 @@ export default function CatalogoAutomacaoPage() {
         {/* Loading */}
         {(isSearching || isCapturingUrl) && (
           <div className="bg-zinc-950 p-8 rounded-xl border border-zinc-800/90 text-center space-y-3 animate-pulse">
-            <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-red-600/10 text-red-400 flex items-center justify-center mx-auto">
               <RefreshCw className="w-6 h-6 animate-spin" />
             </div>
             <h3 className="text-sm font-bold text-white">
@@ -413,7 +413,7 @@ export default function CatalogoAutomacaoPage() {
                       type="checkbox"
                       checked={prod.selected}
                       onChange={() => toggleSelectProduct(prod.id)}
-                      className="mt-1 w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-0 cursor-pointer"
+                      className="mt-1 w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-red-600 focus:ring-0 cursor-pointer"
                     />
 
                     {/* Imagem do Produto */}
@@ -431,7 +431,7 @@ export default function CatalogoAutomacaoPage() {
                         <span className="text-xs font-mono font-bold text-white">
                           {prod.partNumber}
                         </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-600/10 text-red-400 border border-red-600/20 font-medium">
                           {prod.manufacturer}
                         </span>
                         <span className="text-[10px] text-zinc-400">

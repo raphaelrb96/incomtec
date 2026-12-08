@@ -3,25 +3,27 @@
 
 :root {
   /* ==========================================================================
-     PALETA OFICIAL INCOMTEC: SEGURANÇA INDUSTRIAL & FÁBRICA PESADA (DARK PADRÃO)
+     PALETA OFICIAL INCOMTEC: VERMELHO RUBI & BRANCO (PADRÃO)
      ========================================================================== */
-  --background: #18181b; /* Carvão Betuminoso (zinc-900) */
-  --foreground: #f4f4f5; /* Aço Escovado Claro (zinc-100) */
+  --background: #ffffff;
+  --foreground: #18181b;
 
-  --surface-primary: #18181b;
-  --surface-secondary: #27272a; /* Ferro Fundido (zinc-800) */
-  --surface-tertiary: #3f3f46;  /* Aço Estrutural (zinc-700) */
-  --border-subtle: #27272a;
-  --border-medium: #3f3f46;
+  --surface-primary: #ffffff;
+  --surface-secondary: #f4f4f5;
+  --surface-tertiary: #e4e4e7;
+  --border-subtle: #e4e4e7;
+  --border-medium: #d4d4d8;
 
-  --industrial-amber: #f59e0b;  /* Amarelo Segurança */
-  --industrial-orange: #ea580c; /* Laranja Mecânico */
-  --industrial-steel: #e4e4e7;  /* Aço Escovado */
+  --industrial-ruby: #9b111e;   /* Vermelho Rubi */
+  --industrial-amber: #9b111e;  /* Vermelho Rubi (compatibilidade) */
+  --industrial-orange: #7d0d18; /* Vermelho Rubi Escuro */
+  --industrial-steel: #3f3f46;  /* Aço Escovado */
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-industrial-ruby: var(--industrial-ruby);
   --color-industrial-amber: var(--industrial-amber);
   --color-industrial-orange: var(--industrial-orange);
   --color-industrial-steel: var(--industrial-steel);
@@ -36,13 +38,13 @@ body {
 }
 
 /* ============================================================================
-   ATMOSFERA INDUSTRIAL PESADA (DARK MODE — OFICIAL)
+   ATMOSFERA DARK MODE (OPCIONAL — COM ACENTO VERMELHO RUBI)
    ============================================================================ */
 .tech-canvas {
   background-color: #121215;
   background-image:
-    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(245, 158, 11, 0.11), transparent 60%),
-    radial-gradient(ellipse 60% 40% at 90% 10%, rgba(234, 88, 12, 0.08), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(155, 17, 30, 0.14), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 10%, rgba(125, 13, 24, 0.10), transparent 55%),
     radial-gradient(rgba(161, 161, 170, 0.08) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 24px 24px;
 }
@@ -59,21 +61,21 @@ html.dark [class*="bg-zinc-950"][class*="rounded-2xl"] {
 
 html.dark [class*="bg-zinc-950"][class*="rounded-xl"]:hover,
 html.dark [class*="bg-zinc-950"][class*="rounded-2xl"]:hover {
-  border-color: rgba(245, 158, 11, 0.35);
+  border-color: rgba(155, 17, 30, 0.45);
 }
 
 /* Sidebar item ativo no Dark Mode */
 .sidebar-item-active {
-  background: linear-gradient(90deg, rgba(245, 158, 11, 0.18) 0%, rgba(234, 88, 12, 0.08) 100%) !important;
-  color: #fef3c7 !important;
-  border-color: rgba(245, 158, 11, 0.42) !important;
+  background: linear-gradient(90deg, rgba(155, 17, 30, 0.25) 0%, rgba(125, 13, 24, 0.12) 100%) !important;
+  color: #fee2e2 !important;
+  border-color: rgba(220, 38, 38, 0.48) !important;
 }
 
 .sidebar-item-active svg {
-  color: #f59e0b !important;
+  color: #f87171 !important;
 }
 
-/* Scrollbar Industrial Dark */
+/* Scrollbar Industrial */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -89,36 +91,36 @@ html.dark [class*="bg-zinc-950"][class*="rounded-2xl"]:hover {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #f59e0b;
+  background: #9b111e;
 }
 
 /* ============================================================================
-   TEMA CLARO INDUSTRIAL (LIGHT MODE — AÇO ESCOVADO & SINALIZAÇÃO DE SEGURANÇA)
+   TEMA CLARO OFICIAL (VERMELHO RUBI & BRANCO)
    ============================================================================ */
 html.light {
   color-scheme: light;
-  --background: #f4f4f5; /* Aço Escovado Claro (zinc-100) */
-  --foreground: #18181b; /* Carvão Betuminoso (zinc-900) */
+  --background: #ffffff;
+  --foreground: #18181b;
 }
 
 html.light body {
-  background-color: #f4f4f5 !important;
+  background-color: #ffffff !important;
   color: #18181b !important;
 }
 
 html.light .tech-canvas {
-  background-color: #f4f4f5 !important;
+  background-color: #f8fafc !important;
   background-image:
-    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(245, 158, 11, 0.10), transparent 60%),
-    radial-gradient(ellipse 60% 40% at 90% 5%, rgba(234, 88, 12, 0.07), transparent 55%),
-    radial-gradient(rgba(24, 24, 27, 0.06) 1px, transparent 1px) !important;
+    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(155, 17, 30, 0.06), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 5%, rgba(125, 13, 24, 0.04), transparent 55%),
+    radial-gradient(rgba(24, 24, 27, 0.05) 1px, transparent 1px) !important;
   background-size: 100% 100%, 100% 100%, 24px 24px !important;
 }
 
 /* Superfícies & Cards Light */
 html.light .bg-zinc-950,
 html.light [class*="bg-zinc-950/"] {
-  background-color: rgba(255, 255, 255, 0.95) !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
   backdrop-filter: blur(12px);
 }
 
@@ -129,7 +131,7 @@ html.light [class*="bg-zinc-950"][class*="rounded-xl"] {
 }
 
 html.light [class*="bg-zinc-950"][class*="rounded-xl"]:hover {
-  border-color: rgba(245, 158, 11, 0.45) !important;
+  border-color: rgba(155, 17, 30, 0.42) !important;
 }
 
 html.light .bg-zinc-900,
@@ -144,7 +146,7 @@ html.light [class*="bg-zinc-800/"] {
 
 html.light .hover\:bg-zinc-900:hover,
 html.light [class*="hover:bg-zinc-900/"]:hover {
-  background-color: #fef3c7 !important;
+  background-color: #fef2f2 !important;
 }
 
 html.light .hover\:bg-zinc-800:hover {
@@ -195,47 +197,118 @@ html.light .hover\:text-zinc-200:hover {
   color: #18181b !important;
 }
 
-/* Preservar contraste perfeito em botões sólidos */
-html.light .bg-amber-500,
-html.light .bg-amber-400 {
-  color: #18181b !important;
-}
-
-html.light .bg-amber-600:not([class*="from-"]):not([class*="to-"]),
-html.light .bg-orange-600:not([class*="from-"]):not([class*="to-"]),
-html.light .bg-orange-700:not([class*="from-"]):not([class*="to-"]),
-html.light .bg-emerald-600:not([class*="from-"]):not([class*="to-"]),
-html.light .bg-rose-600:not([class*="from-"]):not([class*="to-"]),
-html.light .bg-blue-600:not([class*="from-"]):not([class*="to-"]) {
+/* Preservar contraste perfeito:
+   1) Vermelho FORTE (sólido) -> texto BRANCO (#ffffff)
+   2) Vermelho FRACO (translúcido / claro) -> texto PRETO (#18181b) */
+html.light .bg-red-500:not([class*="bg-red-500/"]),
+html.light .bg-red-600:not([class*="bg-red-600/"]),
+html.light .bg-red-700:not([class*="bg-red-700/"]),
+html.light .bg-red-800:not([class*="bg-red-800/"]),
+html.light .bg-red-900:not([class*="bg-red-900/"]),
+html.light .bg-red-950:not([class*="bg-red-950/"]),
+html.light .bg-rose-500:not([class*="bg-rose-500/"]),
+html.light .bg-rose-600:not([class*="bg-rose-600/"]),
+html.light .bg-rose-700:not([class*="bg-rose-700/"]),
+html.light .bg-\[\#9b111e\]:not([class*="bg-\[\#9b111e\]/"]),
+html.light .bg-\[\#7d0d18\]:not([class*="bg-\[\#7d0d18\]/"]),
+html.light .bg-\[\#660a13\]:not([class*="bg-\[\#660a13\]/"]),
+html.light .bg-orange-600:not([class*="bg-orange-600/"]):not([class*="from-"]):not([class*="to-"]),
+html.light .bg-orange-700:not([class*="bg-orange-700/"]):not([class*="from-"]):not([class*="to-"]),
+html.light .bg-emerald-500:not([class*="bg-emerald-500/"]),
+html.light .bg-emerald-600:not([class*="bg-emerald-600/"]):not([class*="from-"]):not([class*="to-"]),
+html.light .bg-blue-600:not([class*="bg-blue-600/"]):not([class*="from-"]):not([class*="to-"]) {
   color: #ffffff !important;
 }
 
-/* Sidebar ativo no Tema Claro */
-html.light .sidebar-item-active,
-html.light .sidebar-item-active span,
-html.light .sidebar-item-active div,
-html.light aside a[class*="sidebar-item-active"] {
-  background: #fef3c7 !important;
-  color: #92400e !important;
-  border-color: #fcd34d !important;
+html.light .bg-red-500:not([class*="bg-red-500/"]) *,
+html.light .bg-red-600:not([class*="bg-red-600/"]) *,
+html.light .bg-red-700:not([class*="bg-red-700/"]) *,
+html.light .bg-red-800:not([class*="bg-red-800/"]) *,
+html.light .bg-red-900:not([class*="bg-red-900/"]) *,
+html.light .bg-red-950:not([class*="bg-red-950/"]) *,
+html.light .bg-rose-500:not([class*="bg-rose-500/"]) *,
+html.light .bg-rose-600:not([class*="bg-rose-600/"]) *,
+html.light .bg-rose-700:not([class*="bg-rose-700/"]) *,
+html.light .bg-\[\#9b111e\]:not([class*="bg-\[\#9b111e\]/"]) *,
+html.light .bg-\[\#7d0d18\]:not([class*="bg-\[\#7d0d18\]/"]) *,
+html.light .bg-\[\#660a13\]:not([class*="bg-\[\#660a13\]/"]) *,
+html.light .bg-emerald-500:not([class*="bg-emerald-500/"]) *,
+html.light .bg-emerald-600:not([class*="bg-emerald-600/"]):not([class*="from-"]):not([class*="to-"]) *,
+html.light .bg-blue-600:not([class*="bg-blue-600/"]):not([class*="from-"]):not([class*="to-"]) * {
+  color: #ffffff !important;
 }
 
-html.light .sidebar-item-active svg {
-  color: #d97706 !important;
+/* Fundos vermelhos escuros translúcidos no tema claro viram vermelho fraco claro */
+html.light [class*="bg-red-950/"],
+html.light [class*="bg-red-900/"],
+html.light [class*="bg-red-800/"] {
+  background-color: rgba(254, 226, 226, 0.85) !important;
+}
+
+/* Vermelho FRACO (etiquetas, abas suaves, filtros ativos) -> título/texto PRETO (#18181b) */
+html.light .bg-red-50,
+html.light .bg-red-100,
+html.light .bg-red-200,
+html.light .bg-rose-50,
+html.light .bg-rose-100,
+html.light [class*="bg-red-500/"],
+html.light [class*="bg-red-600/"],
+html.light [class*="bg-red-700/"],
+html.light [class*="bg-red-800/"],
+html.light [class*="bg-red-900/"],
+html.light [class*="bg-red-950/"],
+html.light [class*="bg-rose-500/"],
+html.light [class*="bg-rose-600/"] {
+  color: #18181b !important;
+}
+
+html.light .bg-red-50 :not(svg),
+html.light .bg-red-100 :not(svg),
+html.light .bg-red-200 :not(svg),
+html.light .bg-rose-50 :not(svg),
+html.light .bg-rose-100 :not(svg),
+html.light [class*="bg-red-500/"] :not(svg),
+html.light [class*="bg-red-600/"] :not(svg),
+html.light [class*="bg-red-700/"] :not(svg),
+html.light [class*="bg-red-800/"] :not(svg),
+html.light [class*="bg-red-900/"] :not(svg),
+html.light [class*="bg-red-950/"] :not(svg),
+html.light [class*="bg-rose-500/"] :not(svg),
+html.light [class*="bg-rose-600/"] :not(svg) {
+  color: #18181b !important;
+}
+
+/* Sidebar ativo no Tema Claro (Vermelho Forte -> texto e ícone BRANCOS) */
+html.light .sidebar-item-active,
+html.light aside a[class*="sidebar-item-active"] {
+  background: #9b111e !important;
+  color: #ffffff !important;
+  border-color: #7d0d18 !important;
+}
+
+html.light .sidebar-item-active *,
+html.light .sidebar-item-active svg,
+html.light aside a[class*="sidebar-item-active"] * {
+  color: #ffffff !important;
+}
+
+html.light .sidebar-item-active [class*="bg-red-"] {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
 }
 
 /* Acentos & Badges de Alto Contraste no Tema Claro */
-html.light .text-amber-400,
-html.light .text-amber-300,
-html.light .text-amber-200,
-html.light .text-amber-100 {
-  color: #b45309 !important;
+html.light .text-red-400,
+html.light .text-red-300,
+html.light .text-red-200,
+html.light .text-red-100 {
+  color: #9b111e !important;
 }
 
 html.light .text-orange-400,
 html.light .text-orange-300,
 html.light .text-orange-200 {
-  color: #c2410c !important;
+  color: #9b111e !important;
 }
 
 html.light .text-emerald-400,
@@ -271,5 +344,5 @@ html.light ::-webkit-scrollbar-thumb {
 }
 
 html.light ::-webkit-scrollbar-thumb:hover {
-  background: #f59e0b;
+  background: #9b111e;
 }

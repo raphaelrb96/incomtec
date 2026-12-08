@@ -43,7 +43,7 @@ export function GuidesEditor({ value, onChange }: GuidesEditorProps) {
           type="text"
           value={value.eyebrowText}
           onChange={(e) => onChange({ ...value, eyebrowText: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -55,7 +55,7 @@ export function GuidesEditor({ value, onChange }: GuidesEditorProps) {
           type="text"
           value={value.title}
           onChange={(e) => onChange({ ...value, title: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -67,7 +67,7 @@ export function GuidesEditor({ value, onChange }: GuidesEditorProps) {
           rows={2}
           value={value.subtitle}
           onChange={(e) => onChange({ ...value, subtitle: e.target.value })}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
         />
       </div>
 
@@ -80,7 +80,7 @@ export function GuidesEditor({ value, onChange }: GuidesEditorProps) {
             type="text"
             value={value.ctaLabel}
             onChange={(e) => onChange({ ...value, ctaLabel: e.target.value })}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-red-600"
           />
         </div>
         <div>
@@ -91,16 +91,16 @@ export function GuidesEditor({ value, onChange }: GuidesEditorProps) {
             type="text"
             value={value.ctaHref}
             onChange={(e) => onChange({ ...value, ctaHref: e.target.value })}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600"
           />
         </div>
       </div>
 
       {/* Atalho Dedicado para o Gerenciador de Guias & Artigos */}
-      <div className="p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/70 to-zinc-950 space-y-3">
+      <div className="p-4 rounded-2xl border border-red-600/30 bg-gradient-to-br from-red-600/10 via-zinc-900/70 to-zinc-950 space-y-3">
         <div className="flex items-start gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-            <BookOpen className="w-4 h-4 text-amber-400" />
+          <div className="w-8 h-8 rounded-xl bg-red-600/15 border border-red-600/30 flex items-center justify-center shrink-0">
+            <BookOpen className="w-4 h-4 text-red-400" />
           </div>
           <div className="min-w-0">
             <h4 className="text-xs font-bold text-white">
@@ -108,7 +108,7 @@ export function GuidesEditor({ value, onChange }: GuidesEditorProps) {
             </h4>
             <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
               A Home exibe até <strong>4 guias</strong> priorizando os marcados como{' '}
-              <span className="text-amber-300 font-semibold">Destaque</span> e os mais recentes.
+              <span className="text-red-300 font-semibold">Destaque</span> e os mais recentes.
             </p>
           </div>
         </div>
@@ -120,16 +120,16 @@ export function GuidesEditor({ value, onChange }: GuidesEditorProps) {
           </div>
           <div className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between">
             <span className="text-zinc-400 inline-flex items-center gap-1">
-              <Star className="w-3 h-3 text-amber-400" />
+              <Star className="w-3 h-3 text-red-400" />
               Destaques
             </span>
-            <span className="font-mono font-bold text-amber-300">{featuredCount}</span>
+            <span className="font-mono font-bold text-red-300">{featuredCount}</span>
           </div>
         </div>
 
         <Link
           href="/conteudo/guias"
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition"
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition"
         >
           <span>Gerenciar Guias &amp; Artigos</span>
           <ArrowRight className="w-3.5 h-3.5" />

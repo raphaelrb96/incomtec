@@ -95,7 +95,7 @@ export function MediaLibraryModal({
           ? `Contexto ativo: ${aiContext.entityName} — escolha mídias existentes, envie arquivos ou gere imagens e vídeos com IA`
           : 'Escolha mídias existentes, envie novos arquivos ou gere imagens e vídeos com IA'
       }
-      icon={<FolderOpen className="w-4 h-4 text-amber-400" />}
+      icon={<FolderOpen className="w-4 h-4 text-red-400" />}
       maxWidthClass="max-w-4xl lg:max-w-5xl"
       footer={
         <div className="flex items-center justify-between gap-3 text-[11px] text-zinc-400">
@@ -122,8 +122,8 @@ export function MediaLibraryModal({
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer border',
                 subPanel === 'upload'
-                  ? 'bg-amber-500 text-zinc-950 border-amber-400'
-                  : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-amber-500/40'
+                  ? 'bg-[#9b111e] text-white border-red-400'
+                  : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-red-600/40'
               )}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -136,8 +136,8 @@ export function MediaLibraryModal({
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border',
                 subPanel === 'ai'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-zinc-950 border-amber-400 shadow-lg shadow-amber-500/20'
-                  : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
+                  ? 'bg-gradient-to-r from-red-600 to-orange-500 text-zinc-950 border-red-400 shadow-lg shadow-red-600/20'
+                  : 'bg-red-600/10 text-red-300 border-red-600/30 hover:bg-red-600/20'
               )}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -177,7 +177,7 @@ export function MediaLibraryModal({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar mídia recente..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
             />
           </div>
 
@@ -208,7 +208,7 @@ export function MediaLibraryModal({
         {/* Grid de Mídias Recentes */}
         {loading ? (
           <div className="flex items-center justify-center h-48 text-zinc-400 gap-2 text-xs">
-            <Loader2 className="w-5 h-5 animate-spin text-amber-400" />
+            <Loader2 className="w-5 h-5 animate-spin text-red-400" />
             Carregando mídias recentes...
           </div>
         ) : recentAssets.length === 0 ? (
@@ -219,14 +219,14 @@ export function MediaLibraryModal({
               <button
                 type="button"
                 onClick={() => setSubPanel('upload')}
-                className="text-xs font-semibold text-amber-400 hover:text-amber-300 cursor-pointer"
+                className="text-xs font-semibold text-red-400 hover:text-red-300 cursor-pointer"
               >
                 + Enviar arquivo
               </button>
               <button
                 type="button"
                 onClick={() => setSubPanel('ai')}
-                className="text-xs font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
+                className="text-xs font-semibold text-red-300 hover:text-red-200 cursor-pointer"
               >
                 ✨ Gerar com IA
               </button>

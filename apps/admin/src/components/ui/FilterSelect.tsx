@@ -31,7 +31,7 @@ export interface FilterSelectProps {
 
 /**
  * Seletor dropdown universal para filtros do Painel Admin INCOMTEC.
- * Suporta busca interna automática, indicador de filtro ativo em âmbar,
+ * Suporta busca interna automática, indicador de filtro ativo em vermelho rubi,
  * limpeza rápida e descrições/contadores opcionais.
  */
 export function FilterSelect({
@@ -103,16 +103,16 @@ export function FilterSelect({
         className={cn(
           'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer',
           open
-            ? 'border-amber-500 ring-2 ring-amber-500/20 bg-zinc-900 text-zinc-100'
+            ? 'border-red-600 ring-2 ring-red-600/20 bg-zinc-900 text-zinc-100'
             : isFiltered
-              ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/15'
+              ? 'border-red-600/40 bg-red-600/10 text-zinc-900 dark:text-red-200 hover:bg-red-600/15'
               : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900/70',
           buttonClassName
         )}
       >
         <span className="flex items-center gap-2 min-w-0">
           {icon && (
-            <span className={cn('shrink-0', isFiltered ? 'text-amber-400' : 'text-zinc-500')}>
+            <span className={cn('shrink-0', isFiltered ? 'text-red-400' : 'text-zinc-500')}>
               {icon}
             </span>
           )}
@@ -138,7 +138,7 @@ export function FilterSelect({
                 onChange('all');
                 setOpen(false);
               }}
-              className="p-0.5 rounded-md hover:bg-amber-500/20 text-amber-400 transition-colors"
+              className="p-0.5 rounded-md hover:bg-red-600/20 text-red-400 transition-colors"
             >
               <X className="w-3 h-3" />
             </span>
@@ -146,7 +146,7 @@ export function FilterSelect({
           <ChevronDown
             className={cn(
               'w-3.5 h-3.5 transition-transform duration-150',
-              open ? 'rotate-180 text-amber-400' : 'text-zinc-500'
+              open ? 'rotate-180 text-red-400' : 'text-zinc-500'
             )}
           />
         </span>
@@ -169,7 +169,7 @@ export function FilterSelect({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="w-full bg-zinc-900/80 border border-zinc-800 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                  className="w-full bg-zinc-900/80 border border-zinc-800 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
                 />
               </div>
             </div>
@@ -200,7 +200,7 @@ export function FilterSelect({
                     className={cn(
                       'w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer',
                       isSelected
-                        ? 'bg-amber-500/15 text-amber-300'
+                        ? 'bg-red-600/15 text-zinc-900 dark:text-red-200 font-semibold'
                         : 'text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100'
                     )}
                   >
@@ -232,7 +232,7 @@ export function FilterSelect({
                           {opt.count}
                         </span>
                       )}
-                      {isSelected && <Check className="w-3.5 h-3.5 text-amber-400" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-red-400" />}
                     </div>
                   </button>
                 );

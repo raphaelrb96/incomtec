@@ -79,7 +79,7 @@ export function ShowcaseEditor({ value, onChange }: ShowcaseEditorProps) {
             onChange={(e) =>
               onChange({ ...value, showPixDiscountBadge: e.target.checked })
             }
-            className="accent-amber-500 w-4 h-4"
+            className="accent-red-600 w-4 h-4"
           />
         </label>
 
@@ -108,7 +108,7 @@ export function ShowcaseEditor({ value, onChange }: ShowcaseEditorProps) {
           <button
             type="button"
             onClick={addItem}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-[11px] font-medium hover:bg-amber-500/20"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600/10 text-red-400 text-[11px] font-medium hover:bg-red-600/20"
           >
             <Plus className="w-3.5 h-3.5" /> Adicionar SKU
           </button>
@@ -120,7 +120,7 @@ export function ShowcaseEditor({ value, onChange }: ShowcaseEditorProps) {
             className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2.5"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-amber-400">
+              <span className="text-[11px] font-semibold text-red-400">
                 Produto #{idx + 1}
               </span>
               <div className="flex items-center gap-2">
@@ -130,7 +130,7 @@ export function ShowcaseEditor({ value, onChange }: ShowcaseEditorProps) {
                   onChange={(e) =>
                     updateItem(idx, { isVisible: e.target.checked })
                   }
-                  className="accent-amber-500"
+                  className="accent-red-600"
                 />
                 <button
                   type="button"

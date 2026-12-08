@@ -35,7 +35,7 @@ type Commission = AdminMockData['commissions'][number];
 type CashFlowEntry = AdminMockData['cashFlowForecast'][number];
 
 const REC_STATUS_META: Record<string, { label: string; style: string }> = {
-  pending: { label: 'Pendente', style: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+  pending: { label: 'Pendente', style: 'bg-red-600/15 text-red-300 border-red-600/30' },
   paid: { label: 'Liquidado', style: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
   overdue: { label: 'Vencido', style: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
   protested: { label: 'Protestado', style: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
@@ -158,11 +158,11 @@ export default function FinancePage() {
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 A Receber (Em Aberto)
               </p>
-              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+              <p className="text-xl font-black font-mono text-red-300 mt-1">
                 {formatCurrency(metrics.toReceive)}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-lg bg-red-600/10 text-red-400">
               <DollarSign className="w-5 h-5" />
             </div>
           </div>
@@ -204,7 +204,7 @@ export default function FinancePage() {
                 {metrics.defaultRate.toFixed(1)}%
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-lg bg-red-600/10 text-red-400">
               <Percent className="w-5 h-5" />
             </div>
           </div>
@@ -226,7 +226,7 @@ export default function FinancePage() {
                 className={cn(
                   'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition cursor-pointer',
                   activeTab === tab.id
-                    ? 'bg-amber-500 text-zinc-950'
+                    ? 'bg-[#9b111e] text-white'
                     : 'text-zinc-400 hover:text-white'
                 )}
               >
@@ -275,7 +275,7 @@ export default function FinancePage() {
                     className={cn(
                       'px-2.5 py-1.5 rounded-lg border transition cursor-pointer',
                       statusFilter === opt.id
-                        ? 'bg-amber-500/20 border-amber-500/40 text-amber-200'
+                        ? 'bg-red-600/20 border-red-600/40 text-red-200'
                         : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white'
                     )}
                   >
@@ -412,7 +412,7 @@ export default function FinancePage() {
                     formatter={(val: unknown) => formatCurrency(Number(val ?? 0))}
                   />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Bar dataKey="previsto" name="Previsto" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="previsto" name="Previsto" fill="#9b111e" radius={[6, 6, 0, 0]} />
                   <Bar dataKey="realizado" name="Realizado" fill="#10b981" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -429,7 +429,7 @@ export default function FinancePage() {
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h4 className="font-bold text-sm text-white">{c.salesperson}</h4>
-                      <span className="font-mono text-xs text-amber-400 block mt-0.5">
+                      <span className="font-mono text-xs text-red-400 block mt-0.5">
                         Pedido: {c.orderNumber}
                       </span>
                     </div>
@@ -439,7 +439,7 @@ export default function FinancePage() {
                         Comissão Paga
                       </span>
                     ) : (
-                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-600/15 text-red-300 border border-red-600/30">
                         Pendente
                       </span>
                     )}
@@ -479,7 +479,7 @@ export default function FinancePage() {
                     <button
                       type="button"
                       onClick={() => handlePayCommission(c.id, c.salesperson)}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer shadow-sm"
+                      className="px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer shadow-sm"
                     >
                       Marcar Paga
                     </button>

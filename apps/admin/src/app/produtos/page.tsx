@@ -51,7 +51,7 @@ const STATUS_BADGES: Record<string, { label: string; style: string }> = {
   },
   quote_only: {
     label: 'Somente Cotação',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    style: 'bg-red-600/15 text-red-300 border-red-600/30',
   },
   archived: {
     label: 'Arquivado',
@@ -692,13 +692,13 @@ export default function ProductsCatalogPage() {
             onClick={() => setImportModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5 text-amber-400" />
+            <Upload className="w-3.5 h-3.5 text-red-400" />
             <span className="hidden sm:inline">Importar Planilha</span>
           </button>
 
           <Link
             href="/produtos/novo"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Novo Produto</span>
@@ -721,7 +721,7 @@ export default function ProductsCatalogPage() {
                 {departments.length} Departamentos • {catalogStats.totalCategories} Categorias
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-lg bg-red-600/10 text-red-400">
               <Layers className="w-5 h-5" />
             </div>
           </div>
@@ -746,12 +746,12 @@ export default function ProductsCatalogPage() {
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Somente Cotação
               </p>
-              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+              <p className="text-xl font-black font-mono text-red-300 mt-1">
                 {catalogStats.quoteOnlyCount} itens
               </p>
               <p className="text-[10px] text-zinc-500 mt-0.5">Preço sob consulta</p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-lg bg-red-600/10 text-red-400">
               <FileText className="w-5 h-5" />
             </div>
           </div>
@@ -782,7 +782,7 @@ export default function ProductsCatalogPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar por código, fabricante, nome ou NCM..."
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
               />
             </div>
 
@@ -796,9 +796,9 @@ export default function ProductsCatalogPage() {
                 className={cn(
                   'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer',
                   onlyOrphans
-                    ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                    ? 'bg-red-600/20 border-red-600 text-red-300'
                     : orphanCount > 0
-                      ? 'bg-amber-500/10 border-amber-500/40 text-amber-300 hover:bg-amber-500/15'
+                      ? 'bg-red-600/10 border-red-600/40 text-red-300 hover:bg-red-600/15'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                 )}
                 title="Filtrar produtos cujo departamento, categoria ou marca foi removida/inativada"
@@ -809,7 +809,7 @@ export default function ProductsCatalogPage() {
                   className={cn(
                     'px-1.5 py-0.2 rounded font-mono text-[10px]',
                     orphanCount > 0
-                      ? 'bg-amber-500/20 text-amber-200'
+                      ? 'bg-red-600/20 text-red-200'
                       : 'bg-zinc-800 text-zinc-400'
                   )}
                 >
@@ -904,7 +904,7 @@ export default function ProductsCatalogPage() {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link
                 href="/produtos/novo"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition"
               >
                 <Plus className="w-4 h-4" />
                 <span>Cadastrar Primeiro Produto</span>
@@ -932,7 +932,7 @@ export default function ProductsCatalogPage() {
                   key={prod.id}
                   className={cn(
                     'bg-zinc-950 hover:bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-700/80 rounded-xl p-4 transition flex flex-col justify-between space-y-4 shadow-xs relative',
-                    isSelected && 'border-amber-500/60 bg-amber-950/20'
+                    isSelected && 'border-red-600/60 bg-red-950/20'
                   )}
                 >
                   <div className="space-y-3">
@@ -943,13 +943,13 @@ export default function ProductsCatalogPage() {
                           checked={isSelected}
                           onChange={() => toggleSelectOne(prod.id)}
                           aria-label={`Selecionar ${prod.sku}`}
-                          className="mt-0.5 rounded border-zinc-700 bg-zinc-900 text-amber-500 cursor-pointer"
+                          className="mt-0.5 rounded border-zinc-700 bg-zinc-900 text-red-600 cursor-pointer"
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <Link
                               href={`/produtos/${prod.id}`}
-                              className="font-mono font-bold text-sm text-white hover:text-amber-400 transition truncate block"
+                              className="font-mono font-bold text-sm text-white hover:text-red-400 transition truncate block"
                             >
                               {prod.partNumber}
                             </Link>
@@ -1003,7 +1003,7 @@ export default function ProductsCatalogPage() {
                               key={idx}
                               className={cn(
                                 'w-9 h-9 rounded-md bg-zinc-900 border overflow-hidden shrink-0 transition',
-                                idx === 0 ? 'border-amber-500' : 'border-zinc-800 opacity-70 hover:opacity-100'
+                                idx === 0 ? 'border-red-600' : 'border-zinc-800 opacity-70 hover:opacity-100'
                               )}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1020,7 +1020,7 @@ export default function ProductsCatalogPage() {
 
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase text-amber-400">
+                        <span className="text-[10px] font-bold uppercase text-red-400">
                           {prod.manufacturerName}
                         </span>
                         <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -1032,7 +1032,7 @@ export default function ProductsCatalogPage() {
                       </div>
 
                       {hasOrphanLink && (
-                        <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-semibold">
+                        <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-600/15 border border-red-600/40 text-red-300 text-[10px] font-semibold">
                           <AlertTriangle className="w-3 h-3 shrink-0" />
                           <span>
                             Vínculo órfão:{' '}
@@ -1064,7 +1064,7 @@ export default function ProductsCatalogPage() {
                             prod.stockAvailable === 0
                               ? 'text-rose-400'
                               : prod.stockAvailable <= prod.minStock
-                              ? 'text-amber-400'
+                              ? 'text-red-400'
                               : 'text-emerald-400'
                           )}
                         >
@@ -1095,7 +1095,7 @@ export default function ProductsCatalogPage() {
                     <div className="flex items-center gap-1.5">
                       <Link
                         href={`/produtos/${prod.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer shadow-sm"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer shadow-sm"
                       >
                         <Edit3 className="w-3 h-3" />
                         <span>Editar</span>
@@ -1126,8 +1126,8 @@ export default function ProductsCatalogPage() {
 
       {/* Barra Flutuante de Ações em Lote */}
       {selectedIds.length > 0 && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[94vw] bg-zinc-950 border border-amber-500/50 rounded-xl shadow-2xl shadow-black/80 px-4 py-2.5 flex flex-wrap items-center justify-center gap-2.5 text-xs">
-          <span className="font-bold text-amber-300 font-mono">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[94vw] bg-zinc-950 border border-red-600/50 rounded-xl shadow-2xl shadow-black/80 px-4 py-2.5 flex flex-wrap items-center justify-center gap-2.5 text-xs">
+          <span className="font-bold text-red-300 font-mono">
             {selectedIds.length} selecionado(s)
           </span>
           <div className="h-4 w-px bg-zinc-800" />
@@ -1136,7 +1136,7 @@ export default function ProductsCatalogPage() {
             onClick={() => setBulkPriceModalOpen(true)}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold cursor-pointer"
           >
-            <Percent className="w-3.5 h-3.5 text-amber-400" />
+            <Percent className="w-3.5 h-3.5 text-red-400" />
             <span>Reajustar Preço</span>
           </button>
           <button
@@ -1149,7 +1149,7 @@ export default function ProductsCatalogPage() {
           <button
             type="button"
             onClick={() => handleBulkStatus('quote_only', 'Somente Cotação')}
-            className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-semibold cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600/25 border border-red-600/35 text-red-300 font-semibold cursor-pointer"
           >
             Somente Cotação
           </button>
@@ -1205,7 +1205,7 @@ export default function ProductsCatalogPage() {
                   step="0.1"
                   value={bulkPercent}
                   onChange={(e) => setBulkPercent(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-red-600"
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -1218,7 +1218,7 @@ export default function ProductsCatalogPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-semibold text-zinc-950 cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-xs font-semibold text-white cursor-pointer"
                 >
                   Aplicar Reajuste
                 </button>
@@ -1254,7 +1254,7 @@ export default function ProductsCatalogPage() {
                 type="button"
                 disabled={importingCsv}
                 onClick={handleImportSpreadsheet}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
               >
                 {importingCsv && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>{importingCsv ? 'Importando...' : 'Validar e Importar Planilha'}</span>
@@ -1265,8 +1265,8 @@ export default function ProductsCatalogPage() {
       >
         <div className="space-y-5 text-xs">
           {/* Área de Upload Local + Biblioteca de Mídia */}
-          <div className="rounded-2xl border-2 border-dashed border-zinc-700 hover:border-amber-500/50 bg-zinc-900/40 p-6 text-center space-y-3 transition">
-            <Upload className="w-8 h-8 text-amber-400/80 mx-auto" />
+          <div className="rounded-2xl border-2 border-dashed border-zinc-700 hover:border-red-600/50 bg-zinc-900/40 p-6 text-center space-y-3 transition">
+            <Upload className="w-8 h-8 text-red-400/80 mx-auto" />
             <div>
               <p className="font-bold text-sm text-zinc-100">
                 Selecione uma planilha do computador ou da Biblioteca de Mídia
@@ -1279,7 +1279,7 @@ export default function ProductsCatalogPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer transition">
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer transition">
                 <input
                   type="file"
                   accept=".csv,.xlsx,.xls"
@@ -1304,7 +1304,7 @@ export default function ProductsCatalogPage() {
                 onClick={() => setImportMediaModalOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs font-semibold cursor-pointer transition"
               >
-                <FolderOpen className="w-3.5 h-3.5 text-amber-400" />
+                <FolderOpen className="w-3.5 h-3.5 text-red-400" />
                 <span>Escolher da Biblioteca de Mídia</span>
               </button>
             </div>
@@ -1360,13 +1360,13 @@ export default function ProductsCatalogPage() {
               </button>
             </div>
 
-            <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/60 to-zinc-950 p-4 space-y-3">
+            <div className="rounded-2xl border border-red-600/30 bg-gradient-to-br from-red-600/10 via-zinc-900/60 to-zinc-950 p-4 space-y-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <div className="w-7 h-7 rounded-lg bg-red-600/15 border border-red-600/30 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-3.5 h-3.5 text-red-400" />
                   </div>
-                  <h4 className="text-xs font-bold text-amber-200">
+                  <h4 className="text-xs font-bold text-red-200">
                     Comando de Prompt para Gerar Planilha com IA
                   </h4>
                 </div>
@@ -1377,9 +1377,9 @@ export default function ProductsCatalogPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-start gap-2">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                <p className="text-[11px] text-amber-200 leading-snug">
+              <div className="rounded-xl border border-red-600/30 bg-red-600/10 p-2.5 flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                <p className="text-[11px] text-red-200 leading-snug">
                   <strong>Importante:</strong> Escolha um Departamento e uma Categoria abaixo antes
                   de copiar o comando para que a IA gere o prompt com o contexto e os atributos exatos.
                 </p>
@@ -1469,7 +1469,7 @@ export default function ProductsCatalogPage() {
                     toast.error('Não foi possível copiar automaticamente.');
                   }
                 }}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer transition"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer transition"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copiar Comando para Prompt</span>
@@ -1496,7 +1496,7 @@ export default function ProductsCatalogPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[10px] font-semibold text-amber-300">
+                <span className="text-[10px] font-semibold text-red-300">
                   {schemaExpanded ? 'Ocultar' : 'Expandir'}
                 </span>
                 <ChevronDown
@@ -1511,8 +1511,8 @@ export default function ProductsCatalogPage() {
             {schemaExpanded && (
               <div className="p-4 pt-2 border-t border-zinc-800/80 space-y-3">
                 <div className="flex items-center gap-3 text-[10px]">
-                  <span className="inline-flex items-center gap-1 text-amber-300">
-                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span className="inline-flex items-center gap-1 text-red-300">
+                    <span className="w-2 h-2 rounded-full bg-[#9b111e]" />
                     Obrigatória
                   </span>
                   <span className="inline-flex items-center gap-1 text-zinc-400">
@@ -1528,7 +1528,7 @@ export default function ProductsCatalogPage() {
                       className={cn(
                         'rounded-xl border p-2.5 space-y-1',
                         col.required
-                          ? 'bg-amber-500/5 border-amber-500/30'
+                          ? 'bg-red-600/5 border-red-600/30'
                           : 'bg-zinc-950/60 border-zinc-800/80'
                       )}
                     >
@@ -1540,7 +1540,7 @@ export default function ProductsCatalogPage() {
                           className={cn(
                             'text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0',
                             col.required
-                              ? 'bg-amber-500/20 text-amber-300'
+                              ? 'bg-red-600/20 text-red-300'
                               : 'bg-zinc-800 text-zinc-400'
                           )}
                         >

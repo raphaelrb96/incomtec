@@ -63,7 +63,7 @@ export const OUTFLOW_CATEGORY_META: Record<OutflowCategory, CategoryMeta> = {
     key: 'comissoes_vendas',
     label: 'Comissões Comerciais Pagas',
     shortLabel: 'Comissões Pagas',
-    color: '#f59e0b',
+    color: '#9b111e',
     direction: 'outflow',
     nature: 'expense',
   },
@@ -1007,7 +1007,7 @@ export function buildCashControlChartSeries(params: {
     {
       name: 'Lucro Bruto',
       value: Number(metrics.grossProfit.toFixed(2)),
-      fill: '#f59e0b',
+      fill: '#9b111e',
     },
     {
       name: 'Saldo Caixa',

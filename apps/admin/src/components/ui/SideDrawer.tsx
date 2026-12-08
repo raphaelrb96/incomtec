@@ -58,7 +58,7 @@ export function SideDrawer({
         <header className="shrink-0 px-6 py-4 border-b border-zinc-800/80 flex items-start justify-between gap-3 bg-zinc-950">
           <div className="flex items-start gap-3 min-w-0">
             {icon && (
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-600/30 text-red-400 flex items-center justify-center shrink-0">
                 {icon}
               </div>
             )}

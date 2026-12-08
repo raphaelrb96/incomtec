@@ -30,8 +30,8 @@ type MovementRecord = AdminMockData['inventoryMovements'][number];
 
 const MOVEMENT_LABELS: Record<string, { label: string; tone: string }> = {
   purchase_entry: { label: 'Entrada Compra', tone: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30' },
-  sales_reservation: { label: 'Reserva Pedido', tone: 'text-amber-300 bg-amber-500/15 border-amber-500/30' },
-  sales_dispatch: { label: 'Expedição NF-e', tone: 'text-amber-300 bg-amber-500/15 border-amber-500/30' },
+  sales_reservation: { label: 'Reserva Pedido', tone: 'text-red-300 bg-red-600/15 border-red-600/30' },
+  sales_dispatch: { label: 'Expedição NF-e', tone: 'text-red-300 bg-red-600/15 border-red-600/30' },
   manual_adjustment: { label: 'Ajuste Inventário', tone: 'text-orange-300 bg-orange-500/15 border-orange-500/30' },
   rma_return: { label: 'Retorno RMA', tone: 'text-orange-300 bg-orange-500/15 border-orange-500/30' },
 };
@@ -279,7 +279,7 @@ export default function InventoryPage() {
                 {totals.onHand.toLocaleString('pt-BR')} un.
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-lg bg-red-600/10 text-red-400">
               <Boxes className="w-5 h-5" />
             </div>
           </div>
@@ -289,11 +289,11 @@ export default function InventoryPage() {
               <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
                 Reservado p/ Pedidos
               </p>
-              <p className="text-xl font-black font-mono text-amber-300 mt-1">
+              <p className="text-xl font-black font-mono text-red-300 mt-1">
                 {totals.reserved.toLocaleString('pt-BR')} un.
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2.5 rounded-lg bg-red-600/10 text-red-400">
               <Lock className="w-5 h-5" />
             </div>
           </div>
@@ -340,7 +340,7 @@ export default function InventoryPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar código, produto ou fabricante..."
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
               />
             </div>
 
@@ -391,8 +391,8 @@ export default function InventoryPage() {
                       : opt.id === 'supplier_only'
                       ? 'bg-orange-500/15 border-orange-500/40 text-orange-300'
                       : opt.id === 'low'
-                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                      : 'bg-amber-500/20 border-amber-500/40 text-amber-200'
+                      ? 'bg-red-600/15 border-red-600/40 text-red-300'
+                      : 'bg-red-600/20 border-red-600/40 text-red-200'
                     : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                 )}
               >
@@ -421,7 +421,7 @@ export default function InventoryPage() {
                 className={cn(
                   'bg-zinc-950 hover:bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-700/80 rounded-xl p-4 transition flex flex-col justify-between space-y-4 shadow-xs',
                   item.health === 'rupture' && 'border-rose-500/40 bg-rose-950/10',
-                  item.health === 'low' && 'border-amber-500/40 bg-amber-950/10'
+                  item.health === 'low' && 'border-red-600/40 bg-red-950/10'
                 )}
               >
                 <div className="space-y-3">
@@ -447,7 +447,7 @@ export default function InventoryPage() {
                           item.health === 'supplier_only' &&
                             'bg-orange-500/15 text-orange-300 border-orange-500/30',
                           item.health === 'low' &&
-                            'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                            'bg-red-600/15 text-red-300 border-red-600/30',
                           item.health === 'healthy' &&
                             'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                         )}
@@ -464,7 +464,7 @@ export default function InventoryPage() {
                         className={cn(
                           'inline-flex items-center justify-center w-5 h-5 rounded font-mono text-[10px] font-black border',
                           item.abcClass === 'A' &&
-                            'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                            'bg-red-600/15 text-red-300 border-red-600/30',
                           item.abcClass === 'B' &&
                             'bg-zinc-800 text-zinc-300 border-zinc-700',
                           item.abcClass === 'C' &&
@@ -487,7 +487,7 @@ export default function InventoryPage() {
                     </div>
                     <div>
                       <span className="text-[10px] text-zinc-400 block">Reservado</span>
-                      <span className="font-mono text-xs font-bold text-amber-300">
+                      <span className="font-mono text-xs font-bold text-red-300">
                         {item.totalReserved}
                       </span>
                     </div>
@@ -511,7 +511,7 @@ export default function InventoryPage() {
                           className="text-[11px] bg-zinc-900/50 p-1.5 rounded border border-zinc-800/60 flex items-center justify-between gap-1.5"
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-mono px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-800 text-amber-300 text-[10px] font-bold">
+                            <span className="font-mono px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-800 text-red-300 text-[10px] font-bold">
                               {loc.bin}
                             </span>
                             <span className="truncate text-zinc-300">
@@ -546,7 +546,7 @@ export default function InventoryPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenMoveModal(item)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold transition cursor-pointer shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition cursor-pointer shadow-sm"
                   >
                     <ArrowDownUp className="w-3.5 h-3.5" />
                     <span>Movimentar</span>
@@ -654,7 +654,7 @@ export default function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white font-semibold cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Confirmar Lançamento</span>
@@ -672,7 +672,7 @@ export default function InventoryPage() {
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <History className="w-4 h-4 text-amber-400" />
+                  <History className="w-4 h-4 text-red-400" />
                   Histórico de Movimentações — {kardexSku}
                 </h3>
                 <p className="text-[11px] text-zinc-400 mt-0.5">

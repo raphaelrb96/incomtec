@@ -80,7 +80,7 @@ export function SelectDropdown({
         aria-expanded={open}
         className={cn(
           'flex items-center justify-between gap-2.5 bg-zinc-900 hover:bg-zinc-800/90 border rounded-xl px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-zinc-100 transition cursor-pointer min-w-[200px]',
-          open ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-zinc-800',
+          open ? 'border-red-600 ring-2 ring-red-600/20' : 'border-zinc-800',
           buttonClassName
         )}
       >
@@ -88,7 +88,7 @@ export function SelectDropdown({
         <ChevronsUpDown
           className={cn(
             'w-3.5 h-3.5 text-zinc-400 shrink-0 transition-colors',
-            open && 'text-amber-400'
+            open && 'text-red-400'
           )}
         />
       </button>
@@ -110,7 +110,7 @@ export function SelectDropdown({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="w-full bg-zinc-900/70 border border-zinc-800/80 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                  className="w-full bg-zinc-900/70 border border-zinc-800/80 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
                 />
               </div>
             </div>
@@ -141,7 +141,7 @@ export function SelectDropdown({
                     className={cn(
                       'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs transition cursor-pointer',
                       isSelected
-                        ? 'bg-amber-500 text-zinc-950 font-bold shadow-sm'
+                        ? 'bg-[#9b111e] text-white font-bold shadow-sm'
                         : 'text-zinc-200 hover:bg-zinc-900 hover:text-white font-medium'
                     )}
                   >
@@ -177,9 +177,9 @@ export function SelectDropdown({
                     onChange(act.value);
                     setOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs font-semibold text-zinc-200 hover:bg-amber-500/15 hover:text-amber-300 transition cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs font-semibold text-zinc-200 hover:bg-red-600/15 hover:text-red-300 transition cursor-pointer"
                 >
-                  <span className="w-4 flex items-center justify-center text-amber-400">
+                  <span className="w-4 flex items-center justify-center text-red-400">
                     {act.icon}
                   </span>
                   <span>{act.label}</span>

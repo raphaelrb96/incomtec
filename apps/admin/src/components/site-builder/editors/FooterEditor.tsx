@@ -120,12 +120,12 @@ export function FooterEditor({ value, onChange }: FooterEditorProps) {
                 type="text"
                 value={col.title}
                 onChange={(e) => updateColumnTitle(colIdx, e.target.value)}
-                className="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-semibold text-amber-400"
+                className="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-semibold text-red-400"
               />
               <button
                 type="button"
                 onClick={() => addLink(colIdx)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-[11px]"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-600/10 text-red-400 text-[11px]"
               >
                 <Plus className="w-3 h-3" /> Link
               </button>

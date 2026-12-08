@@ -31,8 +31,8 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
           description: 'Descrição da categoria técnica.',
           imageUrl: '',
           href: '#vitrine',
-          badgeBgColor: '#fef3c7',
-          badgeTextColor: '#b45309',
+          badgeBgColor: '#fef2f2',
+          badgeTextColor: '#9b111e',
         },
       ],
     });
@@ -128,7 +128,7 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
             type="checkbox"
             checked={value.showDepartmentCovers !== false}
             onChange={(e) => onChange({ ...value, showDepartmentCovers: e.target.checked })}
-            className="accent-amber-500 w-4 h-4"
+            className="accent-red-600 w-4 h-4"
           />
         </label>
 
@@ -138,7 +138,7 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
             type="checkbox"
             checked={value.showCategoryCovers !== false}
             onChange={(e) => onChange({ ...value, showCategoryCovers: e.target.checked })}
-            className="accent-amber-500 w-4 h-4"
+            className="accent-red-600 w-4 h-4"
           />
         </label>
 
@@ -148,7 +148,7 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
             type="checkbox"
             checked={value.showCategorySearch !== false}
             onChange={(e) => onChange({ ...value, showCategorySearch: e.target.checked })}
-            className="accent-amber-500 w-4 h-4"
+            className="accent-red-600 w-4 h-4"
           />
         </label>
 
@@ -180,7 +180,7 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
           <button
             type="button"
             onClick={addCategory}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-[11px] font-medium hover:bg-amber-500/20"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600/10 text-red-400 text-[11px] font-medium hover:bg-red-600/20"
           >
             <Plus className="w-3.5 h-3.5" /> Adicionar Card
           </button>
@@ -192,7 +192,7 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
             className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2.5"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-amber-400">
+              <span className="text-[11px] font-semibold text-red-400">
                 Categoria #{idx + 1}
               </span>
               <div className="flex items-center gap-2">
@@ -202,7 +202,7 @@ export function CategoriesEditor({ value, onChange }: CategoriesEditorProps) {
                   onChange={(e) =>
                     updateCategory(idx, { isVisible: e.target.checked })
                   }
-                  className="accent-amber-500"
+                  className="accent-red-600"
                 />
                 <button
                   type="button"

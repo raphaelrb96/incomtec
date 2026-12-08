@@ -49,7 +49,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
             onClick={() => setSubTab(tab.id)}
             className={`py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
               subTab === tab.id
-                ? 'bg-amber-500 text-zinc-950'
+                ? 'bg-[#9b111e] text-white'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -130,7 +130,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
               type="checkbox"
               checked={value.showGridPattern !== false}
               onChange={(e) => onChange({ ...value, showGridPattern: e.target.checked })}
-              className="accent-amber-500 w-4 h-4"
+              className="accent-red-600 w-4 h-4"
             />
           </label>
 
@@ -152,7 +152,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
               <div>
                 <div className="flex items-center justify-between text-xs text-zinc-300 mb-1.5">
                   <span>Opacidade do Overlay</span>
-                  <span className="font-mono text-amber-400">{value.overlayOpacity}%</span>
+                  <span className="font-mono text-red-400">{value.overlayOpacity}%</span>
                 </div>
                 <input
                   type="range"
@@ -162,7 +162,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
                   onChange={(e) =>
                     onChange({ ...value, overlayOpacity: Number(e.target.value) })
                   }
-                  className="w-full accent-amber-500"
+                  className="w-full accent-red-600"
                 />
               </div>
             </>
@@ -183,7 +183,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
                   badge: { ...value.badge, isVisible: e.target.checked },
                 })
               }
-              className="accent-amber-500 w-4 h-4"
+              className="accent-red-600 w-4 h-4"
             />
           </label>
 
@@ -230,14 +230,14 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-amber-400 mb-1.5">
+            <label className="block text-xs font-medium text-red-400 mb-1.5">
               Destaque Dourado do Título
             </label>
             <input
               type="text"
               value={value.titleHighlight}
               onChange={(e) => onChange({ ...value, titleHighlight: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-amber-500/40 text-xs text-amber-300"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-red-600/40 text-xs text-red-300"
             />
           </div>
 
@@ -271,7 +271,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
         <div className="space-y-4">
           <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-amber-400">Botão Primário</span>
+              <span className="text-xs font-semibold text-red-400">Botão Primário</span>
               <input
                 type="checkbox"
                 checked={value.primaryCta.isVisible}
@@ -281,7 +281,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
                     primaryCta: { ...value.primaryCta, isVisible: e.target.checked },
                   })
                 }
-                className="accent-amber-500 w-4 h-4"
+                className="accent-red-600 w-4 h-4"
               />
             </div>
 
@@ -346,7 +346,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
                     },
                   })
                 }
-                className="accent-amber-500 w-4 h-4"
+                className="accent-red-600 w-4 h-4"
               />
             </div>
 
@@ -385,7 +385,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
               key={idx}
               className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2.5"
             >
-              <p className="text-[11px] font-semibold text-amber-400">
+              <p className="text-[11px] font-semibold text-red-400">
                 Métrica #{idx + 1}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -422,7 +422,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
               className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-amber-400">
+                <span className="text-[11px] font-semibold text-red-400">
                   Bento Card #{idx + 1}
                 </span>
                 <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300">
@@ -432,7 +432,7 @@ export function HeroEditor({ value, onChange }: HeroEditorProps) {
                     onChange={(e) =>
                       updateBento(idx, { isVisible: e.target.checked })
                     }
-                    className="accent-amber-500"
+                    className="accent-red-600"
                   />
                   Visível
                 </label>

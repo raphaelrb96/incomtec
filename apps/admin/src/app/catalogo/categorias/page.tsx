@@ -400,16 +400,16 @@ export default function CategoriesAndAttributesPage() {
           <button
             type="button"
             onClick={() => openCreateDrawer('department')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-500/40 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-red-600/40 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-amber-400" />
+            <Plus className="w-3.5 h-3.5 text-red-400" />
             <span>Departamento</span>
           </button>
           <button
             type="button"
             onClick={() => openCreateDrawer('category')}
             disabled={departments.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-extrabold transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nova Categoria</span>
@@ -441,7 +441,7 @@ export default function CategoriesAndAttributesPage() {
               <div className="p-3.5 border-b border-zinc-800 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <FolderTree className="w-4 h-4 text-amber-400" />
+                    <FolderTree className="w-4 h-4 text-red-400" />
                     Departamentos ({departments.length})
                   </span>
                   <span className="text-[10px] font-mono text-zinc-400">
@@ -455,7 +455,7 @@ export default function CategoriesAndAttributesPage() {
                     value={treeSearch}
                     onChange={(e) => setTreeSearch(e.target.value)}
                     placeholder="Filtrar departamento ou categoria..."
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
                   />
                 </div>
               </div>
@@ -478,7 +478,7 @@ export default function CategoriesAndAttributesPage() {
                         className={cn(
                           'flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border transition cursor-pointer',
                           isDeptSelected
-                            ? 'bg-amber-500/15 border-amber-500/40 text-white'
+                            ? 'bg-red-600/15 border-red-600/40 text-white'
                             : 'bg-zinc-900/60 border-zinc-800/80 text-zinc-200 hover:border-zinc-700'
                         )}
                       >
@@ -509,7 +509,7 @@ export default function CategoriesAndAttributesPage() {
                             <div className="text-xs font-bold truncate flex items-center gap-1.5">
                               <span>{dept.name}</span>
                               {dept.isFeatured && (
-                                <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                                <Star className="w-3 h-3 text-red-400 fill-red-400 shrink-0" />
                               )}
                               {!dept.isActive && (
                                 <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300">
@@ -534,12 +534,12 @@ export default function CategoriesAndAttributesPage() {
                             e.stopPropagation();
                             handleSelectNode({ type: 'department', id: dept.id });
                           }}
-                          className="lg:hidden px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold shrink-0 cursor-pointer"
+                          className="lg:hidden px-2.5 py-1 rounded-md bg-red-600/15 border border-red-600/40 text-red-300 text-[11px] font-bold shrink-0 cursor-pointer"
                         >
                           Editar
                         </button>
 
-                        <span className="hidden lg:inline-flex text-[10px] font-mono font-bold text-amber-300 bg-zinc-950 border border-zinc-800 px-2 py-0.5 rounded-full shrink-0">
+                        <span className="hidden lg:inline-flex text-[10px] font-mono font-bold text-red-300 bg-zinc-950 border border-zinc-800 px-2 py-0.5 rounded-full shrink-0">
                           {dept.productCount.toLocaleString('pt-BR')} SKUs
                         </span>
                       </div>
@@ -562,7 +562,7 @@ export default function CategoriesAndAttributesPage() {
                                   className={cn(
                                     'w-full flex items-center justify-between px-3 py-2 rounded-lg border text-left transition cursor-pointer',
                                     isCatSelected
-                                      ? 'bg-amber-500/20 border-amber-500/40 text-white'
+                                      ? 'bg-red-600/20 border-red-600/40 text-white'
                                       : 'bg-zinc-950 border-zinc-800/70 text-zinc-300 hover:bg-zinc-900'
                                   )}
                                 >
@@ -570,7 +570,7 @@ export default function CategoriesAndAttributesPage() {
                                     <div className="text-xs font-semibold truncate flex items-center gap-1.5">
                                       <span className="truncate">{cat.name}</span>
                                       {cat.isFeatured && (
-                                        <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                                        <Star className="w-3 h-3 text-red-400 fill-red-400 shrink-0" />
                                       )}
                                       {!cat.isActive && (
                                         <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300 shrink-0">
@@ -617,7 +617,7 @@ export default function CategoriesAndAttributesPage() {
                 <button
                   type="button"
                   onClick={() => setMobileView('list')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-semibold text-amber-300 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-semibold text-red-300 cursor-pointer"
                 >
                   <ArrowUp className="w-3.5 h-3.5 -rotate-90" />
                   <span>Voltar para Departamentos</span>
@@ -627,7 +627,7 @@ export default function CategoriesAndAttributesPage() {
                 <div className="space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-red-400">
                         Departamento (Nível 1)
                       </span>
                       <h2 className="text-base font-black text-white">{selectedDepartment.name}</h2>
@@ -676,7 +676,7 @@ export default function CategoriesAndAttributesPage() {
                           });
                           toast.success(`Departamento "${selectedDepartment.name}" salvo no Firestore!`);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold cursor-pointer"
                       >
                         <Save className="w-3.5 h-3.5" />
                         <span>Salvar Alterações</span>
@@ -693,7 +693,7 @@ export default function CategoriesAndAttributesPage() {
                         type="text"
                         value={selectedDepartment.name}
                         onChange={(e) => updateSelectedDepartment({ name: e.target.value })}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-600"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -704,7 +704,7 @@ export default function CategoriesAndAttributesPage() {
                         type="text"
                         value={selectedDepartment.code}
                         onChange={(e) => updateSelectedDepartment({ code: e.target.value })}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-red-600"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -715,7 +715,7 @@ export default function CategoriesAndAttributesPage() {
                         type="text"
                         value={selectedDepartment.slug}
                         onChange={(e) => updateSelectedDepartment({ slug: e.target.value })}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-300 focus:outline-none focus:border-amber-500"
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-300 focus:outline-none focus:border-red-600"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -777,17 +777,17 @@ export default function CategoriesAndAttributesPage() {
                           type="checkbox"
                           checked={selectedDepartment.isActive}
                           onChange={(e) => updateSelectedDepartment({ isActive: e.target.checked })}
-                          className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                          className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                         />
                         <span>Visível no Mega-Menu da Loja</span>
                       </label>
 
-                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-red-300 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={selectedDepartment.isFeatured}
                           onChange={(e) => updateSelectedDepartment({ isFeatured: e.target.checked })}
-                          className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                          className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                         />
                         <Star className="w-3.5 h-3.5" />
                         <span>Destaque na Home (isFeatured)</span>
@@ -808,7 +808,7 @@ export default function CategoriesAndAttributesPage() {
                       <span className="text-[10px] uppercase font-bold text-zinc-400">
                         Volume Total de SKUs
                       </span>
-                      <p className="text-2xl font-black font-mono text-amber-400 mt-1">
+                      <p className="text-2xl font-black font-mono text-red-400 mt-1">
                         {selectedDepartment.productCount.toLocaleString('pt-BR')}
                       </p>
                     </div>
@@ -818,7 +818,7 @@ export default function CategoriesAndAttributesPage() {
                 <div className="space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-red-400">
                         {selectedCategory.departmentName} › Categoria
                       </span>
                       <h2 className="text-base font-black text-white">{selectedCategory.name}</h2>
@@ -872,7 +872,7 @@ export default function CategoriesAndAttributesPage() {
                               'Capa, dados gerais e atributos paramétricos sincronizados.',
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold cursor-pointer"
                       >
                         <Save className="w-3.5 h-3.5" />
                         <span>Salvar Categoria</span>
@@ -888,7 +888,7 @@ export default function CategoriesAndAttributesPage() {
                       className={cn(
                         'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition cursor-pointer',
                         categoryTab === 'atributos'
-                          ? 'bg-amber-500 text-zinc-950'
+                          ? 'bg-[#9b111e] text-white'
                           : 'text-zinc-400 hover:text-white'
                       )}
                     >
@@ -901,7 +901,7 @@ export default function CategoriesAndAttributesPage() {
                       className={cn(
                         'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition cursor-pointer',
                         categoryTab === 'dados'
-                          ? 'bg-amber-500 text-zinc-950'
+                          ? 'bg-[#9b111e] text-white'
                           : 'text-zinc-400 hover:text-white'
                       )}
                     >
@@ -1004,17 +1004,17 @@ export default function CategoriesAndAttributesPage() {
                             type="checkbox"
                             checked={selectedCategory.isActive}
                             onChange={(e) => updateSelectedCategory({ isActive: e.target.checked })}
-                            className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                            className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                           />
                           <span>Visível na Loja (Categoria Ativa)</span>
                         </label>
 
-                        <label className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                        <label className="inline-flex items-center gap-2 text-xs font-semibold text-red-300 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={selectedCategory.isFeatured}
                             onChange={(e) => updateSelectedCategory({ isFeatured: e.target.checked })}
-                            className="rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                            className="rounded border-zinc-700 bg-zinc-900 text-red-600"
                           />
                           <Star className="w-3.5 h-3.5" />
                           <span>Destaque na Home (isFeatured)</span>
@@ -1038,17 +1038,17 @@ export default function CategoriesAndAttributesPage() {
                             <Sliders className="w-4 h-4 text-zinc-300" />
                           </div>
                         </div>
-                        <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 flex items-center justify-between">
+                        <div className="rounded-xl border border-red-600/25 bg-red-600/5 p-3 flex items-center justify-between">
                           <div>
-                            <p className="text-[10px] uppercase tracking-wider font-semibold text-amber-300">
+                            <p className="text-[10px] uppercase tracking-wider font-semibold text-red-300">
                               Filtros na Vitrine
                             </p>
-                            <p className="text-lg font-black font-mono text-amber-400 mt-0.5">
+                            <p className="text-lg font-black font-mono text-red-400 mt-0.5">
                               {selectedCategory.attributeTemplates.filter((a) => a.isFilterable).length}
                             </p>
                           </div>
-                          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-                            <Filter className="w-4 h-4 text-amber-400" />
+                          <div className="w-8 h-8 rounded-lg bg-red-600/10 border border-red-600/30 flex items-center justify-center">
+                            <Filter className="w-4 h-4 text-red-400" />
                           </div>
                         </div>
                         <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 flex items-center justify-between">
@@ -1078,7 +1078,7 @@ export default function CategoriesAndAttributesPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-                              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                              <Sparkles className="w-3.5 h-3.5 text-red-400" />
                               Novo Atributo Paramétrico
                             </h3>
                             <p className="text-[11px] text-zinc-400 mt-0.5">
@@ -1101,7 +1101,7 @@ export default function CategoriesAndAttributesPage() {
                               value={newAttrName}
                               onChange={(e) => setNewAttrName(e.target.value)}
                               placeholder="Ex: Tensão de Alimentação, Grau de Proteção IP..."
-                              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
                             />
                           </div>
                           <div className="sm:col-span-3 space-y-1">
@@ -1113,13 +1113,13 @@ export default function CategoriesAndAttributesPage() {
                               value={newAttrUnit}
                               onChange={(e) => setNewAttrUnit(e.target.value)}
                               placeholder="VDC, mm, bar..."
-                              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-amber-300 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-red-300 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
                             />
                           </div>
                           <div className="sm:col-span-3">
                             <button
                               type="submit"
-                              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer transition shadow-sm shadow-amber-500/20"
+                              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer transition shadow-sm shadow-red-600/20"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>Adicionar</span>
@@ -1137,7 +1137,7 @@ export default function CategoriesAndAttributesPage() {
                               className={cn(
                                 'px-2 py-0.5 rounded-md border text-[10px] font-mono cursor-pointer transition',
                                 newAttrUnit === unit
-                                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                                  ? 'bg-red-600/20 border-red-600/50 text-red-300'
                                   : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
                               )}
                             >
@@ -1168,7 +1168,7 @@ export default function CategoriesAndAttributesPage() {
                               {/* Linha Superior: Ordem + Nome Editável + Unidade Editável + Ações */}
                               <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                                  <span className="w-7 h-7 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] font-mono font-bold text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                                  <span className="w-7 h-7 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] font-mono font-bold text-red-400 flex items-center justify-center shrink-0 mt-0.5">
                                     {String(idx + 1).padStart(2, '0')}
                                   </span>
 
@@ -1182,7 +1182,7 @@ export default function CategoriesAndAttributesPage() {
                                           next[idx] = { ...next[idx], name: e.target.value };
                                           updateSelectedCategory({ attributeTemplates: next });
                                         }}
-                                        className="w-full bg-zinc-950/80 border border-zinc-800 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none"
+                                        className="w-full bg-zinc-950/80 border border-zinc-800 focus:border-red-600 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none"
                                       />
                                       <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-500 px-0.5">
                                         <span>chave:</span>
@@ -1202,7 +1202,7 @@ export default function CategoriesAndAttributesPage() {
                                           next[idx] = { ...next[idx], unit: e.target.value };
                                           updateSelectedCategory({ attributeTemplates: next });
                                         }}
-                                        className="w-full bg-zinc-950/80 border border-zinc-800 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-amber-300 placeholder:text-zinc-600 focus:outline-none"
+                                        className="w-full bg-zinc-950/80 border border-zinc-800 focus:border-red-600 rounded-lg px-2.5 py-1.5 text-xs font-mono text-red-300 placeholder:text-zinc-600 focus:outline-none"
                                       />
                                       <span className="text-[10px] text-zinc-500 block px-0.5">
                                         Unidade exibida
@@ -1261,7 +1261,7 @@ export default function CategoriesAndAttributesPage() {
                                   className={cn(
                                     'flex items-center justify-between gap-3 px-3 py-2 rounded-xl border text-left cursor-pointer transition',
                                     attr.isFilterable
-                                      ? 'bg-amber-500/10 border-amber-500/35'
+                                      ? 'bg-red-600/10 border-red-600/35'
                                       : 'bg-zinc-950/70 border-zinc-800/90 hover:border-zinc-700'
                                   )}
                                 >
@@ -1269,7 +1269,7 @@ export default function CategoriesAndAttributesPage() {
                                     <span
                                       className={cn(
                                         'text-[11px] font-semibold block',
-                                        attr.isFilterable ? 'text-amber-200' : 'text-zinc-300'
+                                        attr.isFilterable ? 'text-red-200' : 'text-zinc-300'
                                       )}
                                     >
                                       Filtro na Vitrine
@@ -1281,7 +1281,7 @@ export default function CategoriesAndAttributesPage() {
                                   <span
                                     className={cn(
                                       'w-8 h-4.5 rounded-full p-0.5 transition-colors flex items-center shrink-0',
-                                      attr.isFilterable ? 'bg-amber-500 justify-end' : 'bg-zinc-700 justify-start'
+                                      attr.isFilterable ? 'bg-[#9b111e] justify-end' : 'bg-zinc-700 justify-start'
                                     )}
                                   >
                                     <span className="w-3.5 h-3.5 rounded-full bg-zinc-950 shadow-sm" />
@@ -1377,7 +1377,7 @@ export default function CategoriesAndAttributesPage() {
               type="submit"
               form="create-taxonomy-form"
               disabled={savingEntity}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{savingEntity ? 'Salvando...' : 'Criar e Salvar'}</span>
@@ -1429,7 +1429,7 @@ export default function CategoriesAndAttributesPage() {
                     ? 'Ex: Automação Industrial'
                     : 'Ex: Sensores Indutivos'
                 }
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-red-600"
               />
             </div>
 
@@ -1440,7 +1440,7 @@ export default function CategoriesAndAttributesPage() {
                 value={newEntityCode}
                 onChange={(e) => setNewEntityCode(e.target.value.toUpperCase())}
                 placeholder={createModal === 'department' ? 'DEPT-AUT' : 'CAT-SEN-IND'}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 font-mono text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 font-mono text-white focus:outline-none focus:border-red-600"
               />
             </div>
           </div>
@@ -1456,11 +1456,11 @@ export default function CategoriesAndAttributesPage() {
                 setNewEntitySlug(e.target.value);
               }}
               placeholder="ex: sensores-indutivos"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 font-mono text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 font-mono text-zinc-100 focus:outline-none focus:border-red-600"
             />
             <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
               <span className="text-[10px] uppercase font-bold text-zinc-500">Path na Loja</span>
-              <code className="text-[11px] font-mono text-amber-300 truncate">{previewPath}</code>
+              <code className="text-[11px] font-mono text-red-300 truncate">{previewPath}</code>
             </div>
           </div>
 
@@ -1473,7 +1473,7 @@ export default function CategoriesAndAttributesPage() {
                 max={5}
                 value={newCatLevel}
                 onChange={(e) => setNewCatLevel(Math.max(1, Number(e.target.value || 1)))}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 font-mono text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 font-mono text-white focus:outline-none focus:border-red-600"
               />
             </div>
           )}
@@ -1508,7 +1508,7 @@ export default function CategoriesAndAttributesPage() {
               className={cn(
                 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors',
                 newEntityActive
-                  ? 'bg-amber-500 border-amber-400'
+                  ? 'bg-[#9b111e] border-red-400'
                   : 'bg-zinc-950 border-zinc-700'
               )}
             >
@@ -1523,7 +1523,7 @@ export default function CategoriesAndAttributesPage() {
 
           <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/70 border border-zinc-800">
             <div>
-              <p className="font-semibold text-amber-300 flex items-center gap-1.5">
+              <p className="font-semibold text-red-300 flex items-center gap-1.5">
                 <Star className="w-3.5 h-3.5" />
                 <span>Destaque na Home (isFeatured)</span>
               </p>
@@ -1537,7 +1537,7 @@ export default function CategoriesAndAttributesPage() {
               className={cn(
                 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors',
                 newEntityFeatured
-                  ? 'bg-amber-500 border-amber-400'
+                  ? 'bg-[#9b111e] border-red-400'
                   : 'bg-zinc-800 border-zinc-700'
               )}
             >
@@ -1553,7 +1553,7 @@ export default function CategoriesAndAttributesPage() {
           {/* Atributos Paramétricos iniciais (para Categoria) */}
           {createModal === 'category' && (
             <div className="space-y-3 pt-2 border-t border-zinc-800">
-              <p className="font-bold text-amber-400 uppercase tracking-wider text-[11px]">
+              <p className="font-bold text-red-400 uppercase tracking-wider text-[11px]">
                 Atributos Paramétricos Iniciais ({newCatTemplates.length})
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1579,7 +1579,7 @@ export default function CategoriesAndAttributesPage() {
                       type="checkbox"
                       checked={draftAttrFilterable}
                       onChange={(e) => setDraftAttrFilterable(e.target.checked)}
-                      className="accent-amber-500"
+                      className="accent-red-600"
                     />
                     Filtro facetado
                   </label>
@@ -1588,7 +1588,7 @@ export default function CategoriesAndAttributesPage() {
                       type="checkbox"
                       checked={draftAttrTable}
                       onChange={(e) => setDraftAttrTable(e.target.checked)}
-                      className="accent-amber-500"
+                      className="accent-red-600"
                     />
                     Tabela paramétrica
                   </label>
@@ -1596,7 +1596,7 @@ export default function CategoriesAndAttributesPage() {
                 <button
                   type="button"
                   onClick={handleAddDraftTemplate}
-                  className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-300 font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-red-300 font-bold cursor-pointer"
                 >
                   + Adicionar Atributo
                 </button>
@@ -1612,7 +1612,7 @@ export default function CategoriesAndAttributesPage() {
                       <span className="text-zinc-200 font-semibold">
                         {tpl.name}{' '}
                         {tpl.unit && (
-                          <span className="text-amber-400 font-mono">({tpl.unit})</span>
+                          <span className="text-red-400 font-mono">({tpl.unit})</span>
                         )}
                       </span>
                       <button

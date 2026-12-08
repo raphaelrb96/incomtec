@@ -323,10 +323,10 @@ export const ADMIN_SECTION_LABELS: Record<AdminSectionId, string> = {
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   version: 1,
   theme: {
-    goldPrimary: '#f59e0b',
-    goldHover: '#d97706',
-    goldGradientFrom: '#fbbf24',
-    goldGradientTo: '#f59e0b',
+    goldPrimary: '#9b111e',
+    goldHover: '#7d0d18',
+    goldGradientFrom: '#dc2626',
+    goldGradientTo: '#9b111e',
     surfaceDark: '#09090b',
     surfaceLight: '#f8fafc',
     textPrimary: '#0f172a',
@@ -337,7 +337,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   topbar: {
     isVisible: true,
     bgColor: '#121215',
-    accentColor: '#fbbf24',
+    accentColor: '#dc2626',
     announcementText: '+100 mil produtos em tecnologia, automação e suprimentos',
     phoneText: 'Atendimento Corporativo e Vendas: 0800 591 0000',
     rightLinks: [
@@ -380,9 +380,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     badge: {
       isVisible: true,
       text: 'E-commerce Industrial PF & PJ · Pronta Entrega em Todo o Brasil',
-      bgColor: 'rgba(245, 158, 11, 0.12)',
-      textColor: '#fcd34d',
-      borderColor: 'rgba(245, 158, 11, 0.35)',
+      bgColor: 'rgba(155, 17, 30, 0.12)',
+      textColor: '#fca5a5',
+      borderColor: 'rgba(155, 17, 30, 0.35)',
     },
     titlePrefix: 'Tudo o que sua empresa precisa em',
     titleHighlight: 'tecnologia e suprimentos',
@@ -394,7 +394,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       isVisible: true,
       label: 'Explorar Produtos',
       href: '#vitrine',
-      bgColor: '#f59e0b',
+      bgColor: '#9b111e',
       textColor: '#09090b',
     },
     secondaryCta: {
@@ -407,7 +407,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     metrics: [
       { value: '+1.200', label: 'Itens em estoque', valueColor: '#ffffff' },
       { value: '+40', label: 'Marcas globais', valueColor: '#ffffff' },
-      { value: '100%', label: 'Pagamento Seguro', valueColor: '#fbbf24' },
+      { value: '100%', label: 'Pagamento Seguro', valueColor: '#dc2626' },
     ],
     bentoCards: [
       {
@@ -415,8 +415,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         isVisible: true,
         size: 'wide',
         tagText: 'Linha Destaque',
-        tagBgColor: '#fef3c7',
-        tagTextColor: '#b45309',
+        tagBgColor: '#fef2f2',
+        tagTextColor: '#9b111e',
         title: 'Automação & Proteção Elétrica',
         subtitle: 'Disjuntores, Contatores & Inversores ABB',
         imageUrl: '/images/catalog/abb-automation.jpg',
@@ -430,7 +430,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         size: 'square',
         tagText: 'CLPs & Controle',
         tagBgColor: '#fffbeb',
-        tagTextColor: '#d97706',
+        tagTextColor: '#7d0d18',
         title: 'SIMATIC S7-1200',
         subtitle: 'Controladores Siemens',
         imageUrl: '/images/catalog/siemens-plc.jpg',
@@ -480,8 +480,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         icon: 'qrcode',
         title: 'Pix com Desconto Imediato',
         subtitle: 'Aprovação instantânea e envio no mesmo dia',
-        iconBgColor: '#fef3c7',
-        iconColor: '#b45309',
+        iconBgColor: '#fef2f2',
+        iconColor: '#9b111e',
       },
       {
         id: 'tb-2',
@@ -525,8 +525,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         description: 'Controladores Siemens, fontes DIN Weidmüller e módulos I/O.',
         imageUrl: '/images/catalog/siemens-plc.jpg',
         href: '#vitrine',
-        badgeBgColor: '#fef3c7',
-        badgeTextColor: '#b45309',
+        badgeBgColor: '#fef2f2',
+        badgeTextColor: '#9b111e',
       },
       {
         id: 'cat-2',
@@ -536,8 +536,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         description: 'Sensores indutivos Omron M12 e switches Ethernet industriais.',
         imageUrl: '/images/catalog/omron-sensor.jpg',
         href: '#vitrine',
-        badgeBgColor: '#fef3c7',
-        badgeTextColor: '#b45309',
+        badgeBgColor: '#fef2f2',
+        badgeTextColor: '#9b111e',
       },
       {
         id: 'cat-3',
@@ -547,8 +547,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         description: 'Impressoras térmicas Zebra ZT231 e leitores industriais.',
         imageUrl: '/images/catalog/zebra-printer.jpg',
         href: '#vitrine',
-        badgeBgColor: '#fef3c7',
-        badgeTextColor: '#b45309',
+        badgeBgColor: '#fef2f2',
+        badgeTextColor: '#9b111e',
       },
       {
         id: 'cat-4',
@@ -558,8 +558,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         description: 'Parafusadeiras Milwaukee, Bosch Heavy Duty e alicates.',
         imageUrl: '/images/catalog/milwaukee-drill.jpg',
         href: '#vitrine',
-        badgeBgColor: '#fef3c7',
-        badgeTextColor: '#b45309',
+        badgeBgColor: '#fef2f2',
+        badgeTextColor: '#9b111e',
       },
     ],
   },
@@ -633,7 +633,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     primaryButton: {
       label: 'Enviar Planilha / Cotar Agora',
       href: '/cotacoes/nova',
-      bgColor: '#f59e0b',
+      bgColor: '#9b111e',
       textColor: '#09090b',
     },
     secondaryButton: {
@@ -649,7 +649,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     subtitle:
       'Do levantamento da lista de materiais ao recebimento no seu parque fabril em 4 etapas ágeis.',
     bgColor: '#09090b',
-    accentColor: '#f59e0b',
+    accentColor: '#9b111e',
     steps: [
       {
         id: 'step-1',
@@ -774,7 +774,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     placeholder: 'Digite seu melhor e-mail corporativo...',
     buttonLabel: 'Quero Receber',
     bgColor: '#09090b',
-    accentColor: '#f59e0b',
+    accentColor: '#9b111e',
   },
   footer: {
     isVisible: true,
