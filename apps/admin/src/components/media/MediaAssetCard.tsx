@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Eye,
   File,
   FileSpreadsheet,
   FileText,
@@ -26,6 +27,7 @@ import {
   renameMediaAsset,
   updateMediaVisibility,
 } from '@/lib/firestore/mediaService';
+import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import { cn } from '@/lib/utils';
 
 interface MediaAssetCardProps {
@@ -144,6 +146,7 @@ export function MediaAssetCard({
   const [renaming, setRenaming] = useState(false);
   const [draftName, setDraftName] = useState(asset.name);
   const [savingRename, setSavingRename] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const handleRenameSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -201,6 +204,21 @@ export function MediaAssetCard({
     >
       <div className="relative">
         <MediaVisualPreview asset={asset} />
+
+        {asset.mediaType === 'image' && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPreviewOpen(true);
+            }}
+            title="Visualizar em tela cheia"
+            aria-label="Visualizar imagem em tela cheia"
+            className="absolute top-2 left-2 p-1.5 rounded-lg bg-black/70 hover:bg-[#9b111e] text-white backdrop-blur-md border border-white/15 transition-colors cursor-pointer opacity-90 group-hover:opacity-100"
+          >
+            <Eye className="w-3.5 h-3.5" />
+          </button>
+        )}
 
         {/* Badge de Visibilidade */}
         <button
@@ -329,6 +347,16 @@ export function MediaAssetCard({
             >
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
+            {asset.mediaType === 'image' && (
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                title="Visualizar em tela cheia"
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-900 transition-colors cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {mode === 'picker' && onSelect ? (
@@ -353,6 +381,16 @@ export function MediaAssetCard({
           )}
         </div>
       </div>
+
+      {asset.mediaType === 'image' && (
+        <ImageFullscreenModal
+          open={previewOpen}
+          src={asset.url}
+          alt={asset.name}
+          subtitle={`/${asset.folder} • ${formatBytes(asset.sizeBytes)}`}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </div>
   );
 }

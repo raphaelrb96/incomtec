@@ -42,6 +42,7 @@ export interface AiAnalyticsSummary {
     costUsd: number;
     costBrl: number;
     tokens: number;
+    categories: Record<string, number>;
   }>;
   byMonth: Array<{
     month: string;
@@ -66,7 +67,16 @@ export function computeAiAnalytics(logs: AiUsageLog[]): AiAnalyticsSummary {
 
   const catMap = new Map<string, { calls: number; costUsd: number; costBrl: number; tokens: number }>();
   const provMap = new Map<string, { calls: number; costUsd: number; costBrl: number; tokens: number }>();
-  const dayMap = new Map<string, { calls: number; costUsd: number; costBrl: number; tokens: number }>();
+  const dayMap = new Map<
+    string,
+    {
+      calls: number;
+      costUsd: number;
+      costBrl: number;
+      tokens: number;
+      categories: Record<string, number>;
+    }
+  >();
   const monthMap = new Map<string, { calls: number; costUsd: number; costBrl: number; tokens: number }>();
 
   for (const log of logs) {
@@ -92,11 +102,18 @@ export function computeAiAnalytics(logs: AiUsageLog[]): AiAnalyticsSummary {
     provMap.set(prov, pEntry);
 
     const dateKey = (log.timestampIso || '').slice(0, 10) || 'unknown';
-    const dEntry = dayMap.get(dateKey) ?? { calls: 0, costUsd: 0, costBrl: 0, tokens: 0 };
+    const dEntry = dayMap.get(dateKey) ?? {
+      calls: 0,
+      costUsd: 0,
+      costBrl: 0,
+      tokens: 0,
+      categories: {},
+    };
     dEntry.calls += 1;
     dEntry.costUsd += log.costUsd || 0;
     dEntry.costBrl += log.costBrl || 0;
     dEntry.tokens += log.tokens?.total || 0;
+    dEntry.categories[cat] = (dEntry.categories[cat] || 0) + 1;
     dayMap.set(dateKey, dEntry);
 
     const monthKey = (log.timestampIso || '').slice(0, 7) || 'unknown';

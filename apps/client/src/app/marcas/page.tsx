@@ -97,7 +97,7 @@ export default function MarcasPage() {
         <DynamicHeader />
 
         {/* Banner Hero */}
-        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-zinc-900 border-b border-[#9b111e]/20 relative overflow-hidden">
           <div
             className="absolute inset-0 pointer-events-none opacity-[0.07]"
             style={{
@@ -132,7 +132,7 @@ export default function MarcasPage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   href="/departamentos"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-white transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-zinc-300 hover:border-[#9b111e]/40 text-xs font-bold text-zinc-800 shadow-sm transition"
                 >
                   <FolderTree className="w-4 h-4 text-[#9b111e]" />
                   Ver Departamentos

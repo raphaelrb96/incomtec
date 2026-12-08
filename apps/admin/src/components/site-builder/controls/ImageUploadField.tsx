@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import {
+  Eye,
   FolderOpen,
   Image as ImageIcon,
   Link2,
@@ -9,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
+import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import type { MediaAiContext } from '@/components/media/MediaStudioPanel';
 
 interface ImageUploadFieldProps {
@@ -29,6 +31,7 @@ export function ImageUploadField({
   aiContext,
 }: ImageUploadFieldProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
 
   return (
@@ -49,9 +52,17 @@ export function ImageUploadField({
 
       {value ? (
         <div className="group flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 hover:border-zinc-700 transition-colors">
-          <div className="w-16 h-16 rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden shrink-0 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            title="Visualizar em tela cheia"
+            className="relative w-16 h-16 rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden shrink-0 flex items-center justify-center group/thumb cursor-pointer"
+          >
             <img src={value} alt={label} className="w-full h-full object-cover" />
-          </div>
+            <span className="absolute inset-0 bg-black/50 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center text-white">
+              <Eye className="w-4 h-4" />
+            </span>
+          </button>
 
           <div className="flex-1 min-w-0 space-y-1">
             <p className="text-xs font-semibold text-zinc-100">Imagem vinculada</p>
@@ -59,6 +70,15 @@ export function ImageUploadField({
               {value}
             </p>
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                title="Visualizar em tela cheia"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-red-600/40 text-[11px] font-semibold text-zinc-200 transition-colors cursor-pointer"
+              >
+                <Eye className="w-3 h-3 text-red-400" />
+                Visualizar
+              </button>
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
@@ -139,6 +159,14 @@ export function ImageUploadField({
         defaultFolder={folder}
         title={`Biblioteca de Mídia — ${label}`}
         aiContext={aiContext}
+      />
+
+      <ImageFullscreenModal
+        open={previewOpen}
+        src={value}
+        alt={label}
+        subtitle={value}
+        onClose={() => setPreviewOpen(false)}
       />
     </div>
   );

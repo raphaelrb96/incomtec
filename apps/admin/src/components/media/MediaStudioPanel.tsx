@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  Eye,
   Film,
   FolderOpen,
   Globe,
@@ -38,6 +39,7 @@ import {
 } from '@/lib/firestore/mediaService';
 import { useAuth } from '@/contexts/AuthContext';
 import { FilterSelect } from '@/components/ui/FilterSelect';
+import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import { cn } from '@/lib/utils';
 
 export type StudioMode = 'upload' | 'ai';
@@ -56,6 +58,35 @@ interface AiModelOption {
   value: string;
   label: string;
   description: string;
+  badge?: string;
+  badgeClassName?: string;
+}
+
+function getModelCostTier(pricing?: {
+  outputPer1MUsd?: number;
+  imagePerUnitUsd?: number;
+  videoPerSecondUsd?: number;
+}): { label: 'Custo Baixo' | 'Custo Médio' | 'Custo Alto'; className: string } {
+  const out = pricing?.outputPer1MUsd ?? 0;
+  const img = pricing?.imagePerUnitUsd ?? 0;
+  const vid = pricing?.videoPerSecondUsd ?? 0;
+
+  if (vid > 0 || out >= 100 || img >= 0.1) {
+    return {
+      label: 'Custo Alto',
+      className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    };
+  }
+  if (out >= 50 || img >= 0.04) {
+    return {
+      label: 'Custo Médio',
+      className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    };
+  }
+  return {
+    label: 'Custo Baixo',
+    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  };
 }
 
 const IMAGE_PROMPT_TEMPLATES: AiPromptTemplate[] = [
@@ -163,6 +194,11 @@ const VIDEO_PROMPT_TEMPLATES: AiPromptTemplate[] = [
 const AI_MODELS: Record<AiMediaKind, Record<AiProvider, AiModelOption[]>> = {
   image: {
     gemini: [
+      {
+        value: 'gemini-nano-banana-3',
+        label: 'Nano Banana 3',
+        description: 'gemini-nano-banana-3 (Transparência alfa, camadas, até 8K)',
+      },
       {
         value: 'gemini-nano-banana-2.1',
         label: 'Nano Banana 2.1',
@@ -342,6 +378,7 @@ export function MediaStudioPanel({
     base64: string;
     mimeType: string;
   } | null>(null);
+  const [aiPreviewFullscreen, setAiPreviewFullscreen] = useState(false);
   const [aiCreds, setAiCreds] = useState<{ geminiApiKey?: string; openaiApiKey?: string }>({});
   const [aiIntegrations, setAiIntegrations] = useState<
     Record<string, ProviderIntegrationConfig>
@@ -409,18 +446,29 @@ export function MediaStudioPanel({
           : [m.workTopic || 'conversations'];
       if (!types.includes(aiMediaKind)) continue;
       const isDefault = m.model === configuredDefaultForActive;
+      const tier = getModelCostTier(m.pricing);
       map.set(m.model, {
         value: m.model,
         label: isDefault ? `${m.displayName} (Padrão)` : m.displayName,
-        description: m.description || m.model,
+        description: m.description ? `${m.model} · ${m.description}` : m.model,
+        badge: tier.label,
+        badgeClassName: tier.className,
       });
     }
     for (const fallback of AI_MODELS[aiMediaKind][aiProvider] || []) {
       if (!map.has(fallback.value)) {
         const isDefault = fallback.value === configuredDefaultForActive;
+        const fallbackTier =
+          fallback.value.includes('pro') || aiMediaKind === 'video'
+            ? getModelCostTier({ outputPer1MUsd: 120 })
+            : fallback.value.includes('3.1-flash-image') || fallback.value.includes('sunburst')
+              ? getModelCostTier({ outputPer1MUsd: 60 })
+              : getModelCostTier({ outputPer1MUsd: 30 });
         map.set(fallback.value, {
           ...fallback,
           label: isDefault ? `${fallback.label} (Padrão)` : fallback.label,
+          badge: fallbackTier.label,
+          badgeClassName: fallbackTier.className,
         });
       }
     }
@@ -433,6 +481,8 @@ export function MediaStudioPanel({
     }
     return Array.from(map.values());
   })();
+
+  const selectedModelOption = activeProviderModels.find((m) => m.value === aiModel);
 
   const handleMediaKindChange = (kind: AiMediaKind) => {
     setAiMediaKind(kind);
@@ -877,9 +927,21 @@ export function MediaStudioPanel({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-zinc-400">
-            Modelo <span className="text-amber-400/90">(Padrão: {configuredDefaultForActive})</span>
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="block text-[11px] font-semibold text-zinc-400 truncate">
+              Modelo <span className="text-amber-400/90">(Padrão: {configuredDefaultForActive})</span>
+            </label>
+            {selectedModelOption?.badge && (
+              <span
+                className={cn(
+                  'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border',
+                  selectedModelOption.badgeClassName
+                )}
+              >
+                {selectedModelOption.badge}
+              </span>
+            )}
+          </div>
           <FilterSelect
             value={aiModel}
             onChange={setAiModel}
@@ -1234,11 +1296,21 @@ export function MediaStudioPanel({
               className="w-56 h-36 rounded-xl object-cover border border-zinc-800 shrink-0 bg-black"
             />
           ) : (
-            <img
-              src={`data:${aiPreview.mimeType};base64,${aiPreview.base64}`}
-              alt="Preview gerado por IA"
-              className="w-36 h-36 rounded-xl object-cover border border-zinc-800 shrink-0"
-            />
+            <button
+              type="button"
+              onClick={() => setAiPreviewFullscreen(true)}
+              title="Visualizar em tela cheia"
+              className="relative w-36 h-36 rounded-xl overflow-hidden border border-zinc-800 shrink-0 group cursor-pointer"
+            >
+              <img
+                src={`data:${aiPreview.mimeType};base64,${aiPreview.base64}`}
+                alt="Preview gerado por IA"
+                className="w-full h-full object-cover"
+              />
+              <span className="absolute top-1.5 left-1.5 p-1.5 rounded-lg bg-black/75 text-white border border-white/15 group-hover:bg-[#9b111e] transition-colors">
+                <Eye className="w-3.5 h-3.5" />
+              </span>
+            </button>
           )}
           <div className="flex-1 space-y-2 text-center sm:text-left">
             <p className="text-xs font-bold text-zinc-100">
@@ -1273,6 +1345,14 @@ export function MediaStudioPanel({
               </button>
             </div>
           </div>
+          {aiPreview.mediaKind === 'image' && (
+            <ImageFullscreenModal
+              open={aiPreviewFullscreen}
+              src={`data:${aiPreview.mimeType};base64,${aiPreview.base64}`}
+              alt={aiAssetName.trim() || 'Preview gerado por IA'}
+              onClose={() => setAiPreviewFullscreen(false)}
+            />
+          )}
         </div>
       )}
     </div>

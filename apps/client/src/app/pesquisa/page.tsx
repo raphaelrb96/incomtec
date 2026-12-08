@@ -81,7 +81,7 @@ function PesquisaContent() {
         <DynamicHeader />
 
         {/* Banner de Pesquisa */}
-        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 py-8">
+        <section className="bg-[#fafaf9] text-zinc-900 border-b border-[#9b111e]/20 py-8">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
             <nav className="flex items-center gap-2 text-xs text-zinc-600">
               <Link href="/" className="hover:text-[#9b111e]">
@@ -322,7 +322,7 @@ function PesquisaContent() {
                         <Link
                           key={dept.id}
                           href={`/categorias?departamento=${encodeURIComponent(dept.slug)}`}
-                          className="group bg-[#fafaf9] text-white rounded-2xl p-4 border border-zinc-200 hover:border-[#9b111e] transition flex items-center justify-between gap-3"
+                          className="group bg-[#fafaf9] text-zinc-900 rounded-2xl p-4 border border-zinc-200 hover:border-[#9b111e] transition flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-extrabold group-hover:text-[#9b111e] truncate">
@@ -364,7 +364,7 @@ function PesquisaContent() {
               )}
 
               {/* CTA de Cotação no rodapé da busca */}
-              <div className="bg-[#fafaf9] text-white rounded-3xl p-6 sm:p-8 border border-[#9b111e]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-[#fafaf9] text-zinc-900 rounded-3xl p-6 sm:p-8 border border-[#9b111e]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-sm sm:text-base font-extrabold">
                     Precisa de uma especificação especial ou grande volume?

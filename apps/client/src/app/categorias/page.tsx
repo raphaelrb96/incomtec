@@ -12,6 +12,7 @@ import {
   FolderTree,
   Layers,
   Search,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { DynamicHeader } from '@/components/renderer/DynamicHeader';
@@ -28,6 +29,7 @@ import {
 function CategoriasPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const deptParam = searchParams?.get('departamento') || '';
   const sectionParam = searchParams?.get('secao') || '';
 
@@ -67,8 +69,8 @@ function CategoriasPageContent() {
       selectedDeptSlug === 'ALL'
         ? null
         : departments.find(
-            (d) => d.slug === selectedDeptSlug || d.id === selectedDeptSlug
-          ) ?? null,
+          (d) => d.slug === selectedDeptSlug || d.id === selectedDeptSlug
+        ) ?? null,
     [departments, selectedDeptSlug]
   );
 
@@ -126,15 +128,15 @@ function CategoriasPageContent() {
         <DynamicHeader />
 
         {/* Banner Hero */}
-        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-zinc-900 border-b border-[#9b111e]/20 relative overflow-hidden">
           {activeDepartment?.coverImageUrl && (
             <>
               <img
                 src={activeDepartment.coverImageUrl}
                 alt={activeDepartment.name}
-                className="absolute inset-0 w-full h-full object-cover opacity-20"
+                className="absolute inset-0 w-full h-full object-cover opacity-70"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-zinc-100/70" />
+              <div className="absolute inset-0 bg-gradient-to-r md:from-[#fafaf9]/95 md:via-[#fafaf9]/70 md:to-[#fafaf9]/40 from-[#fafaf9] via-[#fafaf9]/80 to-[#fafaf9]/40" />
             </>
           )}
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-5">
@@ -183,7 +185,7 @@ function CategoriasPageContent() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   href="/departamentos"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-white transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-zinc-300 hover:border-[#9b111e]/40 text-xs font-bold text-zinc-800 shadow-sm transition"
                 >
                   <FolderTree className="w-4 h-4 text-[#9b111e]" />
                   Ver Departamentos
@@ -201,63 +203,93 @@ function CategoriasPageContent() {
         </section>
 
         {/* Barra de Filtros: Seção + Departamento + Busca */}
-        <section className="bg-white border-b border-slate-200 sticky top-[112px] z-30 shadow-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            <div className="md:col-span-3">
-              <FilterSelect
-                value={selectedSection}
-                onChange={(val) => updateUrlFilter(val, 'ALL')}
-                clearable={false}
-                searchable={false}
-                options={[
-                  { value: 'ALL', label: 'Todas as Seções' },
-                  ...sectionOptions.map((sec) => ({ value: sec, label: sec })),
-                ]}
+        <section className="bg-white border-b border-slate-200 shadow-xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col gap-3">
+            {/* Gatilho Expansível apenas em Mobile (padrão sempre fechado) */}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              className="md:hidden w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 hover:border-[#9b111e] transition cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#9b111e]" />
+                <span>Filtros</span>
+                {(search || selectedSection !== 'ALL' || selectedDeptSlug !== 'ALL') && (
+                  <span className="px-1.5 py-0.5 rounded-md bg-rose-50 text-[#9b111e] text-[10px] font-extrabold border border-rose-200">
+                    Ativos
+                  </span>
+                )}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-500 transition-transform ${
+                  mobileFiltersOpen ? 'rotate-180 text-[#9b111e]' : ''
+                }`}
               />
-            </div>
+            </button>
 
-            <div className="md:col-span-4">
-              <FilterSelect
-                value={selectedDeptSlug}
-                onChange={(val) => updateUrlFilter(selectedSection, val)}
-                clearable={false}
-                searchable
-                searchPlaceholder="Buscar departamento..."
-                options={[
-                  {
-                    value: 'ALL',
-                    label: `Todos os Departamentos (${departmentsInSection.length})`,
-                  },
-                  ...departmentsInSection.map((dept) => ({
-                    value: dept.slug,
-                    label: dept.name,
-                    count: dept.categoryCount,
-                  })),
-                ]}
-              />
-            </div>
+            <div
+              className={`${
+                mobileFiltersOpen ? 'flex' : 'hidden md:flex'
+              } flex-col md:items-start gap-3`}
+            >
+              <div className="relative w-full md:w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setVisibleCount(24);
+                  }}
+                  placeholder={`Buscar entre ${categories.length} categorias por nome ou código...`}
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
 
-            <div className="md:col-span-5 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setVisibleCount(24);
-                }}
-                placeholder={`Buscar entre ${categories.length} categorias por nome ou código...`}
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 w-full">
+                <div className="w-full sm:w-auto md:col-span-3">
+                  <FilterSelect
+                    value={selectedSection}
+                    onChange={(val) => updateUrlFilter(val, 'ALL')}
+                    clearable={false}
+                    searchable={false}
+                    options={[
+                      { value: 'ALL', label: 'Todas as Seções' },
+                      ...sectionOptions.map((sec) => ({ value: sec, label: sec })),
+                    ]}
+                  />
+                </div>
+
+                <div className="w-full sm:w-auto md:w-md">
+                  <FilterSelect
+                    value={selectedDeptSlug}
+                    onChange={(val) => updateUrlFilter(selectedSection, val)}
+                    clearable={false}
+                    searchable
+                    searchPlaceholder="Buscar departamento..."
+                    options={[
+                      {
+                        value: 'ALL',
+                        label: `Todos os Departamentos (${departmentsInSection.length})`,
+                      },
+                      ...departmentsInSection.map((dept) => ({
+                        value: dept.slug,
+                        label: dept.name,
+                        count: dept.categoryCount,
+                      })),
+                    ]}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </section>

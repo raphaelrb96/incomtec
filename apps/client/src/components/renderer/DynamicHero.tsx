@@ -485,99 +485,116 @@ export function DynamicHero() {
                 )}
               </div>
             ) : showDeptShowcase && activeDept ? (
-              /* Carrossel de Departamentos Reais com Card Claro Limpo + Acento Rubi */
-              <div className="relative rounded-3xl overflow-hidden border border-[#9b111e]/35 shadow-[0_14px_38px_rgba(155,17,30,0.18)] bg-white flex flex-col justify-between group">
-                {/* Área da Imagem com leve brilho vermelho na base */}
-                <div className="relative h-48 sm:h-56 w-full bg-rose-100/60 overflow-hidden">
-                  {activeDept.coverImageUrl ? (
-                    <>
-                      <img
-                        key={`dept-img-${activeDept.id}-${activeIndex}`}
-                        src={activeDept.coverImageUrl}
-                        alt={activeDept.name}
-                        className="animate-hero-image w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#9b111e]/25 via-transparent to-transparent pointer-events-none" />
-                    </>
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-rose-100 via-rose-50 to-white flex items-center justify-center">
-                      <FolderTree className="w-12 h-12 text-[#9b111e]/45" />
-                    </div>
-                  )}
+              /* Carrossel de Departamentos Reais com Background Imersivo + Rodapé Frosted Blur */
+              <div className="relative rounded-3xl overflow-hidden border border-[#9b111e]/35 shadow-[0_14px_38px_rgba(155,17,30,0.18)] bg-rose-50 min-h-[300px] sm:min-h-[340px] flex flex-col justify-between group">
+                {/* Background Imersivo em todo o Card */}
+                {activeDept.coverImageUrl ? (
+                  <img
+                    key={`dept-img-${activeDept.id}-${activeIndex}`}
+                    src={activeDept.coverImageUrl}
+                    alt={activeDept.name}
+                    className="animate-hero-image absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-rose-100 via-rose-50 to-white flex items-center justify-center">
+                    <FolderTree className="w-16 h-16 text-[#9b111e]/25" />
+                  </div>
+                )}
 
-                  {/* Controles Superiores sobre a imagem */}
-                  <div className="absolute inset-x-0 top-0 p-4 flex items-center justify-between gap-2">
-                    <span
-                      key={`dept-hook-${activeDept.id}-${activeIndex}`}
-                      className="animate-hero-slide-in inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md border border-rose-200 text-[10px] sm:text-[11px] font-bold text-[#9b111e] shadow-sm"
-                    >
-                      <FolderTree className="w-3.5 h-3.5" />
-                      Departamento em Destaque
-                    </span>
+                {/* Controles Superiores sobre o Background Imersivo */}
+                <div className="relative p-4 sm:p-5 flex items-center justify-between gap-2">
+                  <span
+                    key={`dept-hook-${activeDept.id}-${activeIndex}`}
+                    className="animate-hero-slide-in inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md border border-rose-200 text-[10px] sm:text-[11px] font-bold text-[#9b111e] shadow-sm"
+                  >
+                    <FolderTree className="w-3.5 h-3.5" />
+                    Departamento em Destaque
+                  </span>
 
-                    <div className="flex items-center gap-1.5">
-                      {heroDepartments.length > 1 && (
-                        <>
-                          <button
-                            type="button"
-                            aria-label={isPlaying ? 'Pausar carrossel' : 'Iniciar carrossel'}
-                            onClick={() => setIsPlaying((p) => !p)}
-                            className="p-1.5 rounded-lg bg-white/95 backdrop-blur-md border border-zinc-200 text-[#9b111e] hover:bg-rose-50 transition cursor-pointer shadow-sm"
-                          >
-                            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Departamento anterior"
-                            onClick={() =>
-                              setActiveIndex(
-                                (prev) => (prev - 1 + heroDepartments.length) % heroDepartments.length
-                              )
-                            }
-                            className="p-1.5 rounded-lg bg-white/95 backdrop-blur-md border border-zinc-200 text-zinc-700 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer shadow-sm"
-                          >
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Próximo departamento"
-                            onClick={() =>
-                              setActiveIndex((prev) => (prev + 1) % heroDepartments.length)
-                            }
-                            className="p-1.5 rounded-lg bg-white/95 backdrop-blur-md border border-zinc-200 text-zinc-700 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer shadow-sm"
-                          >
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </>
-                      )}
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    {heroDepartments.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={isPlaying ? 'Pausar carrossel' : 'Iniciar carrossel'}
+                          onClick={() => setIsPlaying((p) => !p)}
+                          className="p-1.5 rounded-lg bg-white/90 backdrop-blur-md border border-zinc-200 text-[#9b111e] hover:bg-rose-50 transition cursor-pointer shadow-sm"
+                        >
+                          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Departamento anterior"
+                          onClick={() =>
+                            setActiveIndex(
+                              (prev) => (prev - 1 + heroDepartments.length) % heroDepartments.length
+                            )
+                          }
+                          className="p-1.5 rounded-lg bg-white/90 backdrop-blur-md border border-zinc-200 text-zinc-700 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer shadow-sm"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Próximo departamento"
+                          onClick={() =>
+                            setActiveIndex((prev) => (prev + 1) % heroDepartments.length)
+                          }
+                          className="p-1.5 rounded-lg bg-white/90 backdrop-blur-md border border-zinc-200 text-zinc-700 hover:border-[#9b111e] hover:text-[#9b111e] transition cursor-pointer shadow-sm"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                {/* Base Clara do Card com Transição Lateral Escalonada */}
-                <div className="relative bg-white border-t border-zinc-100">
-                  <div className="px-4 sm:px-6 py-4 space-y-3 overflow-hidden">
+                {/* Container Inferior em Vidro Ultra-Transparente */}
+                <Link
+                  key={`dept-cta-${activeDept.id}-${activeIndex}`}
+                  href={`/categorias?departamento=${encodeURIComponent(activeDept.slug)}`}
+                  style={{ animationDelay: '210ms' }}
+                  className="relative mt-auto m-2.5 sm:m-3.5 rounded-2xl overflow-hidden bg-gradient-to-br from-black/15 via-black/10 to-black/5 backdrop-blur-xs backdrop-saturate-150 border border-white/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_8px_24px_rgba(0,0,0,0.12)]">
+                  <div className="px-4 sm:px-5 pt-3.5 sm:pt-4 space-y-3 overflow-hidden">
                     <div>
-                      <div
-                        key={`dept-meta-${activeDept.id}-${activeIndex}`}
-                        style={{ animationDelay: '70ms' }}
-                        className="animate-hero-slide-in flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-[#9b111e] font-bold"
-                      >
-                        {activeDept.code && <span>{activeDept.code}</span>}
-                        {activeDept.code && <span>•</span>}
-                        <span>{activeDept.categoryCount} categorias técnicas</span>
-                      </div>
 
+                      <div className='flex justify-between'>
+
+                        <div
+                          key={`dept-meta-${activeDept.id}-${activeIndex}`}
+                          style={{ animationDelay: '70ms' }}
+                          className="animate-hero-slide-in inline-flex items-center gap-2 px-2 py-0.5 rounded-md bg-white/85 text-[10px] sm:text-[11px] font-mono text-[#9b111e] font-extrabold shadow-sm"
+                        >
+                          {activeDept.code && <span>{activeDept.code}</span>}
+                          {activeDept.code && <span>•</span>}
+                          <span>{activeDept.categoryCount} categorias técnicas</span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {heroDepartments.map((d, idx) => (
+                            <button
+                              key={d.id}
+                              type="button"
+                              aria-label={`Ver ${d.name}`}
+                              onClick={() => setActiveIndex(idx)}
+                              className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeIndex
+                                ? 'w-7 bg-[#9b111e]'
+                                : 'w-2 bg-zinc-400/70 hover:bg-zinc-700'
+                                }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
                       <h3
                         key={`dept-title-${activeDept.id}-${activeIndex}`}
                         style={{ animationDelay: '140ms' }}
-                        className="animate-hero-slide-in text-lg sm:text-xl font-black text-zinc-900 mt-0.5 leading-tight"
+                        className="animate-hero-slide-in text-lg sm:text-xl font-black text-white mt-1.5 leading-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]"
                       >
                         {activeDept.name}
                       </h3>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 pt-0.5">
+                    <div className="hidden items-center justify-between gap-3 pt-0.5">
                       <Link
                         key={`dept-cta-${activeDept.id}-${activeIndex}`}
                         href={`/categorias?departamento=${encodeURIComponent(activeDept.slug)}`}
@@ -588,20 +605,7 @@ export function DynamicHero() {
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
 
-                      <div className="flex items-center gap-1.5">
-                        {heroDepartments.map((d, idx) => (
-                          <button
-                            key={d.id}
-                            type="button"
-                            aria-label={`Ver ${d.name}`}
-                            onClick={() => setActiveIndex(idx)}
-                            className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeIndex
-                              ? 'w-7 bg-[#9b111e]'
-                              : 'w-2 bg-zinc-300 hover:bg-zinc-400'
-                              }`}
-                          />
-                        ))}
-                      </div>
+
                     </div>
                   </div>
 
@@ -618,7 +622,7 @@ export function DynamicHero() {
                       />
                     </div>
                   )}
-                </div>
+                </Link>
               </div>
             ) : (
               <div className="relative bg-white/90 border border-[#9b111e]/25 rounded-3xl p-8 text-center space-y-3">

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Copy,
   ExternalLink,
+  Eye,
   FileSpreadsheet,
   FileText,
   Film,
@@ -31,6 +32,7 @@ import {
   MediaAssetCard,
 } from '@/components/media/MediaAssetCard';
 import { MediaStudioPanel, StudioMode } from '@/components/media/MediaStudioPanel';
+import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import {
   calculateStorageMetrics,
   deleteMediaAsset,
@@ -80,6 +82,7 @@ export default function BibliotecaMidiaPage() {
   // Rename inline na visualização de lista
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
+  const [fullscreenAsset, setFullscreenAsset] = useState<MediaAsset | null>(null);
 
   useEffect(() => {
     setLoading(true);
@@ -543,6 +546,16 @@ export default function BibliotecaMidiaPage() {
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
+                          {asset.mediaType === 'image' && (
+                            <button
+                              type="button"
+                              onClick={() => setFullscreenAsset(asset)}
+                              title="Visualizar em tela cheia"
+                              className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-900 cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleDelete(asset)}
@@ -604,8 +617,8 @@ export default function BibliotecaMidiaPage() {
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border',
                 studioMode === 'ai'
-                  ? 'bg-gradient-to-r from-red-600 to-orange-500 text-zinc-950 border-red-400 shadow-lg shadow-red-600/20'
-                  : 'bg-red-600/10 text-red-300 border-red-600/30 hover:bg-red-600/20'
+                  ? 'bg-[#9b111e] hover:bg-[#7d0d18] text-white border-[#7d0d18] shadow-md shadow-[#9b111e]/25'
+                  : 'bg-red-600/10 text-zinc-900 dark:text-red-300 border-red-600/30 hover:bg-red-600/20'
               )}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -623,6 +636,18 @@ export default function BibliotecaMidiaPage() {
           />
         </div>
       </SideDrawer>
+
+      <ImageFullscreenModal
+        open={Boolean(fullscreenAsset)}
+        src={fullscreenAsset?.url || ''}
+        alt={fullscreenAsset?.name}
+        subtitle={
+          fullscreenAsset
+            ? `/${fullscreenAsset.folder} • ${formatBytes(fullscreenAsset.sizeBytes)}`
+            : undefined
+        }
+        onClose={() => setFullscreenAsset(null)}
+      />
     </AdminShell>
   );
 }

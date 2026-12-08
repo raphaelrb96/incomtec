@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  ChevronDown,
   ChevronRight,
   CircuitBoard,
   Cpu,
@@ -11,6 +12,7 @@ import {
   Layers,
   LayoutGrid,
   Search,
+  SlidersHorizontal,
   Award,
   X,
   Zap,
@@ -38,6 +40,7 @@ export default function DepartamentosPage() {
   const [selectedSection, setSelectedSection] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     getRealTaxonomy()
@@ -98,7 +101,7 @@ export default function DepartamentosPage() {
         <DynamicHeader />
 
         {/* Banner Hero da Página */}
-        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-zinc-900 border-b border-[#9b111e]/20 relative overflow-hidden">
           <div
             className="absolute inset-0 pointer-events-none opacity-[0.07]"
             style={{
@@ -135,7 +138,7 @@ export default function DepartamentosPage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   href="/categorias"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-white transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-zinc-300 hover:border-[#9b111e]/40 text-xs font-bold text-zinc-800 shadow-sm transition"
                 >
                   <Layers className="w-4 h-4 text-[#9b111e]" />
                   Explorar Categorias ({totalCategories})
@@ -153,17 +156,63 @@ export default function DepartamentosPage() {
         </section>
 
         {/* Barra de Filtros por Seção + Busca */}
-        <section className="bg-white border-b border-slate-200 sticky top-[112px] z-30 shadow-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+        <section className="bg-white border-b border-slate-200 shadow-xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col gap-3">
+            {/* Gatilho Expansível apenas em Mobile (padrão sempre fechado) */}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              className="md:hidden w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 hover:border-[#9b111e] transition cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#9b111e]" />
+                <span>Filtros</span>
+                {(search || selectedSection !== 'ALL') && (
+                  <span className="px-1.5 py-0.5 rounded-md bg-rose-50 text-[#9b111e] text-[10px] font-extrabold border border-rose-200">
+                    Ativos
+                  </span>
+                )}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-500 transition-transform ${
+                  mobileFiltersOpen ? 'rotate-180 text-[#9b111e]' : ''
+                }`}
+              />
+            </button>
+
+            <div
+              className={`${
+                mobileFiltersOpen ? 'flex' : 'hidden md:flex'
+              } flex-col md:items-start justify-between gap-3`}
+            >
+              <div className="relative w-full md:w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar departamento..."
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedSection('ALL')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                  selectedSection === 'ALL'
-                    ? 'bg-white text-[#9b111e] border-zinc-900'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#9b111e]'
-                }`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${selectedSection === 'ALL'
+                  ? 'bg-white text-[#9b111e] border-zinc-900'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#9b111e]'
+                  }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
                 Todas as Seções ({departments.length})
@@ -176,37 +225,17 @@ export default function DepartamentosPage() {
                     key={sec.label}
                     type="button"
                     onClick={() => setSelectedSection(sec.label)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                      selectedSection === sec.label
-                        ? 'bg-white text-[#9b111e] border-zinc-900'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#9b111e]'
-                    }`}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${selectedSection === sec.label
+                      ? 'bg-white text-[#9b111e] border-zinc-900'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#9b111e]'
+                      }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
                     {sec.label} ({sec.count})
                   </button>
                 );
               })}
-            </div>
-
-            <div className="relative w-full md:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar departamento..."
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+              </div>
             </div>
           </div>
         </section>
@@ -268,54 +297,42 @@ export default function DepartamentosPage() {
                       <Link
                         key={dept.id}
                         href={`/categorias?departamento=${encodeURIComponent(dept.slug)}`}
-                        className="group relative rounded-2xl overflow-hidden aspect-[16/10] border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between p-4"
+                        className="group bg-white rounded-2xl overflow-hidden border border-[#9b111e]/25 shadow-[0_6px_20px_rgba(155,17,30,0.10)] hover:shadow-[0_14px_32px_rgba(155,17,30,0.22)] hover:border-[#9b111e] hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
                       >
-                        {dept.coverImageUrl ? (
-                          <>
-                            <img
-                              src={dept.coverImageUrl}
-                              alt={dept.name}
-                              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-100/15" />
-                          </>
-                        ) : (
-                          <>
-                            <div
-                              className="absolute inset-0"
-                              style={{
-                                background: 'linear-gradient(145deg, #18181b 0%, #09090b 100%)',
-                              }}
-                            />
-                            <div
-                              className="absolute inset-0 opacity-15"
-                              style={{
-                                backgroundImage:
-                                  'linear-gradient(to right, rgba(251, 191, 36, 0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(251, 191, 36, 0.5) 1px, transparent 1px)',
-                                backgroundSize: '24px 24px',
-                              }}
-                            />
-                          </>
-                        )}
-
-                        <div className="relative flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-[#fafaf9]/75 text-[#9b111e] border border-[#9b111e]/25 backdrop-blur-md">
+                        <div className="relative h-36 w-full bg-rose-100/60 overflow-hidden border-b border-rose-100">
+                          {dept.coverImageUrl ? (
+                            <>
+                              <img
+                                src={dept.coverImageUrl}
+                                alt={dept.name}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#9b111e]/22 via-transparent to-transparent pointer-events-none" />
+                            </>
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-rose-100/80 via-rose-50/50 to-white flex items-center justify-center">
+                              <FolderTree className="w-9 h-9 text-[#9b111e]/45" />
+                            </div>
+                          )}
+                          <span className="absolute top-2.5 left-2.5 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-white/95 text-[#9b111e] border border-rose-200/80 backdrop-blur-sm shadow-sm">
                             {dept.categoryCount} categorias
                           </span>
-                          {dept.code && (
-                            <span className="text-[10px] font-mono text-zinc-600">
-                              {dept.code}
-                            </span>
-                          )}
                         </div>
 
-                        <div className="relative space-y-1">
-                          <h3 className="text-base font-extrabold text-white leading-snug line-clamp-2 group-hover:text-[#9b111e] transition-colors">
-                            {dept.name}
-                          </h3>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9b111e]">
+                        <div className="p-4 flex-1 flex flex-col justify-between gap-2 bg-white">
+                          <div className="space-y-1">
+                            {dept.code && (
+                              <span className="text-[10px] font-mono text-zinc-400 block">
+                                {dept.code}
+                              </span>
+                            )}
+                            <h3 className="text-base font-extrabold text-zinc-900 leading-snug line-clamp-2 group-hover:text-[#9b111e] transition-colors">
+                              {dept.name}
+                            </h3>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#9b111e] pt-1">
                             Ver categorias do departamento
-                            <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                           </span>
                         </div>
                       </Link>

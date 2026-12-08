@@ -2,14 +2,15 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Receipt,
   RefreshCw,
   Download,
-  Calendar,
-  Coins,
-  Cpu,
-  Layers,
   Database,
+  Image as ImageIcon,
+  Video,
+  MessageSquare,
+  FileText,
+  Search,
+  Layers,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { PeriodFilterBar } from '@/components/cash-control/PeriodFilterBar';
@@ -18,6 +19,19 @@ import { computeAiAnalytics, fetchAiUsageLogs } from '@/lib/ai-telemetry/queries
 import { getBrlCostRange } from '@/lib/ai-telemetry/pricing';
 import type { AiUsageLog } from '@/types/ai';
 import { cn } from '@/lib/utils';
+
+const CATEGORY_META: Record<
+  string,
+  { label: string; icon: React.ComponentType<{ className?: string }> }
+> = {
+  image: { label: 'Imagem', icon: ImageIcon },
+  video: { label: 'Vídeo', icon: Video },
+  products: { label: 'Produtos & Catálogo', icon: FileText },
+  text: { label: 'Texto & Conversas', icon: MessageSquare },
+  seo: { label: 'SEO & Documentos', icon: FileText },
+  search: { label: 'Busca & Consultas', icon: Search },
+  other: { label: 'Outros', icon: Layers },
+};
 
 function getRangeBounds(filter: DateRangeFilter): { startIso: string; endIso: string } {
   const now = new Date();
@@ -87,8 +101,6 @@ export default function AiFullStatementPage() {
   }, [logs, periodFilter]);
 
   const summary = useMemo(() => computeAiAnalytics(filteredLogs), [filteredLogs]);
-  const totalRange = useMemo(() => getBrlCostRange(summary.totalCostBrl), [summary.totalCostBrl]);
-  const avgRange = useMemo(() => getBrlCostRange(summary.avgCostBrl), [summary.avgCostBrl]);
 
   const exportCsv = () => {
     const headers = [
@@ -120,7 +132,7 @@ export default function AiFullStatementPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `extrato-completo-ia-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `extrato-ia-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -128,7 +140,7 @@ export default function AiFullStatementPage() {
   return (
     <AdminShell
       title="Extrato Completo de IA"
-      subtitle="Visão detalhada de faturamento, médias e consumo consolidado por mês, dia e função"
+      subtitle="Gastos por tipo de geração e extrato diário detalhado"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <PeriodFilterBar value={periodFilter} onChange={setPeriodFilter} />
@@ -143,7 +155,7 @@ export default function AiFullStatementPage() {
           <button
             onClick={() => void loadData()}
             disabled={loading}
-            className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-2 rounded-xl bg-[#9b111e] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#7d0d18] transition disabled:opacity-50"
+            className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition disabled:opacity-50"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             Atualizar
@@ -154,7 +166,7 @@ export default function AiFullStatementPage() {
       <div className="space-y-6 max-w-[1600px] mx-auto">
         {loading ? (
           <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-12 text-center text-xs text-zinc-400">
-            Carregando extrato completo...
+            Carregando extrato...
           </div>
         ) : filteredLogs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950 p-12 text-center space-y-3">
@@ -166,152 +178,77 @@ export default function AiFullStatementPage() {
           </div>
         ) : (
           <>
-            <div className="rounded-xl border border-red-600/20 bg-red-600/5 px-4 py-2.5 text-[11px] text-red-200/90">
-              <strong>Referência Cambial:</strong> Os valores em <strong>USD</strong> representam a medição exata da API. Os valores em <strong>BRL</strong> exibem faixa aproximada de <strong>±30%</strong> (mín.–máx.) para cobrir oscilação do dólar, IOF e encargos.
-            </div>
-
-            {/* Resumo Consolidado */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
-                <div className="flex items-center justify-between text-xs text-zinc-400">
-                  <span>Total Estimado no Período</span>
-                  <Coins className="h-4 w-4 text-emerald-400" />
-                </div>
-                <div className="mt-2 font-mono text-2xl font-bold text-white">
-                  ~ R$ {totalRange.base.toFixed(2)}
-                </div>
-                <div className="mt-1 font-mono text-[11px] text-emerald-400/90">
-                  Faixa: R$ {totalRange.min.toFixed(2)} – R$ {totalRange.max.toFixed(2)}
-                </div>
-                <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
-                  Exato API: US$ {summary.totalCostUsd.toFixed(4)} · {summary.totalCalls} chamadas
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
-                <div className="flex items-center justify-between text-xs text-zinc-400">
-                  <span>Média por Chamada</span>
-                  <Receipt className="h-4 w-4 text-red-400" />
-                </div>
-                <div className="mt-2 font-mono text-2xl font-bold text-white">
-                  ~ R$ {avgRange.base.toFixed(4)}
-                </div>
-                <div className="mt-1 font-mono text-[11px] text-red-300/90">
-                  Faixa: R$ {avgRange.min.toFixed(4)} – R$ {avgRange.max.toFixed(4)}
-                </div>
-                <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
-                  Exato API: US$ {summary.avgCostUsd.toFixed(5)} por execução
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5">
-                <div className="flex items-center justify-between text-xs text-zinc-400">
-                  <span>Volume de Tokens</span>
-                  <Cpu className="h-4 w-4 text-red-400" />
-                </div>
-                <div className="mt-2 font-mono text-2xl font-bold text-white">
-                  {summary.totalTokens.toLocaleString('pt-BR')}
-                </div>
-                <div className="mt-1 text-[11px] text-zinc-500">
-                  Latência média: {(summary.avgLatencyMs / 1000).toFixed(2)}s
-                </div>
-              </div>
-            </div>
-
-            {/* Extrato Mensal em Cards */}
+            {/* Cards no Topo: Apenas por Tipo de Geração (Imagem, Vídeo, Texto, Documento/Produtos, Busca) */}
             <section className="space-y-3">
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-red-400" />
-                Consolidado Mensal
-              </h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {summary.byMonth.map((m) => (
-                  <div
-                    key={m.month}
-                    className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-4 space-y-3"
-                  >
-                    <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
-                      <span className="font-mono text-sm font-bold text-white">{m.month}</span>
-                      <span className="font-mono text-sm font-bold text-emerald-400">
-                        R$ {m.costBrl.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <span className="text-[11px] text-zinc-500">Chamadas</span>
-                        <div className="font-mono font-semibold text-zinc-200">{m.calls}</div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {summary.byCategory.map((c) => {
+                  const meta = CATEGORY_META[c.category] || CATEGORY_META.other;
+                  const Icon = meta.icon;
+                  const range = getBrlCostRange(c.costBrl);
+                  return (
+                    <div
+                      key={c.category}
+                      className="rounded-2xl border border-zinc-800/90 bg-zinc-950 p-5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between text-xs text-zinc-400">
+                        <span className="font-semibold text-zinc-200">{meta.label}</span>
+                        <Icon className="h-4 w-4 text-amber-400" />
                       </div>
-                      <div>
-                        <span className="text-[11px] text-zinc-500">Tokens</span>
-                        <div className="font-mono font-semibold text-zinc-200">
-                          {m.tokens.toLocaleString('pt-BR')}
-                        </div>
+                      <div className="font-mono text-2xl font-bold text-white">
+                        ~ R$ {range.base.toFixed(2)}
                       </div>
-                      <div>
-                        <span className="text-[11px] text-zinc-500">Custo Médio</span>
-                        <div className="font-mono text-zinc-300">R$ {m.avgCostBrl.toFixed(4)}</div>
+                      <div className="font-mono text-[11px] text-emerald-400/90">
+                        Faixa: R$ {range.min.toFixed(2)} – R$ {range.max.toFixed(2)}
                       </div>
-                      <div>
-                        <span className="text-[11px] text-zinc-500">Total USD</span>
-                        <div className="font-mono text-zinc-400">US$ {m.costUsd.toFixed(4)}</div>
+                      <div className="font-mono text-[10px] text-zinc-500">
+                        US$ {c.costUsd.toFixed(4)} · {c.calls} chamadas ·{' '}
+                        {c.tokens.toLocaleString('pt-BR')} tokens
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
-            {/* Extrato por Função/Tipo em Cards */}
-            <section className="space-y-3">
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Layers className="h-4 w-4 text-emerald-400" />
-                Detalhamento por Função / Tipo
-              </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {summary.byCategory.map((c) => (
-                  <div
-                    key={c.category}
-                    className="rounded-xl border border-zinc-800/90 bg-zinc-950 p-4 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-[10px] font-bold uppercase text-zinc-300">
-                        {c.category}
-                      </span>
-                      <span className="font-mono text-xs font-bold text-emerald-400">
-                        R$ {c.costBrl.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-zinc-400 font-mono">
-                      {c.calls} chamadas · {c.tokens.toLocaleString('pt-BR')} tokens
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Extrato Diário em Lista de Cards */}
+            {/* Extrato Diário */}
             <section className="space-y-3">
               <h2 className="text-sm font-bold text-white">Extrato Diário</h2>
               <div className="space-y-2.5">
-                {[...summary.byDay].reverse().map((d) => (
-                  <div
-                    key={d.date}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800/90 bg-zinc-950 px-4 py-3 text-xs hover:border-zinc-700/80 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono font-bold text-white">{d.date}</span>
-                      <span className="text-zinc-400 font-mono">
-                        {d.calls} chamadas · {d.tokens.toLocaleString('pt-BR')} tokens
-                      </span>
+                {[...summary.byDay].reverse().map((d) => {
+                  const dayRange = getBrlCostRange(d.costBrl);
+                  return (
+                    <div
+                      key={d.date}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800/90 bg-zinc-950 px-4 py-3 text-xs hover:border-zinc-700/80 transition"
+                    >
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="font-mono font-bold text-white">{d.date}</span>
+                        <span className="text-zinc-400 font-mono">
+                          {d.calls} chamadas · {d.tokens.toLocaleString('pt-BR')} tokens
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {Object.entries(d.categories).map(([cat, count]) => {
+                            const meta = CATEGORY_META[cat] || CATEGORY_META.other;
+                            return (
+                              <span
+                                key={cat}
+                                className="rounded-full border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-300"
+                              >
+                                {meta.label}: {count}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4 font-mono">
+                        <span className="text-zinc-400">US$ {d.costUsd.toFixed(4)}</span>
+                        <span className="font-bold text-emerald-400">
+                          ~ R$ {dayRange.base.toFixed(4)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4 font-mono">
-                      <span className="text-zinc-400">US$ {d.costUsd.toFixed(4)}</span>
-                      <span className="font-bold text-emerald-400">
-                        R$ {d.costBrl.toFixed(4)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           </>

@@ -11,6 +11,8 @@ export interface FilterSelectOption {
   count?: number;
   dotColor?: string;
   icon?: React.ReactNode;
+  badge?: string;
+  badgeClassName?: string;
 }
 
 export interface FilterSelectProps {
@@ -227,6 +229,17 @@ export function FilterSelect({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {opt.badge && (
+                        <span
+                          className={cn(
+                            'text-[10px] font-bold px-2 py-0.5 rounded-full border',
+                            opt.badgeClassName ||
+                              'bg-zinc-900 text-zinc-300 border-zinc-700'
+                          )}
+                        >
+                          {opt.badge}
+                        </span>
+                      )}
                       {typeof opt.count === 'number' && (
                         <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">
                           {opt.count}

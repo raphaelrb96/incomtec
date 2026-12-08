@@ -60,7 +60,7 @@ export default function CarteiraPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Saldo em Carteira */}
-            <div className="bg-[#fafaf9] text-white rounded-2xl p-6 shadow-sm border border-[#9b111e]/25 flex flex-col justify-between">
+            <div className="bg-[#fafaf9] text-zinc-900 rounded-2xl p-6 shadow-sm border border-[#9b111e]/25 flex flex-col justify-between">
               <div>
                 <span className="text-xs font-medium text-zinc-600">
                   Saldo Disponível em Carteira

@@ -137,15 +137,15 @@ export default function CategoriaDetalhePage() {
         <DynamicHeader />
 
         {/* Banner com Capa da Categoria */}
-        <section className="bg-[#fafaf9] text-white border-b border-[#9b111e]/20 relative overflow-hidden">
+        <section className="bg-[#fafaf9] text-zinc-900 border-b border-[#9b111e]/20 relative overflow-hidden">
           {category?.coverImageUrl && (
             <>
               <img
                 src={category.coverImageUrl}
                 alt={category.name}
-                className="absolute inset-0 w-full h-full object-cover opacity-25"
+                className="absolute inset-0 w-full h-full object-cover opacity-70"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-zinc-100/60" />
+              <div className="absolute inset-0 bg-gradient-to-r md:from-[#fafaf9]/95 md:via-[#fafaf9]/70 md:to-[#fafaf9]/40 from-[#fafaf9] via-[#fafaf9]/80 to-[#fafaf9]/40" />
             </>
           )}
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-9 space-y-4">
@@ -340,7 +340,7 @@ export default function CategoriaDetalhePage() {
                   {[
                     { id: 'grid', icon: LayoutGrid, label: 'Grade' },
                     { id: 'list', icon: List, label: 'Lista' },
-                    { id: 'table', icon: Table2, label: 'Tabela Paramétrica' },
+                    { id: 'table', icon: Table2, label: 'Tabela' },
                   ].map((mode) => {
                     const Icon = mode.icon;
                     return (
@@ -348,11 +348,10 @@ export default function CategoriaDetalhePage() {
                         key={mode.id}
                         type="button"
                         onClick={() => setViewMode(mode.id as ViewMode)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                          viewMode === mode.id
-                            ? 'bg-white text-[#9b111e]'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${viewMode === mode.id
+                          ? 'bg-white text-[#9b111e]'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">{mode.label}</span>
@@ -512,20 +511,18 @@ export default function CategoriaDetalhePage() {
                     return (
                       <div
                         key={prod.id}
-                        className={`bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg hover:border-[#9b111e] transition flex ${
-                          viewMode === 'list'
-                            ? 'flex-col sm:flex-row sm:items-center justify-between gap-4'
-                            : 'flex-col justify-between gap-4'
-                        }`}
+                        className={`bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg hover:border-[#9b111e] transition flex ${viewMode === 'list'
+                          ? 'flex-col sm:flex-row sm:items-center justify-between gap-4'
+                          : 'flex-col justify-between gap-4'
+                          }`}
                       >
                         <Link
                           href={`/produto/${encodeURIComponent(prod.slug)}`}
                           className={viewMode === 'list' ? 'flex items-center gap-4 flex-1' : 'space-y-3 block'}
                         >
                           <div
-                            className={`${
-                              viewMode === 'list' ? 'w-20 h-20 shrink-0' : 'h-44 w-full'
-                            } rounded-xl bg-slate-50 border border-slate-100 p-2 flex items-center justify-center`}
+                            className={`${viewMode === 'list' ? 'w-20 h-20 shrink-0' : 'h-44 w-full'
+                              } rounded-xl bg-slate-50 border border-slate-100 p-2 flex items-center justify-center`}
                           >
                             {prod.imageUrl ? (
                               <img
@@ -583,11 +580,10 @@ export default function CategoriaDetalhePage() {
                                 unitPrice: prod.promotionalPrice ?? prod.basePrice,
                               })
                             }
-                            className={`p-2.5 rounded-xl border cursor-pointer transition ${
-                              fav
-                                ? 'bg-rose-50 border-rose-200 text-rose-600'
-                                : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-rose-500'
-                            }`}
+                            className={`p-2.5 rounded-xl border cursor-pointer transition ${fav
+                              ? 'bg-rose-50 border-rose-200 text-rose-600'
+                              : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-rose-500'
+                              }`}
                           >
                             <Heart className="w-4 h-4" />
                           </button>
