@@ -35,6 +35,11 @@ import { productsRepo, categoriesRepo, brandsRepo } from '@/lib/firestore/reposi
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
+import {
+  isMouserCsvHeaders,
+  mapMouserRowToProductPayload,
+  parseCsvTable,
+} from '@/lib/catalog/mouserCsvParser';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -71,84 +76,39 @@ const IMPORT_SCHEMA_COLUMNS: Array<{
   type: string;
   example: string;
 }> = [
-  { key: 'sku', required: true, type: 'texto', example: 'INC-SEN-0042' },
-  { key: 'partNumber', required: true, type: 'texto', example: 'E2B-M12KS04-WP-B1' },
-  { key: 'name', required: true, type: 'texto', example: 'Sensor Indutivo M12 4mm PNP' },
-  { key: 'manufacturerName', required: true, type: 'texto', example: 'Omron' },
-  { key: 'departmentName', required: true, type: 'texto', example: 'Automação Industrial' },
-  { key: 'categoryName', required: true, type: 'texto', example: 'Sensores Indutivos' },
-  { key: 'basePrice', required: true, type: 'número', example: '189.90' },
-  { key: 'condition', required: false, type: 'new | refurbished | surplus', example: 'new' },
-  { key: 'status', required: false, type: 'published | draft | quote_only', example: 'published' },
-  { key: 'ncm', required: false, type: 'texto', example: '8536.50.90' },
-  { key: 'ean', required: false, type: 'texto', example: '4547648123456' },
-  { key: 'originCountry', required: false, type: 'texto', example: 'Japão' },
-  { key: 'moq', required: false, type: 'inteiro', example: '1' },
-  { key: 'orderMultiple', required: false, type: 'inteiro', example: '1' },
-  { key: 'requiresQuoteOnly', required: false, type: 'true | false', example: 'false' },
-  { key: 'tierPrices', required: false, type: 'qtd:preço|...', example: '10:175.00|50:159.90' },
-  { key: 'stockAvailable', required: false, type: 'inteiro', example: '45' },
-  { key: 'minStock', required: false, type: 'inteiro', example: '5' },
-  { key: 'leadTimeDays', required: false, type: 'inteiro', example: '3' },
-  { key: 'fulfillmentMode', required: false, type: 'hybrid | local_stock | supplier_stock | made_to_order', example: 'hybrid' },
-  { key: 'allowBackorderPurchase', required: false, type: 'true | false', example: 'true' },
-  { key: 'weightKg', required: false, type: 'número', example: '0.18' },
-  { key: 'lengthCm', required: false, type: 'número', example: '8' },
-  { key: 'widthCm', required: false, type: 'número', example: '4' },
-  { key: 'heightCm', required: false, type: 'número', example: '4' },
-  { key: 'shortDescription', required: false, type: 'texto', example: 'Sensor indutivo cilíndrico M12 IP67' },
-  { key: 'description', required: false, type: 'texto', example: 'Sensor de proximidade indutivo...' },
-  { key: 'imageUrl', required: false, type: 'url', example: 'https://...' },
-  { key: 'datasheetUrl', required: false, type: 'url', example: 'https://...' },
-  { key: 'specifications', required: false, type: 'Nome:Valor;...', example: 'Tensão:24VDC;Proteção:IP67' },
-  { key: 'relatedProductSkus', required: false, type: 'sku1;sku2', example: 'INC-CAB-0010' },
-  { key: 'crossReferenceSkus', required: false, type: 'sku1;sku2', example: 'XS612B1PAL2' },
-];
-
-function parseCsvRows(rawText: string): Array<Record<string, string>> {
-  const clean = rawText.replace(/^\uFEFF/, '').trim();
-  if (!clean) return [];
-  const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length < 2) return [];
-
-  const firstLine = lines[0];
-  const delimiter =
-    (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
-
-  const splitLine = (line: string): string[] => {
-    const out: string[] = [];
-    let current = '';
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i += 1) {
-      const ch = line[i];
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') {
-          current += '"';
-          i += 1;
-        } else {
-          inQuotes = !inQuotes;
-        }
-      } else if (ch === delimiter && !inQuotes) {
-        out.push(current.trim());
-        current = '';
-      } else {
-        current += ch;
-      }
-    }
-    out.push(current.trim());
-    return out;
-  };
-
-  const headers = splitLine(firstLine).map((h) => h.trim());
-  return lines.slice(1).map((line) => {
-    const cols = splitLine(line);
-    const row: Record<string, string> = {};
-    headers.forEach((h, idx) => {
-      if (h) row[h] = cols[idx] ?? '';
-    });
-    return row;
-  });
-}
+    { key: 'sku', required: true, type: 'texto', example: 'INC-SEN-0042' },
+    { key: 'partNumber', required: true, type: 'texto', example: 'E2B-M12KS04-WP-B1' },
+    { key: 'name', required: true, type: 'texto', example: 'Sensor Indutivo M12 4mm PNP' },
+    { key: 'manufacturerName', required: true, type: 'texto', example: 'Omron' },
+    { key: 'departmentName', required: true, type: 'texto', example: 'Automação Industrial' },
+    { key: 'categoryName', required: true, type: 'texto', example: 'Sensores Indutivos' },
+    { key: 'basePrice', required: true, type: 'número', example: '189.90' },
+    { key: 'condition', required: false, type: 'new | refurbished | surplus', example: 'new' },
+    { key: 'status', required: false, type: 'published | draft | quote_only', example: 'published' },
+    { key: 'ncm', required: false, type: 'texto', example: '8536.50.90' },
+    { key: 'ean', required: false, type: 'texto', example: '4547648123456' },
+    { key: 'originCountry', required: false, type: 'texto', example: 'Japão' },
+    { key: 'moq', required: false, type: 'inteiro', example: '1' },
+    { key: 'orderMultiple', required: false, type: 'inteiro', example: '1' },
+    { key: 'requiresQuoteOnly', required: false, type: 'true | false', example: 'false' },
+    { key: 'tierPrices', required: false, type: 'qtd:preço|...', example: '10:175.00|50:159.90' },
+    { key: 'stockAvailable', required: false, type: 'inteiro', example: '45' },
+    { key: 'minStock', required: false, type: 'inteiro', example: '5' },
+    { key: 'leadTimeDays', required: false, type: 'inteiro', example: '3' },
+    { key: 'fulfillmentMode', required: false, type: 'hybrid | local_stock | supplier_stock | made_to_order', example: 'hybrid' },
+    { key: 'allowBackorderPurchase', required: false, type: 'true | false', example: 'true' },
+    { key: 'weightKg', required: false, type: 'número', example: '0.18' },
+    { key: 'lengthCm', required: false, type: 'número', example: '8' },
+    { key: 'widthCm', required: false, type: 'número', example: '4' },
+    { key: 'heightCm', required: false, type: 'número', example: '4' },
+    { key: 'shortDescription', required: false, type: 'texto', example: 'Sensor indutivo cilíndrico M12 IP67' },
+    { key: 'description', required: false, type: 'texto', example: 'Sensor de proximidade indutivo...' },
+    { key: 'imageUrl', required: false, type: 'url', example: 'https://...' },
+    { key: 'datasheetUrl', required: false, type: 'url', example: 'https://...' },
+    { key: 'specifications', required: false, type: 'Nome:Valor;...', example: 'Tensão:24VDC;Proteção:IP67' },
+    { key: 'relatedProductSkus', required: false, type: 'sku1;sku2', example: 'INC-CAB-0010' },
+    { key: 'crossReferenceSkus', required: false, type: 'sku1;sku2', example: 'XS612B1PAL2' },
+  ];
 
 export default function ProductsCatalogPage() {
   const [search, setSearch] = useState('');
@@ -170,7 +130,25 @@ export default function ProductsCatalogPage() {
   const [selectedImportFileUrl, setSelectedImportFileUrl] = useState('');
   const [selectedImportFileContent, setSelectedImportFileContent] = useState('');
   const [importingCsv, setImportingCsv] = useState(false);
+  const [mouserUsdRate, setMouserUsdRate] = useState('5.80');
+  const [mouserMarkupPct, setMouserMarkupPct] = useState('35');
+  const [mouserDefaultStatus, setMouserDefaultStatus] = useState<
+    'draft' | 'published' | 'quote_only'
+  >('draft');
+  const [mouserDeptId, setMouserDeptId] = useState<string>('all');
+  const [mouserCatId, setMouserCatId] = useState<string>('all');
   const [promptDeptId, setPromptDeptId] = useState<string>('all');
+
+  const csvPreviewInfo = useMemo(() => {
+    if (!selectedImportFileContent) return null;
+    const { headers, rows } = parseCsvTable(selectedImportFileContent);
+    if (headers.length === 0) return null;
+    return {
+      isMouser: isMouserCsvHeaders(headers),
+      rowCount: rows.length,
+      colCount: headers.length,
+    };
+  }, [selectedImportFileContent]);
   const [promptCatId, setPromptCatId] = useState<string>('all');
   const [schemaExpanded, setSchemaExpanded] = useState(false);
   const [bulkPriceModalOpen, setBulkPriceModalOpen] = useState(false);
@@ -335,15 +313,15 @@ export default function ProductsCatalogPage() {
     (prod: MockProduct) => {
       const hasOrphanDept = Boolean(
         catsLoaded &&
-          prod.departmentId &&
-          prod.departmentId !== 'geral' &&
-          !activeDepartmentIds.has(prod.departmentId)
+        prod.departmentId &&
+        prod.departmentId !== 'geral' &&
+        !activeDepartmentIds.has(prod.departmentId)
       );
       const hasOrphanCategory = Boolean(
         catsLoaded &&
-          prod.categoryId &&
-          prod.categoryId !== 'geral' &&
-          !activeCategoryIds.has(prod.categoryId)
+        prod.categoryId &&
+        prod.categoryId !== 'geral' &&
+        !activeCategoryIds.has(prod.categoryId)
       );
       const prodManufacturerId = (prod as unknown as { manufacturerId?: string }).manufacturerId;
       const hasOrphanBrand = Boolean(
@@ -425,7 +403,7 @@ export default function ProductsCatalogPage() {
   };
 
   const handleCopyPartNumber = (mpn: string) => {
-    navigator.clipboard?.writeText(mpn).catch(() => {});
+    navigator.clipboard?.writeText(mpn).catch(() => { });
     toast.success(`Código copiado: ${mpn}`);
   };
 
@@ -503,7 +481,7 @@ export default function ProductsCatalogPage() {
         csvText = await res.text();
       }
 
-      const rows = parseCsvRows(csvText);
+      const { headers, rows } = parseCsvTable(csvText);
       if (rows.length === 0) {
         toast.error('Planilha vazia ou sem linhas válidas.');
         return;
@@ -512,7 +490,41 @@ export default function ProductsCatalogPage() {
       const validPayloads: Array<Record<string, unknown>> = [];
       let skipped = 0;
 
-      rows.forEach((row) => {
+      if (isMouserCsvHeaders(headers)) {
+        const chosenCat = allCategories.find((c) => !c.isDept && c.id === mouserCatId);
+        const resolvedDept =
+          (chosenCat?.departmentId
+            ? departments.find((d) => d.id === chosenCat.departmentId)
+            : undefined) || departments.find((d) => d.id === mouserDeptId);
+        const mouserOpts = {
+          usdToBrlRate: Number(String(mouserUsdRate).replace(',', '.')) || 5.8,
+          markupPercent: Number(String(mouserMarkupPct).replace(',', '.')) || 0,
+          defaultStatus: mouserDefaultStatus,
+          departmentId: chosenCat?.departmentId || resolvedDept?.id || 'geral',
+          departmentName: resolvedDept?.name || 'Geral',
+          categoryId: chosenCat?.id || 'geral',
+          categoryName: chosenCat?.name || 'Geral',
+        };
+        const brandResolver = (brandName: string) => {
+          const matchedBrand = registeredBrands.find(
+            (b) => b.name.toLowerCase() === brandName.toLowerCase()
+          );
+          return {
+            id: matchedBrand?.id || '',
+            name: matchedBrand?.name || brandName,
+          };
+        };
+
+        rows.forEach((row) => {
+          const payload = mapMouserRowToProductPayload(row, headers, mouserOpts, brandResolver);
+          if (!payload) {
+            skipped += 1;
+            return;
+          }
+          validPayloads.push(payload);
+        });
+      } else {
+        rows.forEach((row) => {
         const skuVal = (row.sku || '').trim();
         const partVal = (row.partNumber || skuVal).trim();
         const nameVal = (row.name || '').trim();
@@ -620,6 +632,7 @@ export default function ProductsCatalogPage() {
             .filter(Boolean),
         });
       });
+      }
 
       if (validPayloads.length === 0) {
         toast.error('Nenhuma linha válida encontrada. Verifique as colunas obrigatórias.');
@@ -1064,8 +1077,8 @@ export default function ProductsCatalogPage() {
                             prod.stockAvailable === 0
                               ? 'text-rose-400'
                               : prod.stockAvailable <= prod.minStock
-                              ? 'text-red-400'
-                              : 'text-emerald-400'
+                                ? 'text-red-400'
+                                : 'text-emerald-400'
                           )}
                         >
                           {prod.stockAvailable} un.
@@ -1320,6 +1333,113 @@ export default function ProductsCatalogPage() {
             )}
           </div>
 
+          {csvPreviewInfo?.isMouser && (
+            <div className="rounded-2xl border border-red-600/35 bg-red-600/10 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-red-400" />
+                    Planilha Padrão Mouser Electronics Detectada
+                  </h4>
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    {csvPreviewInfo.rowCount} produto(s) e {csvPreviewInfo.colCount} colunas detectadas. Limpeza automática de fórmulas <code className="font-mono">=&quot;...&quot;</code>, datasheets e especificações paramétricas.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                    Cotação USD → BRL
+                  </label>
+                  <input
+                    type="text"
+                    value={mouserUsdRate}
+                    onChange={(e) => setMouserUsdRate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                    Markup (%)
+                  </label>
+                  <input
+                    type="text"
+                    value={mouserMarkupPct}
+                    onChange={(e) => setMouserMarkupPct(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-100 focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                    Status Inicial
+                  </label>
+                  <FilterSelect
+                    value={mouserDefaultStatus}
+                    onChange={(v) =>
+                      setMouserDefaultStatus(v as 'draft' | 'published' | 'quote_only')
+                    }
+                    clearable={false}
+                    searchable={false}
+                    buttonClassName="w-full justify-between"
+                    options={[
+                      { value: 'draft', label: 'Rascunho' },
+                      { value: 'published', label: 'Publicado' },
+                      { value: 'quote_only', label: 'Somente Cotação' },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                    Departamento de Destino
+                  </label>
+                  <FilterSelect
+                    value={mouserDeptId}
+                    onChange={(next) => {
+                      setMouserDeptId(next);
+                      setMouserCatId('all');
+                    }}
+                    allLabel="Geral (Padrão)"
+                    searchable
+                    searchPlaceholder="Buscar departamento..."
+                    buttonClassName="w-full justify-between"
+                    options={departments.map((d) => ({
+                      value: d.id,
+                      label: d.name,
+                    }))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                    Categoria de Destino
+                  </label>
+                  <FilterSelect
+                    value={mouserCatId}
+                    onChange={setMouserCatId}
+                    allLabel="Geral (Padrão)"
+                    searchable
+                    searchPlaceholder="Buscar categoria..."
+                    buttonClassName="w-full justify-between"
+                    options={allCategories
+                      .filter(
+                        (c) =>
+                          !c.isDept &&
+                          c.isActive &&
+                          (mouserDeptId === 'all' || c.departmentId === mouserDeptId)
+                      )
+                      .map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                      }))}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Cards Empilhados: Planilha Modelo & Comando de Prompt para IA */}
           <div className="space-y-3">
             <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1360,7 +1480,7 @@ export default function ProductsCatalogPage() {
               </button>
             </div>
 
-            <div className="rounded-2xl border border-red-600/30 bg-gradient-to-br from-red-600/10 via-zinc-900/60 to-zinc-950 p-4 space-y-3">
+            <div className="rounded-2xl border border-red-600/30 bg-zinc-900/60 p-4 space-y-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-red-600/15 border border-red-600/30 flex items-center justify-center shrink-0">

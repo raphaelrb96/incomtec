@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
+  ChevronDown,
   ChevronRight,
   SlidersHorizontal,
   LayoutGrid,
@@ -46,6 +47,7 @@ export default function CategoriaDetalhePage() {
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [maxPrice, setMaxPrice] = useState<string>('');
   const [selectedAttrFilters, setSelectedAttrFilters] = useState<Record<string, string>>({});
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     if (!params?.slug) return;
@@ -174,7 +176,7 @@ export default function CategoriaDetalhePage() {
               </span>
             </nav>
 
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="flex flex-wrap flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-1.5">
                 {department && (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9b111e]">
@@ -194,7 +196,7 @@ export default function CategoriaDetalhePage() {
 
               <Link
                 href={`/cotacoes/nova?categoria=${encodeURIComponent(category?.slug || params?.slug || '')}`}
-                className="px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center gap-2 shrink-0"
+                className="px-5 py-2.5 max-w-xs rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-extrabold inline-flex items-center gap-2 shrink-0"
               >
                 <FileText className="w-4 h-4" />
                 Cotar Itens desta Categoria
@@ -206,123 +208,150 @@ export default function CategoriaDetalhePage() {
         {/* Layout 2 Colunas: Sidebar de Filtros Personalizados + Resultados */}
         <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Sidebar de Filtros Personalizados */}
+            {/* Sidebar de Filtros Personalizados (Expansível apenas no Mobile, fechado por padrão) */}
             <aside className="lg:col-span-3 space-y-4">
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div className="flex items-center justify-between gap-2 lg:border-b lg:border-slate-100 lg:pb-3">
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                    className="lg:hidden flex-1 flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-4 h-4 text-[#9b111e]" />
+                      Filtros Técnicos
+                      {activeFilterCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-rose-50 text-[#9b111e] text-[10px] font-extrabold border border-rose-200">
+                          {activeFilterCount}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-500 transition-transform ${mobileFiltersOpen ? 'rotate-180 text-[#9b111e]' : ''
+                        }`}
+                    />
+                  </button>
+
+                  <h2 className="hidden lg:flex text-xs font-extrabold uppercase tracking-wider text-slate-800 items-center gap-1.5">
                     <SlidersHorizontal className="w-4 h-4 text-[#9b111e]" />
                     Filtros Técnicos
                   </h2>
+
                   {activeFilterCount > 0 && (
                     <button
                       type="button"
                       onClick={clearAllFilters}
-                      className="text-[11px] font-bold text-[#9b111e] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-[#9b111e] hover:underline cursor-pointer shrink-0"
                     >
                       Limpar ({activeFilterCount})
                     </button>
                   )}
                 </div>
 
-                {/* Filtros Comerciais */}
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Fabricante / Marca
+                <div
+                  className={`${mobileFiltersOpen ? 'block pt-4 mt-3 border-t border-slate-100' : 'hidden lg:block lg:pt-4'
+                    } space-y-5`}
+                >
+
+                  {/* Filtros Comerciais */}
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                        Fabricante / Marca
+                      </label>
+                      <FilterSelect
+                        value={selectedBrand}
+                        onChange={setSelectedBrand}
+                        clearable={false}
+                        searchable
+                        searchPlaceholder="Buscar marca..."
+                        options={[
+                          { value: 'ALL', label: 'Todas as marcas' },
+                          ...availableBrands.map((b) => ({ value: b, label: b })),
+                        ]}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                        Preço máximo (R$)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(e.target.value)}
+                        placeholder="Ex: 5000"
+                        className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={onlyInStock}
+                        onChange={(e) => setOnlyInStock(e.target.checked)}
+                        className="accent-rose-500 rounded"
+                      />
+                      Somente pronta entrega
                     </label>
-                    <FilterSelect
-                      value={selectedBrand}
-                      onChange={setSelectedBrand}
-                      clearable={false}
-                      searchable
-                      searchPlaceholder="Buscar marca..."
-                      options={[
-                        { value: 'ALL', label: 'Todas as marcas' },
-                        ...availableBrands.map((b) => ({ value: b, label: b })),
-                      ]}
-                    />
                   </div>
 
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Preço máximo (R$)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={maxPrice}
-                      onChange={(e) => setMaxPrice(e.target.value)}
-                      placeholder="Ex: 5000"
-                      className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"
-                    />
-                  </div>
+                  {/* Filtros Paramétricos Personalizados da Categoria (vindos do Admin!) */}
+                  {filterableTemplates.length > 0 && (
+                    <div className="pt-4 border-t border-slate-100 space-y-3.5">
+                      <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#9b111e]">
+                        Atributos da Categoria ({filterableTemplates.length})
+                      </p>
 
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
-                    <input
-                      type="checkbox"
-                      checked={onlyInStock}
-                      onChange={(e) => setOnlyInStock(e.target.checked)}
-                      className="accent-rose-500 rounded"
-                    />
-                    Somente pronta entrega
-                  </label>
-                </div>
-
-                {/* Filtros Paramétricos Personalizados da Categoria (vindos do Admin!) */}
-                {filterableTemplates.length > 0 && (
-                  <div className="pt-4 border-t border-slate-100 space-y-3.5">
-                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#9b111e]">
-                      Atributos da Categoria ({filterableTemplates.length})
-                    </p>
-
-                    {filterableTemplates.map((tpl) => {
-                      const opts = attributeOptions[tpl.code] ?? [];
-                      return (
-                        <div key={tpl.code}>
-                          <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                            {tpl.name}{' '}
-                            {tpl.unit && (
-                              <span className="text-[10px] font-mono text-slate-400">
-                                ({tpl.unit})
-                              </span>
+                      {filterableTemplates.map((tpl) => {
+                        const opts = attributeOptions[tpl.code] ?? [];
+                        return (
+                          <div key={tpl.code}>
+                            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                              {tpl.name}{' '}
+                              {tpl.unit && (
+                                <span className="text-[10px] font-mono text-slate-400">
+                                  ({tpl.unit})
+                                </span>
+                              )}
+                            </label>
+                            {opts.length > 0 ? (
+                              <FilterSelect
+                                value={selectedAttrFilters[tpl.code] || ''}
+                                onChange={(val) =>
+                                  setSelectedAttrFilters((prev) => ({
+                                    ...prev,
+                                    [tpl.code]: val,
+                                  }))
+                                }
+                                clearable={false}
+                                searchable={opts.length > 6}
+                                options={[
+                                  { value: '', label: 'Qualquer valor' },
+                                  ...opts.map((val) => ({ value: val, label: val })),
+                                ]}
+                              />
+                            ) : (
+                              <input
+                                type="text"
+                                value={selectedAttrFilters[tpl.code] || ''}
+                                onChange={(e) =>
+                                  setSelectedAttrFilters((prev) => ({
+                                    ...prev,
+                                    [tpl.code]: e.target.value,
+                                  }))
+                                }
+                                placeholder={`Filtrar ${tpl.name.toLowerCase()}...`}
+                                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"
+                              />
                             )}
-                          </label>
-                          {opts.length > 0 ? (
-                            <FilterSelect
-                              value={selectedAttrFilters[tpl.code] || ''}
-                              onChange={(val) =>
-                                setSelectedAttrFilters((prev) => ({
-                                  ...prev,
-                                  [tpl.code]: val,
-                                }))
-                              }
-                              clearable={false}
-                              searchable={opts.length > 6}
-                              options={[
-                                { value: '', label: 'Qualquer valor' },
-                                ...opts.map((val) => ({ value: val, label: val })),
-                              ]}
-                            />
-                          ) : (
-                            <input
-                              type="text"
-                              value={selectedAttrFilters[tpl.code] || ''}
-                              onChange={(e) =>
-                                setSelectedAttrFilters((prev) => ({
-                                  ...prev,
-                                  [tpl.code]: e.target.value,
-                                }))
-                              }
-                              placeholder={`Filtrar ${tpl.name.toLowerCase()}...`}
-                              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"
-                            />
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </aside>
 

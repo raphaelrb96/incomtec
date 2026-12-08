@@ -4,14 +4,92 @@ import { recordAiUsage } from '@/lib/ai-telemetry/logger';
 type AiProvider = 'gemini' | 'openai';
 type MediaKind = 'image' | 'video';
 
+export type ImageConfigAspectRatio =
+  | '1:1'
+  | '2:3'
+  | '3:2'
+  | '3:4'
+  | '4:3'
+  | '4:5'
+  | '5:4'
+  | '9:16'
+  | '16:9'
+  | '21:9'
+  | '1:8'
+  | '8:1'
+  | '1:4'
+  | '4:1'
+  | (string & {});
+
+export type ImageConfigImageSize = '1K' | '2K' | '4K' | '512' | (string & {});
+
 interface GenerateMediaBody {
   mediaKind?: MediaKind;
   provider?: AiProvider;
   model?: string;
   prompt?: string;
-  aspectRatio?: string;
+  aspectRatio?: ImageConfigAspectRatio;
+  imageQuality?: ImageConfigImageSize;
+  imageStyle?: string;
+  imageColor?: string;
+  imageEnvironment?: string;
+  imageElements?: string;
   referenceImageUrl?: string;
+  aiContext?: {
+    entityType?: 'brand' | 'department' | 'category' | 'product';
+    entityName?: string;
+    secondaryName?: string;
+  };
   apiKey?: string;
+}
+
+/**
+ * Aprimora prompts de texto-para-imagem para garantir composição em 3 camadas:
+ * elemento principal, elementos secundários e ambiente contextualizado,
+ * incorporando estilo, paleta de cores, ambiente e densidade de elementos.
+ */
+function buildContextualTextToImagePrompt(
+  rawPrompt: string,
+  hasReference: boolean,
+  aiContext?: GenerateMediaBody['aiContext'],
+  styleOpts?: {
+    imageStyle?: string;
+    imageColor?: string;
+    imageEnvironment?: string;
+    imageElements?: string;
+  }
+): string {
+  if (hasReference) return rawPrompt;
+
+  const styleDirectives = [
+    styleOpts?.imageStyle ? `Estilo visual: ${styleOpts.imageStyle}.` : '',
+    styleOpts?.imageColor ? `Paleta/Cor: ${styleOpts.imageColor}.` : '',
+    styleOpts?.imageEnvironment ? `Ambiente: ${styleOpts.imageEnvironment}.` : '',
+    styleOpts?.imageElements ? `Densidade de elementos secundários: ${styleOpts.imageElements}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const lower = rawPrompt.toLowerCase();
+  if (lower.includes('elemento principal:') && lower.includes('elementos secundários:')) {
+    return styleDirectives ? `${rawPrompt} ${styleDirectives}` : rawPrompt;
+  }
+
+  const contextHint = aiContext?.entityName
+    ? `${aiContext.entityName}${aiContext.secondaryName ? ` (${aiContext.secondaryName})` : ''}`
+    : '';
+
+  return [
+    rawPrompt,
+    contextHint ? `Contexto de referência: ${contextHint}.` : '',
+    styleDirectives,
+    'Diretrizes obrigatórias de composição visual:',
+    '1) Elemento principal em destaque nítido no primeiro plano, fiel ao produto/tema solicitado.',
+    '2) Elementos secundários coerentes com o produto, categoria ou departamento (acessórios, conectores, módulos ou ferramentas complementares) respeitando a densidade solicitada, sem competir com o foco.',
+    '3) Ambiente contextualizado apropriado à aplicação com iluminação profissional, profundidade de campo realista e sem textos ou marcas d’água.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 interface InteractionStep {
@@ -90,6 +168,7 @@ async function generateWithGeminiInteractions(params: {
   model: string;
   prompt: string;
   aspectRatio: string;
+  imageQuality?: ImageConfigImageSize;
   referenceImageUrl?: string;
   apiKey?: string;
 }): Promise<GeneratedMediaResult> {
@@ -109,6 +188,7 @@ async function generateWithGeminiInteractions(params: {
       : {
           type: 'image',
           aspect_ratio: params.aspectRatio || '1:1',
+          ...(params.imageQuality ? { image_size: params.imageQuality } : {}),
         };
 
   const refImg = await resolveReferenceImage(params.referenceImageUrl);
@@ -208,6 +288,7 @@ async function generateImageWithOpenAI(params: {
   model: string;
   prompt: string;
   aspectRatio: string;
+  imageQuality?: ImageConfigImageSize;
   referenceImageUrl?: string;
   apiKey?: string;
 }): Promise<{ base64: string; mimeType: string }> {
@@ -261,6 +342,12 @@ async function generateImageWithOpenAI(params: {
         model,
         prompt: params.prompt,
         size,
+        quality:
+          params.imageQuality === '4K'
+            ? 'high'
+            : params.imageQuality === '2K'
+              ? 'medium'
+              : 'low',
         n: 1,
       }),
     });
@@ -346,12 +433,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(result);
     }
 
+    const effectiveImagePrompt = buildContextualTextToImagePrompt(
+      prompt,
+      Boolean(body.referenceImageUrl?.trim()),
+      body.aiContext,
+      {
+        imageStyle: body.imageStyle,
+        imageColor: body.imageColor,
+        imageEnvironment: body.imageEnvironment,
+        imageElements: body.imageElements,
+      }
+    );
+
     if (provider === 'openai') {
       activeModel = body.model || 'gpt-image-2.6-sunburst';
       const result = await generateImageWithOpenAI({
         model: activeModel,
-        prompt,
+        prompt: effectiveImagePrompt,
         aspectRatio,
+        imageQuality: body.imageQuality,
         referenceImageUrl: body.referenceImageUrl,
         apiKey: body.apiKey,
       });
@@ -376,8 +476,9 @@ export async function POST(request: NextRequest) {
     const result = await generateWithGeminiInteractions({
       mediaKind: 'image',
       model: activeModel,
-      prompt,
+      prompt: effectiveImagePrompt,
       aspectRatio,
+      imageQuality: body.imageQuality,
       referenceImageUrl: body.referenceImageUrl,
       apiKey: body.apiKey,
     });

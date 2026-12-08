@@ -96,31 +96,31 @@ const IMAGE_PROMPT_TEMPLATES: AiPromptTemplate[] = [
     description: 'Foto de estúdio comercial B2B isolada em fundo #FFFFFF',
     aspectRatio: '1:1',
     prompt:
-      'Fotografia de estúdio comercial e-commerce ultra limpa de [NOME DO PRODUTO / COMPONENTE INDUSTRIAL], perfeitamente centralizado e isolado em fundo branco sólido contínuo (#FFFFFF), iluminação difusa de softbox profissional, texturas metálicas e poliméricas nítidas, sombra natural sutil sob o produto, detalhamento de engenharia preciso, resolução 8k, fotorrealista, sem texto, sem rótulos, sem marcas d’água.',
+      'Fotografia de estúdio comercial e-commerce ultra limpa. Elemento principal: [NOME DO PRODUTO / COMPONENTE INDUSTRIAL] perfeitamente centralizado em primeiro plano com texturas metálicas e poliméricas nítidas. Elementos secundários: conectores, terminais ou acessórios originais discretamente acoplados ou posicionados ao lado sem competir com o foco. Ambiente: fundo branco sólido contínuo (#FFFFFF) com iluminação difusa de softbox profissional e sombra natural sutil na base, resolução 8k, fotorrealista, sem texto, sem rótulos, sem marcas d’água.',
   },
   {
     id: 'produto_imersivo',
     label: 'Produto Imersivo',
-    description: 'Cena fotorrealista em bancada grafite com iluminação âmbar/ciano',
+    description: 'Elemento principal + secundários + bancada/ambiente contextualizado',
     aspectRatio: '1:1',
     prompt:
-      'Fotografia imersiva e fotorrealista de estúdio destacando [NOME DO PRODUTO / COMPONENTE INDUSTRIAL] em primeiro plano sobre uma bancada de engenharia em ardósia grafite fosca, profundidade de campo realista, luz de recorte âmbar quente e iluminação arquitetônica ciano sutil, estética premium de catálogo industrial B2B de alta tecnologia, 8k, sem texto, sem rótulos, sem logotipos, sem marcas d’água.',
+      'Fotografia imersiva e fotorrealista de estúdio B2B. Elemento principal: [NOME DO PRODUTO / COMPONENTE INDUSTRIAL] em destaque nítido no primeiro plano. Elementos secundários: cabos blindados, bornes de conexão, ferramentas de precisão e módulos complementares contextualizados à aplicação em segundo plano com leve desfoque. Ambiente: bancada de engenharia em ardósia grafite fosca integrada a um painel técnico industrial iluminado por luz de recorte âmbar quente e iluminação arquitetônica ciano sutil, profundidade de campo realista, 8k, sem texto, sem logotipos, sem marcas d’água.',
   },
   {
     id: 'capa_minimalista',
     label: 'Capa Minimalista',
-    description: 'Capa 16:9 limpa com espaço negativo para departamentos',
+    description: 'Capa 16:9 com foco principal, apoio secundário e espaço negativo',
     aspectRatio: '16:9',
     prompt:
-      'Cena de estúdio fotorrealista, contínua e imersiva de uma bancada de engenharia eletrônica/industrial organizada de forma limpa e minimalista com alguns [ELEMENTOS DO DEPARTAMENTO] selecionados e amplo espaço negativo escuro para composição, profundidade de campo realista, superfície em ardósia grafite fosca, iluminação arquitetônica sutil em âmbar quente e ciano frio, capa hero de catálogo industrial B2B de alta tecnologia, 8k, proporção 16:9 widescreen, sem texto, sem rótulos, sem logotipos, sem marcas d’água, sem linhas de grade.',
+      'Cena de estúdio fotorrealista contínua em 16:9. Elemento principal: conjunto selecionado de [ELEMENTOS DO DEPARTAMENTO] posicionado estrategicamente à direita com foco nítido. Elementos secundários: instrumentos de medição, conectores e trilhos DIN coerentes com o setor dispostos de forma minimalista ao fundo. Ambiente: bancada de engenharia eletrônica/industrial em ardósia grafite fosca com amplo espaço negativo escuro à esquerda para composição, iluminação arquitetônica em âmbar quente e ciano frio, 8k, sem texto, sem logotipos, sem marcas d’água, sem linhas de grade.',
   },
   {
     id: 'capa_mosaico',
     label: 'Capa Mosaico',
-    description: 'Capa 16:9 densamente composta sem linhas de grade',
+    description: 'Capa 16:9 rica em elementos principais, secundários e ambiente',
     aspectRatio: '16:9',
     prompt:
-      'Cena de estúdio fotorrealista, contínua e imersiva de uma bancada de engenharia eletrônica/industrial densamente e naturalmente organizada com diversos [ELEMENTOS DO DEPARTAMENTO], profundidade de campo realista, superfície em ardósia grafite fosca, iluminação arquitetônica sutil em âmbar quente e ciano frio, capa hero de catálogo industrial B2B de alta tecnologia, 8k, proporção 16:9 widescreen, sem texto, sem rótulos, sem logotipos, sem marcas d’água, sem linhas de grade.',
+      'Cena de estúdio fotorrealista contínua em 16:9. Elementos principais: variedade representativa de [ELEMENTOS DO DEPARTAMENTO] em destaque central. Elementos secundários: cabeamentos estruturados, módulos auxiliares, parafusos de fixação e ferramentas técnicas integrados naturalmente na composição. Ambiente: bancada técnica industrial moderna em ardósia grafite fosca com iluminação dramática em âmbar quente e ciano frio e profundidade de campo cinematográfica, 8k, sem texto, sem rótulos, sem marcas d’água, sem linhas de grade.',
   },
   {
     id: 'icone_minimalista',
@@ -128,23 +128,23 @@ const IMAGE_PROMPT_TEMPLATES: AiPromptTemplate[] = [
     description: 'Ícone vetorial limpo para categorias e navegação',
     aspectRatio: '1:1',
     prompt:
-      'Ícone emblema vetorial plano e minimalista ultra limpo representando [TEMA / CATEGORIA INDUSTRIAL], centralizado sobre fundo sólido em grafite escuro fosco, precisão geométrica de linha contínua, acabamentos em prata metálica e detalhes em dourado âmbar quente (#9b111e), iconografia moderna de interface industrial B2B, bordas nítidas e simetria equilibrada, sem texto, sem letras, sem números, sem marcas d’água.',
+      'Ícone emblema vetorial plano e minimalista ultra limpo. Elemento principal: símbolo geométrico representando [TEMA / CATEGORIA INDUSTRIAL] centralizado. Elementos secundários: linhas sutis de circuito ou engrenagem integradas à silhueta sem poluição visual. Ambiente: fundo sólido em grafite escuro fosco com acabamentos em prata metálica e detalhes em dourado âmbar quente, bordas nítidas e simetria equilibrada, sem texto, sem letras, sem números, sem marcas d’água.',
   },
   {
     id: 'ilustracao_3d',
     label: 'Ilustração 3D',
-    description: 'Render 3D isométrico/estúdio com materiais realistas',
+    description: 'Render 3D com elemento principal, secundários e cenário técnico',
     aspectRatio: '1:1',
     prompt:
-      'Renderização 3D CGI de estúdio de alta definição de [COMPONENTE / SISTEMA INDUSTRIAL], perspectiva isométrica em três quartos, materiais fisicamente realistas incluindo alumínio anodizado escovado, polímeros industriais foscos, bobinas de cobre e contatos banhados a ouro, iluminação global suave em fundo grafite escuro elegante com brilho de recorte em âmbar quente, qualidade Octane Render 8k ultra detalhada, sem texto, sem marcas d’água.',
+      'Renderização 3D CGI de estúdio de alta definição. Elemento principal: [COMPONENTE / SISTEMA INDUSTRIAL] em perspectiva isométrica de três quartos com materiais fisicamente realistas (alumínio escovado, polímeros industriais, cobre e contatos dourados). Elementos secundários: base de montagem, conectores e componentes periféricos compatíveis ao redor. Ambiente: palco escuro minimalista em grafite fosco com iluminação global suave e brilho de recorte em âmbar quente, qualidade Octane Render 8k, sem texto, sem marcas d’água.',
   },
   {
     id: 'desenho_2d',
     label: 'Desenho 2D',
-    description: 'Desenho técnico CAD / ilustração vetorial 2D precisa',
+    description: 'Desenho técnico CAD / ilustração vetorial 2D contextualizada',
     aspectRatio: '1:1',
     prompt:
-      'Ilustração técnica esquemática CAD em 2D de alta precisão de [COMPONENTE / EQUIPAMENTO INDUSTRIAL], estética de desenho ortográfico limpo em linha vetorial com detalhes sutis de corte estrutural, traços vetoriais nítidos em branco e acentos técnicos em âmbar quente e ciano sobre fundo ardósia escuro fosco, estilo diagrama técnico industrial 2D ultra nítido, sem textos ilegíveis, sem marcas d’água.',
+      'Ilustração técnica esquemática CAD em 2D de alta precisão. Elemento principal: vista ortográfica detalhada de [COMPONENTE / EQUIPAMENTO INDUSTRIAL] com linhas de corte estrutural. Elementos secundários: cotas geométricas abstratas, linhas de eixo e conexões auxiliares ao redor do componente. Ambiente: prancheta técnica em ardósia escuro fosco com traços vetoriais nítidos em branco e acentos em âmbar quente e ciano, sem textos ilegíveis, sem marcas d’água.',
   },
 ];
 
@@ -340,6 +340,11 @@ export function MediaStudioPanel({
   const [aiModel, setAiModel] = useState('gemini-nano-banana-2.1');
   const [aiTemplateId, setAiTemplateId] = useState('');
   const [aiAspectRatio, setAiAspectRatio] = useState('1:1');
+  const [aiImageQuality, setAiImageQuality] = useState<'512' | '1K' | '2K' | '4K'>('1K');
+  const [aiImageStyle, setAiImageStyle] = useState('realista');
+  const [aiImageColor, setAiImageColor] = useState('colorido');
+  const [aiImageEnvironment, setAiImageEnvironment] = useState('imersivo');
+  const [aiImageElements, setAiImageElements] = useState('poucos');
   const [aiPrompt, setAiPrompt] = useState('');
 
   useEffect(() => {
@@ -575,7 +580,13 @@ export function MediaStudioPanel({
           model: aiModel,
           prompt: aiPrompt.trim(),
           aspectRatio: aiAspectRatio,
+          imageQuality: aiMediaKind === 'image' ? aiImageQuality : undefined,
+          imageStyle: aiMediaKind === 'image' ? aiImageStyle : undefined,
+          imageColor: aiMediaKind === 'image' ? aiImageColor : undefined,
+          imageEnvironment: aiMediaKind === 'image' ? aiImageEnvironment : undefined,
+          imageElements: aiMediaKind === 'image' ? aiImageElements : undefined,
           referenceImageUrl: refImageUrl.trim() || undefined,
+          aiContext,
           apiKey:
             aiProvider === 'gemini' ? aiCreds.geminiApiKey : aiCreds.openaiApiKey,
         }),
@@ -969,14 +980,140 @@ export function MediaStudioPanel({
                     { value: '9:16', label: 'Vertical (9:16)' },
                   ]
                 : [
-                    { value: '1:1', label: 'Quadrado (1:1)' },
-                    { value: '16:9', label: 'Widescreen (16:9)' },
-                    { value: '4:3', label: 'Paisagem (4:3)' },
-                    { value: '3:4', label: 'Retrato (3:4)' },
+                    { value: '1:1', label: '1:1 (Quadrado)' },
+                    { value: '16:9', label: '16:9 (Widescreen)' },
+                    { value: '9:16', label: '9:16 (Vertical / Reels)' },
+                    { value: '4:3', label: '4:3 (Paisagem)' },
+                    { value: '3:4', label: '3:4 (Retrato)' },
+                    { value: '3:2', label: '3:2 (Foto Clássica)' },
+                    { value: '2:3', label: '2:3 (Vertical Clássico)' },
+                    { value: '4:5', label: '4:5 (Social Feed)' },
+                    { value: '5:4', label: '5:4 (Estúdio)' },
+                    { value: '21:9', label: '21:9 (Ultrawide)' },
+                    { value: '4:1', label: '4:1 (Banner Largo)' },
+                    { value: '1:4', label: '1:4 (Vertical Longo)' },
+                    { value: '8:1', label: '8:1 (Faixa Horizontal)' },
+                    { value: '1:8', label: '1:8 (Faixa Vertical)' },
                   ]
             }
           />
         </div>
+
+        {aiMediaKind === 'image' && (
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold text-zinc-400">
+              Qualidade (image_size)
+            </label>
+            <FilterSelect
+              value={aiImageQuality}
+              onChange={(v) => setAiImageQuality(v as '512' | '1K' | '2K' | '4K')}
+              clearable={false}
+              searchable={false}
+              sectionLabel="Resolução / Qualidade"
+              options={[
+                {
+                  value: '512',
+                  label: '512px (0.5K Econômico)',
+                  description: 'Preview ultra rápido',
+                },
+                {
+                  value: '1K',
+                  label: '1K Padrão (1024px)',
+                  description: 'Mais rápida e econômica',
+                },
+                {
+                  value: '2K',
+                  label: '2K Alta (2048px)',
+                  description: 'Maior nitidez para catálogo',
+                },
+                {
+                  value: '4K',
+                  label: '4K Ultra HD (4096px)',
+                  description: 'Máximo detalhamento (maior custo)',
+                },
+              ]}
+            />
+          </div>
+        )}
+
+        {aiMediaKind === 'image' && (
+          <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3">
+            <div className="space-y-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Estilo
+              </label>
+              <FilterSelect
+                value={aiImageStyle}
+                onChange={setAiImageStyle}
+                clearable={false}
+                searchable={false}
+                options={[
+                  { value: 'realista', label: 'Realista (Foto)' },
+                  { value: '3d', label: '3D Render (CGI)' },
+                  { value: 'ilustracao', label: 'Ilustração' },
+                  { value: 'cartoon', label: 'Cartoon' },
+                  { value: 'cad_2d', label: 'Desenho 2D CAD' },
+                ]}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Cor / Tom
+              </label>
+              <FilterSelect
+                value={aiImageColor}
+                onChange={setAiImageColor}
+                clearable={false}
+                searchable={false}
+                options={[
+                  { value: 'colorido', label: 'Colorido Natural' },
+                  { value: 'ambar_grafite', label: 'Âmbar & Grafite' },
+                  { value: 'retro', label: 'Retrô / Vintage' },
+                  { value: 'preto_branco', label: 'Preto e Branco' },
+                  { value: 'vibrante', label: 'Vibrante / Alto Contraste' },
+                ]}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Ambiente
+              </label>
+              <FilterSelect
+                value={aiImageEnvironment}
+                onChange={setAiImageEnvironment}
+                clearable={false}
+                searchable={false}
+                options={[
+                  { value: 'imersivo', label: 'Imersivo Industrial' },
+                  { value: 'em_branco', label: 'Em Branco (#FFFFFF)' },
+                  { value: 'cor_solida', label: 'Cor Sólida Escura' },
+                  { value: 'realista_fabrica', label: 'Realista (Fábrica/Campo)' },
+                  { value: 'ficticio', label: 'Fictício / Futurista' },
+                ]}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Elementos
+              </label>
+              <FilterSelect
+                value={aiImageElements}
+                onChange={setAiImageElements}
+                clearable={false}
+                searchable={false}
+                options={[
+                  { value: 'nenhum', label: 'Nenhum (Só Principal)' },
+                  { value: 'poucos', label: 'Poucos (Minimalista)' },
+                  { value: 'moderado', label: 'Moderado' },
+                  { value: 'muitos', label: 'Muitos (+ Detalhes)' },
+                ]}
+              />
+            </div>
+          </div>
+        )}
 
         <div className="space-y-1">
           <label className="block text-[11px] font-semibold text-zinc-400">

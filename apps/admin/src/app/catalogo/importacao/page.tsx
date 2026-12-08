@@ -26,6 +26,8 @@ import {
   Trash2,
   Clock,
   SlidersHorizontal,
+  Pencil,
+  Plus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -171,6 +173,14 @@ export default function CatalogoImportacaoPage() {
   // Multiseleção & Ações em massa (funciona nos 3 containers)
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDrawerOpen, setBulkDrawerOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<PipelineProduct | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editMpn, setEditMpn] = useState('');
+  const [editManufacturer, setEditManufacturer] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editSpecs, setEditSpecs] = useState<Array<{ key: string; value: string }>>([]);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [bulkStatus, setBulkStatus] = useState<'draft' | 'published' | 'quote_only'>('draft');
   const [bulkStage, setBulkStage] = useState<PipelineStage | ''>('');
   const [bulkCategoryId, setBulkCategoryId] = useState('');
@@ -1346,12 +1356,57 @@ export default function CatalogoImportacaoPage() {
                   {item.departmentName} › {item.categoryName}
                 </p>
 
+                {Object.keys(item.specs).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {Object.entries(item.specs)
+                      .slice(0, 4)
+                      .map(([k, v]) => (
+                        <span
+                          key={k}
+                          className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] text-zinc-300"
+                        >
+                          <span className="text-zinc-500">{k}:</span>
+                          <span className="font-medium text-amber-300">{v}</span>
+                        </span>
+                      ))}
+                    {Object.keys(item.specs).length > 4 && (
+                      <span className="rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-400">
+                        +{Object.keys(item.specs).length - 4}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-500">
                   <span className="flex items-center gap-1">
                     <Clock className="w-3 h-3" />
                     {new Date(item.updatedAtMs).toLocaleString('pt-BR')}
                   </span>
-                  <span>{Object.keys(item.specs).length} atributos</span>
+                  <div className="flex items-center gap-2">
+                    <span>{Object.keys(item.specs).length} atributos</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingItem(item);
+                        setEditTitle(item.title || '');
+                        setEditMpn(item.mpn || '');
+                        setEditManufacturer(item.manufacturer || '');
+                        setEditPrice(item.price !== undefined ? String(item.price) : '');
+                        setEditDescription(item.description || '');
+                        setEditSpecs(
+                          Object.entries(item.specs || {}).map(([key, value]) => ({
+                            key,
+                            value: String(value),
+                          }))
+                        );
+                      }}
+                      className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:text-amber-300 transition"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Editar
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -1362,6 +1417,167 @@ export default function CatalogoImportacaoPage() {
       </div>
 
       {/* DRAWER DE AÇÕES EM MASSA (ATRIBUTOS, CATEGORIA, ETAPA E PUBLICAÇÃO) */}
+      <SideDrawer
+        open={Boolean(editingItem)}
+        onClose={() => setEditingItem(null)}
+        title="Editar Produto & Atributos"
+        subtitle={editingItem ? `${editingItem.mpn || 'Sem MPN'} · ${editingItem.categoryName}` : ''}
+        maxWidthClass="max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditingItem(null)}
+              className="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={savingEdit || !editingItem}
+              onClick={async () => {
+                if (!editingItem) return;
+                setSavingEdit(true);
+                try {
+                  const specsObj: Record<string, string> = {};
+                  for (const row of editSpecs) {
+                    if (row.key.trim()) specsObj[row.key.trim()] = row.value.trim();
+                  }
+                  await updateDoc(doc(db, 'importStaging', editingItem.id), {
+                    title: editTitle.trim(),
+                    mpn: editMpn.trim(),
+                    manufacturer: editManufacturer.trim(),
+                    ...(editPrice !== '' ? { price: Number(editPrice) || 0 } : {}),
+                    description: editDescription.trim(),
+                    specs: specsObj,
+                    updatedAt: serverTimestamp(),
+                  });
+                  toast.success('Produto atualizado!');
+                  setEditingItem(null);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : 'Erro ao atualizar produto');
+                } finally {
+                  setSavingEdit(false);
+                }
+              }}
+              className="cursor-pointer disabled:cursor-not-allowed rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+            >
+              {savingEdit ? 'Salvando...' : 'Salvar Alterações'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div>
+            <label className="mb-1 block font-semibold text-zinc-300">Título</label>
+            <input
+              type="text"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-zinc-100 focus:border-amber-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block font-semibold text-zinc-300">MPN</label>
+              <input
+                type="text"
+                value={editMpn}
+                onChange={(e) => setEditMpn(e.target.value)}
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-zinc-100 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-semibold text-zinc-300">Fabricante</label>
+              <input
+                type="text"
+                value={editManufacturer}
+                onChange={(e) => setEditManufacturer(e.target.value)}
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-zinc-100 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block font-semibold text-zinc-300">Preço Estimado (R$)</label>
+            <input
+              type="number"
+              step="0.01"
+              value={editPrice}
+              onChange={(e) => setEditPrice(e.target.value)}
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-zinc-100 focus:border-amber-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block font-semibold text-zinc-300">Descrição Técnica</label>
+            <textarea
+              rows={3}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-zinc-100 focus:border-amber-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-2 border-t border-zinc-800 pt-3">
+            <div className="flex items-center justify-between">
+              <label className="font-semibold text-amber-400">Atributos Técnicos (Specs)</label>
+              <button
+                type="button"
+                onClick={() => setEditSpecs((prev) => [...prev, { key: '', value: '' }])}
+                className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800"
+              >
+                <Plus className="w-3 h-3" />
+                Adicionar Atributo
+              </button>
+            </div>
+
+            {editSpecs.length === 0 ? (
+              <p className="text-[11px] text-zinc-500">Nenhum atributo cadastrado.</p>
+            ) : (
+              <div className="space-y-2">
+                {editSpecs.map((row, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={row.key}
+                      onChange={(e) =>
+                        setEditSpecs((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, key: e.target.value } : r))
+                        )
+                      }
+                      placeholder="Chave (ex: tensao)"
+                      className="w-2/5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono text-zinc-200"
+                    />
+                    <input
+                      type="text"
+                      value={row.value}
+                      onChange={(e) =>
+                        setEditSpecs((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r))
+                        )
+                      }
+                      placeholder="Valor (ex: 24V DC)"
+                      className="flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-zinc-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditSpecs((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="cursor-pointer rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 hover:border-rose-500/40 hover:text-rose-400"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </SideDrawer>
+
       <SideDrawer
         open={bulkDrawerOpen}
         onClose={() => setBulkDrawerOpen(false)}

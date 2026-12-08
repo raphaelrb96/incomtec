@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  ChevronDown,
   ChevronRight,
   CircuitBoard,
   Cpu,
@@ -12,7 +11,6 @@ import {
   Layers,
   LayoutGrid,
   Search,
-  SlidersHorizontal,
   Award,
   X,
   Zap,
@@ -40,7 +38,6 @@ export default function DepartamentosPage() {
   const [selectedSection, setSelectedSection] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     getRealTaxonomy()
@@ -157,55 +154,28 @@ export default function DepartamentosPage() {
 
         {/* Barra de Filtros por Seção + Busca */}
         <section className="bg-white border-b border-slate-200 shadow-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col gap-3">
-            {/* Gatilho Expansível apenas em Mobile (padrão sempre fechado) */}
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen((prev) => !prev)}
-              className="md:hidden w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 hover:border-[#9b111e] transition cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#9b111e]" />
-                <span>Filtros</span>
-                {(search || selectedSection !== 'ALL') && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-rose-50 text-[#9b111e] text-[10px] font-extrabold border border-rose-200">
-                    Ativos
-                  </span>
-                )}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-500 transition-transform ${
-                  mobileFiltersOpen ? 'rotate-180 text-[#9b111e]' : ''
-                }`}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-col md:items-start justify-between gap-3">
+            <div className="relative w-full md:w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar departamento..."
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
               />
-            </button>
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
 
-            <div
-              className={`${
-                mobileFiltersOpen ? 'flex' : 'hidden md:flex'
-              } flex-col md:items-start justify-between gap-3`}
-            >
-              <div className="relative w-full md:w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar departamento..."
-                  className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e] focus:bg-white"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedSection('ALL')}
@@ -235,7 +205,6 @@ export default function DepartamentosPage() {
                   </button>
                 );
               })}
-              </div>
             </div>
           </div>
         </section>
