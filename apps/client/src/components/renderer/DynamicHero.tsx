@@ -134,7 +134,7 @@ export function DynamicHero() {
   return (
     <section
       style={{ color: theme.textPrimary || '#18181b' }}
-      className="relative overflow-hidden border-b border-rose-200/70 bg-gradient-to-br from-rose-50/90 via-white/95 to-zinc-100/90 backdrop-blur-2xl py-8 sm:py-12 lg:py-14 lg:max-h-[680px] flex items-center"
+      className="relative overflow-hidden border-b border-rose-200/70 bg-gradient-to-br from-rose-50/90 via-white/95 to-zinc-100/90 backdrop-blur-2xl py-6 sm:py-8 lg:py-10 lg:max-h-[680px] flex items-center"
     >
       {/* Imagem de Fundo opcional (Admin) */}
       {hero.backgroundType === 'image_with_overlay' && hero.backgroundImageUrl && (

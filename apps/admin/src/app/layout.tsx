@@ -17,9 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'INCOMTEC | Painel Administrativo',
+  title: 'Incomtec Painel Administrativo',
   description:
-    'Painel administrativo para gestão de produtos, cotações, pedidos, estoque e clientes empresariais.',
+    'Painel administrativo restrito para gestão de produtos, cotações, pedidos, estoque e clientes empresariais.',
 };
 
 export default function RootLayout({

@@ -115,14 +115,19 @@ export default function AdminLoginPage() {
       <div className="relative w-full max-w-md space-y-6">
         {/* Cabeçalho */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-red-600/15 border border-red-600/30 text-red-400 shadow-lg">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-red-600/15 border border-red-600/30 text-red-400 shadow-lg">
+            {/* <ShieldCheck className="w-6 h-6" /> */}
+            <img
+              src="/incomtec-logo.svg"
+              alt="INCOMTEC"
+              className="h-14 w-14 rounded-xl shadow-lg shadow-red-600/20 object-cover"
+            />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
-            INCOMTEC Admin
+          <h1 className="text-2xl mt-2 font-bold tracking-tight text-white">
+            INCOMTEC
           </h1>
           <p className="text-sm text-zinc-400">
-            Central de Comando · Acesso restrito à equipe autorizada
+            Central de Comando · Acesso restrito à equipe administrativa
           </p>
         </div>
 
@@ -226,8 +231,8 @@ export default function AdminLoginPage() {
           </button>
         </div>
 
-        <p className="text-center text-xs text-zinc-500">
-          Contas administrativas são criadas exclusivamente por um Super Admin.
+        <p className="text-center mt-1 text-xs text-zinc-500">
+          Apenas Contas Administrativas
         </p>
       </div>
     </div>

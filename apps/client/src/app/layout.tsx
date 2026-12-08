@@ -25,11 +25,11 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://incomtec.com.br";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "INCOMTEC | Automação Industrial e Componentes Eletrônicos B2B",
-    template: "%s | INCOMTEC",
+    default: "Incomtec | Soluções Empresariais e Industriais",
+    template: "%s | Incomtec",
   },
   description:
-    "Distribuidor B2B de automação industrial, sensores, CLPs, fontes e componentes eletrônicos. Compra direta e cotação rápida por Part Number com entrega para todo o Brasil.",
+    "Distribuidor B2B de automação industrial, sensores, CLPs, fontes, ferramentas, informática e componentes eletrônicos. Compra direta e cotação rápida por Part Number com entrega para todo o Brasil.",
   keywords: [
     "automação industrial",
     "componentes eletrônicos",
@@ -37,16 +37,19 @@ export const metadata: Metadata = {
     "CLP",
     "distribuidor B2B",
     "cotação part number",
-    "INCOMTEC",
+    "Incomtec",
+    "soluções tecnológicas",
+    "informática",
+    "ferramentas"
   ],
   openGraph: {
     type: "website",
     locale: "pt_BR",
     url: siteUrl,
-    siteName: "INCOMTEC",
-    title: "INCOMTEC | Automação Industrial e Componentes Eletrônicos B2B",
+    siteName: "Incomtec",
+    title: "Incomtec | Soluções Empresariais e Industriais",
     description:
-      "Catálogo técnico B2B com estoque nacional e sob encomenda. Solicite cotações ou compre online com faturamento para CNPJ.",
+      "Distribuidor com estoque local, nacional e sob encomenda. Solicite cotações ou compre online com faturamento para CNPJ.",
   },
   robots: {
     index: true,
@@ -67,7 +70,7 @@ const organizationJsonLd = {
   name: "INCOMTEC",
   url: siteUrl,
   description:
-    "Fornecedor B2B de automação industrial, sensores, controladores e componentes eletrônicos com atendimento regional e nacional.",
+    "Fornecedor B2B de automação industrial, sensores, controladores, componentes eletrônicos, e muito mais, com atendimento local e nacional.",
   areaServed: {
     "@type": "Country",
     name: "Brasil",
