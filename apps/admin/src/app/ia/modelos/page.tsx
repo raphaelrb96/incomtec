@@ -21,6 +21,7 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { COLLECTIONS } from '@/lib/firestore/collections';
 import { deleteDocById, queryDocs, setDocData } from '@/lib/firestore/db';
+import { DEFAULT_USD_TO_BRL } from '@/lib/ai-telemetry/pricing';
 import type { AiModelPricing, AiWorkTopic } from '@/types/ai';
 import { cn } from '@/lib/utils';
 
@@ -460,15 +461,35 @@ export default function AiModelsPage() {
                               US$ {m.pricing.outputPer1MUsd.toFixed(4)}
                             </div>
                           </div>
-                          {(m.pricing.imagePerUnitUsd !== undefined ||
+                          {(m.pricing.thinkingPer1MUsd !== undefined ||
+                            m.pricing.imagePerUnitUsd !== undefined ||
                             m.pricing.videoPerSecondUsd !== undefined) && (
-                            <div className="col-span-2 border-t border-zinc-800/80 pt-2">
-                              <span className="text-[11px] text-zinc-500">Mídia</span>
-                              <div className="mt-0.5 font-mono font-semibold text-emerald-400">
-                                {m.pricing.imagePerUnitUsd !== undefined
-                                  ? `US$ ${m.pricing.imagePerUnitUsd.toFixed(3)} / imagem`
-                                  : `US$ ${m.pricing.videoPerSecondUsd?.toFixed(3)} / seg. vídeo`}
-                              </div>
+                            <div className="col-span-2 border-t border-zinc-800/80 pt-2 space-y-1.5">
+                              {m.pricing.thinkingPer1MUsd !== undefined && (
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="text-zinc-500">Thinking (US$/1M)</span>
+                                  <span className="font-mono font-semibold text-zinc-200">
+                                    US$ {m.pricing.thinkingPer1MUsd.toFixed(4)}
+                                  </span>
+                                </div>
+                              )}
+                              {(m.pricing.imagePerUnitUsd !== undefined ||
+                                m.pricing.videoPerSecondUsd !== undefined) && (
+                                <div>
+                                  <span className="text-[11px] text-zinc-500">
+                                    Mídia (Referência Unitária)
+                                  </span>
+                                  <div className="mt-0.5 font-mono font-semibold text-emerald-400">
+                                    {m.pricing.imagePerUnitUsd !== undefined
+                                      ? `US$ ${m.pricing.imagePerUnitUsd.toFixed(4)} / imagem (~R$ ${(
+                                          m.pricing.imagePerUnitUsd * DEFAULT_USD_TO_BRL
+                                        ).toFixed(2)})`
+                                      : `US$ ${m.pricing.videoPerSecondUsd?.toFixed(4)} / seg. vídeo (~R$ ${(
+                                          (m.pricing.videoPerSecondUsd ?? 0) * DEFAULT_USD_TO_BRL
+                                        ).toFixed(2)})`}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>

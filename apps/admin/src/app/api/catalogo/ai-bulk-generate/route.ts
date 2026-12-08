@@ -3,6 +3,10 @@ import { z } from 'genkit';
 import { ai } from '@/lib/genkit';
 import { googleAI } from '@genkit-ai/googleai';
 import { recordAiUsage } from '@/lib/ai-telemetry/logger';
+import {
+  fetchAiIntegrationsConfig,
+  resolveDefaultAiModel,
+} from '@/lib/ai-telemetry/modelResolver';
 
 const ProductSchema = z.object({
   title: z.string().describe('Título técnico em PT-BR claro para catálogo B2B'),
@@ -26,12 +30,14 @@ export async function POST(req: Request) {
       attributeTemplates = [],
       count = 15,
       existingMpns = [],
+      model: requestedModel,
     } = body as {
       departmentName?: string;
       categoryName?: string;
       attributeTemplates?: Array<{ code: string; name: string; unit?: string }>;
       count?: number;
       existingMpns?: string[];
+      model?: string;
     };
 
     const safeCount = Math.min(Math.max(Number(count) || 10, 1), 30);
@@ -42,7 +48,15 @@ export async function POST(req: Request) {
     const avoidList = existingMpns.slice(0, 50).join(', ');
 
     const startedAt = Date.now();
-    const modelName = 'gemini-3.5-flash-lite';
+    const integrations = await fetchAiIntegrationsConfig();
+    const modelName =
+      requestedModel?.trim() ||
+      resolveDefaultAiModel(
+        integrations,
+        'gemini',
+        'products',
+        'gemini-3.5-flash-lite'
+      );
     const response = await ai.generate({
       model: googleAI.model(modelName),
       output: { schema: OutputSchema },

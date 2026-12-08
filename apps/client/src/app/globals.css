@@ -190,3 +190,33 @@ html {
 .animate-drawer-slide-up {
   animation: drawerSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes mistFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(28px, -18px, 0) scale(1.12);
+    opacity: 0.75;
+  }
+}
+
+@keyframes mistFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(-24px, 20px, 0) scale(1.1);
+    opacity: 0.68;
+  }
+}
+
+.animate-mist-float-a {
+  animation: mistFloatA 9s ease-in-out infinite;
+}
+
+.animate-mist-float-b {
+  animation: mistFloatB 11s ease-in-out infinite;
+}

@@ -312,7 +312,8 @@ html.light .text-orange-200 {
 }
 
 html.light .text-emerald-400,
-html.light .text-emerald-300 {
+html.light .text-emerald-300,
+html.light .text-emerald-200 {
   color: #047857 !important;
 }
 

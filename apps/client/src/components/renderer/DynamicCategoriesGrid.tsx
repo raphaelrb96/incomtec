@@ -89,55 +89,53 @@ export function DynamicCategoriesGrid() {
                 <Link
                   key={dept.id}
                   href={`/categorias?departamento=${encodeURIComponent(dept.slug)}`}
-                  className={`group relative rounded-2xl overflow-hidden text-left transition-all duration-300 border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-0.5 ${
-                    showDeptCovers ? 'aspect-[16/10]' : 'min-h-[116px]'
-                  }`}
+                  className="group bg-white rounded-2xl overflow-hidden text-left transition-all duration-300 border border-[#9b111e]/25 shadow-[0_6px_20px_rgba(155,17,30,0.10)] hover:shadow-[0_14px_32px_rgba(155,17,30,0.22)] hover:border-[#9b111e] hover:-translate-y-0.5 flex flex-col"
                 >
-                  {showDeptCovers && dept.coverImageUrl ? (
-                    <>
-                      <img
-                        src={dept.coverImageUrl}
-                        alt={dept.name}
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-100/15" />
-                    </>
-                  ) : (
-                    <>
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: 'linear-gradient(145deg, #18181b 0%, #09090b 100%)',
-                        }}
-                      />
-                      <div
-                        className="absolute -right-8 -top-8 w-28 h-28 rounded-full blur-2xl opacity-20 group-hover:opacity-40 transition-opacity"
-                        style={{ backgroundColor: theme.goldPrimary }}
-                      />
-                    </>
-                  )}
-
-                  <div className="relative h-full p-4 flex flex-col justify-between">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md backdrop-blur-md border bg-[#fafaf9]/70 text-[#9b111e] border-[#9b111e]/25">
+                  {showDeptCovers && (
+                    <div className="relative h-36 w-full bg-rose-100/60 overflow-hidden border-b border-rose-100">
+                      {dept.coverImageUrl ? (
+                        <>
+                          <img
+                            src={dept.coverImageUrl}
+                            alt={dept.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#9b111e]/22 via-transparent to-transparent pointer-events-none" />
+                        </>
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-rose-100/80 via-rose-50/50 to-white flex items-center justify-center">
+                          <FolderTree className="w-9 h-9 text-[#9b111e]/45" />
+                        </div>
+                      )}
+                      <span className="absolute top-2.5 left-2.5 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-white/95 backdrop-blur-sm border border-rose-200/80 text-[#9b111e] shadow-sm">
                         {dept.categoryCount} categorias
                       </span>
-                      {dept.code && (
-                        <span className="text-[10px] font-mono text-zinc-600/90">
-                          {dept.code}
-                        </span>
-                      )}
                     </div>
+                  )}
 
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-2 bg-white">
                     <div className="space-y-1">
-                      <h3 className="text-sm sm:text-base font-extrabold text-white leading-snug line-clamp-2 group-hover:text-[#9b111e] transition-colors">
+                      <div className="flex items-center justify-between gap-2">
+                        {!showDeptCovers && (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200/80 text-[#9b111e]">
+                            {dept.categoryCount} categorias
+                          </span>
+                        )}
+                        {dept.code && (
+                          <span className="text-[10px] font-mono text-zinc-400">
+                            {dept.code}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-sm sm:text-base font-extrabold text-zinc-900 leading-snug line-clamp-2 group-hover:text-[#9b111e] transition-colors">
                         {dept.name}
                       </h3>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9b111e]/90">
-                        Explorar departamento
-                        <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                      </span>
                     </div>
+
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#9b111e] pt-1">
+                      Explorar departamento
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
                   </div>
                 </Link>
               ))}
@@ -186,15 +184,16 @@ export function DynamicCategoriesGrid() {
               <Link
                 key={cat.id}
                 href={`/categorias/${encodeURIComponent(cat.slug)}`}
-                className="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-lg hover:border-[#9b111e] transition-all duration-200 flex flex-col"
+                className="group bg-white rounded-2xl border border-[#9b111e]/20 overflow-hidden shadow-[0_4px_16px_rgba(155,17,30,0.08)] hover:shadow-[0_12px_28px_rgba(155,17,30,0.20)] hover:border-[#9b111e] transition-all duration-200 flex flex-col"
               >
                 {showCatCovers && cat.coverImageUrl && (
-                  <div className="relative h-32 w-full bg-white overflow-hidden border-b border-slate-100">
+                  <div className="relative h-32 w-full bg-rose-50/50 overflow-hidden border-b border-rose-100">
                     <img
                       src={cat.coverImageUrl}
                       alt={cat.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#9b111e]/18 via-transparent to-transparent pointer-events-none" />
                   </div>
                 )}
 

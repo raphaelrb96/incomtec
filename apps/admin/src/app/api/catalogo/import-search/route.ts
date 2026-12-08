@@ -148,18 +148,20 @@ async function searchMercadoLivre(query: string): Promise<ImportProductCandidate
 
 async function searchWithGemini(
   query: string,
-  apiKey?: string
+  apiKey?: string,
+  model?: string
 ): Promise<{ items: ImportProductCandidate[]; missingKey?: boolean }> {
   const key = apiKey?.trim() || process.env.GEMINI_API_KEY;
   if (!key) return { items: [], missingKey: true };
 
+  const safeModel = (model || '').trim() || 'gemini-2.5-flash';
   const prompt = `Você é um especialista em catálogo industrial B2B (automação e componentes eletrônicos).
 Para a busca "${query}", gere até 4 sugestões reais de produtos/SKUs comerciais com JSON válido no formato:
 [{"title":"...","partNumber":"...","manufacturer":"...","departmentSuggestion":"...","category":"...","price":0,"currency":"BRL","specs":[{"name":"...","value":"..."}]}]
 Responda APENAS com o array JSON.`;
 
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent?key=${encodeURIComponent(key)}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -200,6 +202,7 @@ export async function POST(request: NextRequest) {
       query?: string;
       engineMode?: EngineMode;
       source?: ImportSource;
+      model?: string;
       credentials?: ImportCredentials;
     };
     const query = (body.query || '').trim();
@@ -234,7 +237,7 @@ export async function POST(request: NextRequest) {
         warnings.push('DigiKey: configure Client ID e Client Secret em Integrações → Catálogo de Produtos.');
       }
     } else if (source === 'gemini') {
-      const gem = await searchWithGemini(query, body.credentials?.geminiApiKey);
+      const gem = await searchWithGemini(query, body.credentials?.geminiApiKey, body.model);
       if (gem.missingKey) {
         warnings.push('Gemini AI: configure sua API Key em Integrações → Inteligência Artificial.');
       } else {

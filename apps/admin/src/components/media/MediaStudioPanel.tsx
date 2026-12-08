@@ -19,6 +19,14 @@ import {
 import { doc, getDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { db } from '@/lib/firebase';
+import { COLLECTIONS } from '@/lib/firestore/collections';
+import { queryDocs } from '@/lib/firestore/db';
+import {
+  fetchAiIntegrationsConfig,
+  resolveDefaultAiModel,
+  type ProviderIntegrationConfig,
+} from '@/lib/ai-telemetry/modelResolver';
+import type { AiModelPricing } from '@/types/ai';
 import {
   formatBytes,
   MediaAsset,
@@ -161,14 +169,24 @@ const AI_MODELS: Record<AiMediaKind, Record<AiProvider, AiModelOption[]>> = {
         description: 'gemini-nano-banana-2.1 (Padrão alta eficiência)',
       },
       {
-        value: 'gemini-3-pro-image',
-        label: 'Nano Banana Pro',
-        description: 'gemini-3-pro-image (Qualidade máxima)',
-      },
-      {
         value: 'gemini-3.1-flash-lite-image',
         label: 'Nano Banana 2 Lite',
-        description: 'gemini-3.1-flash-lite-image (Ultra rápido)',
+        description: 'gemini-3.1-flash-lite-image (Mais rápido e econômico)',
+      },
+      {
+        value: 'gemini-3.1-flash-image',
+        label: 'Nano Banana 2',
+        description: 'gemini-3.1-flash-image (Geração anterior 4K)',
+      },
+      {
+        value: 'gemini-3-pro-image',
+        label: 'Nano Banana Pro',
+        description: 'gemini-3-pro-image (Qualidade máxima + Thinking)',
+      },
+      {
+        value: 'gemini-2.5-flash-image',
+        label: 'Nano Banana (Legado)',
+        description: 'gemini-2.5-flash-image (Legado)',
       },
     ],
     openai: [
@@ -235,6 +253,18 @@ export function applyAiContextToPrompt(rawPrompt: string, ctx?: MediaAiContext):
   return rawPrompt.replace(/\[[^\]]+\]/g, replacement);
 }
 
+function buildDefaultMediaName(ctx?: MediaAiContext, folderName?: string): string {
+  if (ctx?.entityName?.trim()) {
+    const label = CONTEXT_LABELS[ctx.entityType] || 'Mídia';
+    const base = `${label} - ${ctx.entityName.trim()}`;
+    return ctx.secondaryName?.trim() ? `${base} (${ctx.secondaryName.trim()})` : base;
+  }
+  if (folderName && folderName.trim() && folderName.trim() !== 'geral') {
+    return `Mídia - ${folderName.trim()}`;
+  }
+  return '';
+}
+
 interface MediaStudioPanelProps {
   mode: StudioMode;
   defaultFolder?: string;
@@ -277,6 +307,14 @@ export function MediaStudioPanel({
   const [aiPrompt, setAiPrompt] = useState('');
 
   useEffect(() => {
+    const suggestedName = buildDefaultMediaName(aiContext, defaultFolder);
+    if (suggestedName) {
+      setAiAssetName((prev) => (prev.trim() ? prev : suggestedName));
+      setCustomName((prev) => (prev.trim() ? prev : suggestedName));
+    }
+  }, [aiContext, defaultFolder]);
+
+  useEffect(() => {
     if (mode !== 'ai' || !aiContext?.entityName?.trim()) return;
     if (aiPrompt.trim() || aiTemplateId) return;
     const defaultId = DEFAULT_TEMPLATE_BY_CONTEXT[aiContext.entityType];
@@ -305,20 +343,34 @@ export function MediaStudioPanel({
     mimeType: string;
   } | null>(null);
   const [aiCreds, setAiCreds] = useState<{ geminiApiKey?: string; openaiApiKey?: string }>({});
+  const [aiIntegrations, setAiIntegrations] = useState<
+    Record<string, ProviderIntegrationConfig>
+  >({});
+  const [firestoreCatalog, setFirestoreCatalog] = useState<AiModelPricing[]>([]);
 
   useEffect(() => {
     setFolder(defaultFolder);
   }, [defaultFolder]);
 
   useEffect(() => {
-    getDoc(doc(db, 'settings', 'integrations'))
-      .then((snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data() as Record<string, Record<string, Record<string, string>>>;
+    Promise.all([
+      fetchAiIntegrationsConfig(),
+      queryDocs<AiModelPricing>(COLLECTIONS.AI_PRICING_CATALOG).catch(() => []),
+    ])
+      .then(([aiConfig, catalog]) => {
+        setAiIntegrations(aiConfig);
+        setFirestoreCatalog(catalog);
         setAiCreds({
-          geminiApiKey: d.ai?.gemini?.apiKey || '',
-          openaiApiKey: d.ai?.openai?.apiKey || '',
+          geminiApiKey: aiConfig?.gemini?.apiKey || '',
+          openaiApiKey: aiConfig?.openai?.apiKey || '',
         });
+        const configuredDefault = resolveDefaultAiModel(
+          aiConfig,
+          'gemini',
+          'image',
+          'gemini-nano-banana-2.1'
+        );
+        setAiModel(configuredDefault);
       })
       .catch(() => {});
   }, []);
@@ -339,7 +391,48 @@ export function MediaStudioPanel({
 
   const activePromptTemplates =
     aiMediaKind === 'video' ? VIDEO_PROMPT_TEMPLATES : IMAGE_PROMPT_TEMPLATES;
-  const activeProviderModels = AI_MODELS[aiMediaKind][aiProvider] || [];
+
+  const configuredDefaultForActive = resolveDefaultAiModel(
+    aiIntegrations,
+    aiProvider,
+    aiMediaKind,
+    AI_MODELS[aiMediaKind][aiProvider]?.[0]?.value || 'gemini-nano-banana-2.1'
+  );
+
+  const activeProviderModels: AiModelOption[] = (() => {
+    const map = new Map<string, AiModelOption>();
+    for (const m of firestoreCatalog) {
+      if (m.provider?.toLowerCase() !== aiProvider) continue;
+      const types =
+        Array.isArray(m.generatableTypes) && m.generatableTypes.length > 0
+          ? m.generatableTypes
+          : [m.workTopic || 'conversations'];
+      if (!types.includes(aiMediaKind)) continue;
+      const isDefault = m.model === configuredDefaultForActive;
+      map.set(m.model, {
+        value: m.model,
+        label: isDefault ? `${m.displayName} (Padrão)` : m.displayName,
+        description: m.description || m.model,
+      });
+    }
+    for (const fallback of AI_MODELS[aiMediaKind][aiProvider] || []) {
+      if (!map.has(fallback.value)) {
+        const isDefault = fallback.value === configuredDefaultForActive;
+        map.set(fallback.value, {
+          ...fallback,
+          label: isDefault ? `${fallback.label} (Padrão)` : fallback.label,
+        });
+      }
+    }
+    if (configuredDefaultForActive && !map.has(configuredDefaultForActive)) {
+      map.set(configuredDefaultForActive, {
+        value: configuredDefaultForActive,
+        label: `${configuredDefaultForActive} (Padrão)`,
+        description: 'Configurado nas Integrações',
+      });
+    }
+    return Array.from(map.values());
+  })();
 
   const handleMediaKindChange = (kind: AiMediaKind) => {
     setAiMediaKind(kind);
@@ -347,10 +440,22 @@ export function MediaStudioPanel({
     setAiPreview(null);
     if (kind === 'video') {
       setAiProvider('gemini');
-      setAiModel(AI_MODELS.video.gemini[0].value);
+      setAiModel(
+        resolveDefaultAiModel(
+          aiIntegrations,
+          'gemini',
+          'video',
+          AI_MODELS.video.gemini[0].value
+        )
+      );
       setAiAspectRatio('16:9');
     } else {
-      const nextModel = AI_MODELS.image[aiProvider][0]?.value || 'gemini-nano-banana-2.1';
+      const nextModel = resolveDefaultAiModel(
+        aiIntegrations,
+        aiProvider,
+        'image',
+        AI_MODELS.image[aiProvider]?.[0]?.value || 'gemini-nano-banana-2.1'
+      );
       setAiModel(nextModel);
       setAiAspectRatio('1:1');
     }
@@ -358,9 +463,14 @@ export function MediaStudioPanel({
 
   const handleProviderChange = (provider: AiProvider) => {
     setAiProvider(provider);
-    const models = AI_MODELS[aiMediaKind][provider];
-    if (models && models.length > 0) {
-      setAiModel(models[0].value);
+    const nextModel = resolveDefaultAiModel(
+      aiIntegrations,
+      provider,
+      aiMediaKind,
+      AI_MODELS[aiMediaKind][provider]?.[0]?.value || ''
+    );
+    if (nextModel) {
+      setAiModel(nextModel);
     }
   };
 
@@ -606,14 +716,14 @@ export function MediaStudioPanel({
   }
 
   return (
-    <div className="p-4 rounded-2xl border border-red-600/30 bg-gradient-to-b from-red-600/10 via-zinc-900/70 to-zinc-950 space-y-3.5">
+    <div className="p-4 rounded-2xl border border-red-600/30 bg-zinc-950 space-y-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-red-600/20 border border-red-600/40 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg bg-red-600/15 border border-red-600/35 flex items-center justify-center">
             <Wand2 className="w-3.5 h-3.5 text-red-400" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-red-300">
+            <h4 className="text-xs font-bold text-zinc-900 dark:text-red-300">
               Estúdio de Geração com Inteligência Artificial
             </h4>
             <p className="text-[11px] text-zinc-400">
@@ -636,8 +746,8 @@ export function MediaStudioPanel({
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-600/10 border border-red-600/25">
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-3.5 h-3.5 text-red-400 shrink-0" />
-            <span className="text-[11px] text-red-200 truncate">
-              Contexto aplicado: <strong className="text-white">{CONTEXT_LABELS[aiContext.entityType]}</strong> — {aiContext.entityName}
+            <span className="text-[11px] text-zinc-900 dark:text-red-200 truncate">
+              Contexto aplicado: <strong className="font-bold">{CONTEXT_LABELS[aiContext.entityType]}</strong> — {aiContext.entityName}
               {aiContext.secondaryName ? ` (${aiContext.secondaryName})` : ''}
             </span>
           </div>
@@ -768,14 +878,14 @@ export function MediaStudioPanel({
 
         <div className="space-y-1">
           <label className="block text-[11px] font-semibold text-zinc-400">
-            Modelo
+            Modelo <span className="text-amber-400/90">(Padrão: {configuredDefaultForActive})</span>
           </label>
           <FilterSelect
             value={aiModel}
             onChange={setAiModel}
             clearable={false}
             searchable={false}
-            sectionLabel="Modelo Disponível"
+            sectionLabel="Trocar Modelo em Tempo de Execução"
             options={activeProviderModels}
           />
         </div>

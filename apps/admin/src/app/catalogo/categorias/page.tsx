@@ -1073,7 +1073,7 @@ export default function CategoriesAndAttributesPage() {
                       {/* Construtor de Novo Atributo */}
                       <form
                         onSubmit={handleAddAttribute}
-                        className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900/90 via-zinc-900/50 to-zinc-950 p-4 space-y-3"
+                        className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
@@ -1163,7 +1163,7 @@ export default function CategoriesAndAttributesPage() {
                           {selectedCategory.attributeTemplates.map((attr, idx) => (
                             <div
                               key={`${attr.code}-${idx}`}
-                              className="group rounded-2xl border border-zinc-800/90 hover:border-zinc-700 bg-gradient-to-b from-zinc-900/75 to-zinc-950 p-4 space-y-3.5 transition-all"
+                              className="group rounded-2xl border border-zinc-800/90 hover:border-zinc-700 bg-zinc-950 p-4 space-y-3.5 transition-all"
                             >
                               {/* Linha Superior: Ordem + Nome Editável + Unidade Editável + Ações */}
                               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1269,7 +1269,7 @@ export default function CategoriesAndAttributesPage() {
                                     <span
                                       className={cn(
                                         'text-[11px] font-semibold block',
-                                        attr.isFilterable ? 'text-red-200' : 'text-zinc-300'
+                                        attr.isFilterable ? 'text-zinc-900 dark:text-red-200' : 'text-zinc-300'
                                       )}
                                     >
                                       Filtro na Vitrine
@@ -1309,7 +1309,7 @@ export default function CategoriesAndAttributesPage() {
                                     <span
                                       className={cn(
                                         'text-[11px] font-semibold block',
-                                        attr.showInParametricTable ? 'text-emerald-200' : 'text-zinc-300'
+                                        attr.showInParametricTable ? 'text-emerald-800 dark:text-emerald-200' : 'text-zinc-300'
                                       )}
                                     >
                                       Comparação Técnica

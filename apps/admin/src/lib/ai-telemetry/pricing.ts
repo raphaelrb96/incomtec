@@ -91,15 +91,83 @@ export const DEFAULT_AI_PRICING_CATALOG: AiModelPricing[] = [
     id: 'gemini:gemini-nano-banana-2.1',
     provider: 'gemini',
     model: 'gemini-nano-banana-2.1',
-    displayName: 'Gemini Nano Banana 2.1 (Imagem)',
-    description: 'Geração e edição de imagens com suporte a Google Search Grounding.',
+    displayName: 'Nano Banana 2.1',
+    description: 'Principal modelo de alta eficiência para geração e edição de imagens (1K–4K).',
     speedRating: 'fast',
     qualityRating: 'flagship',
     contextWindowTokens: 32_768,
     pricing: {
-      inputPer1MUsd: 0,
-      outputPer1MUsd: 0,
-      imagePerUnitUsd: 0.03,
+      inputPer1MUsd: 1.5,
+      outputPer1MUsd: 30.0,
+      thinkingPer1MUsd: 7.5,
+      imagePerUnitUsd: 0.0336,
+    },
+    isActive: true,
+  },
+  {
+    id: 'gemini:gemini-3.1-flash-lite-image',
+    provider: 'gemini',
+    model: 'gemini-3.1-flash-lite-image',
+    displayName: 'Nano Banana 2 Lite',
+    description: 'Modelo de imagem mais rápido e econômico para alta escala.',
+    speedRating: 'ultra-fast',
+    qualityRating: 'standard',
+    contextWindowTokens: 32_768,
+    pricing: {
+      inputPer1MUsd: 0.5,
+      outputPer1MUsd: 15.0,
+      thinkingPer1MUsd: 2.5,
+      imagePerUnitUsd: 0.0168,
+    },
+    isActive: true,
+  },
+  {
+    id: 'gemini:gemini-3.1-flash-image',
+    provider: 'gemini',
+    model: 'gemini-3.1-flash-image',
+    displayName: 'Nano Banana 2',
+    description: 'Geração anterior de alta eficiência (4K e múltiplas referências).',
+    speedRating: 'fast',
+    qualityRating: 'high',
+    contextWindowTokens: 32_768,
+    pricing: {
+      inputPer1MUsd: 1.5,
+      outputPer1MUsd: 30.0,
+      thinkingPer1MUsd: 7.5,
+      imagePerUnitUsd: 0.0336,
+    },
+    isActive: true,
+  },
+  {
+    id: 'gemini:gemini-3-pro-image',
+    provider: 'gemini',
+    model: 'gemini-3-pro-image',
+    displayName: 'Nano Banana Pro',
+    description: 'Qualidade máxima com raciocínio (Thinking) para instruções visuais complexas.',
+    speedRating: 'balanced',
+    qualityRating: 'flagship',
+    contextWindowTokens: 32_768,
+    pricing: {
+      inputPer1MUsd: 2.0,
+      outputPer1MUsd: 60.0,
+      thinkingPer1MUsd: 12.0,
+      imagePerUnitUsd: 0.0672,
+    },
+    isActive: true,
+  },
+  {
+    id: 'gemini:gemini-2.5-flash-image',
+    provider: 'gemini',
+    model: 'gemini-2.5-flash-image',
+    displayName: 'Nano Banana (Legado)',
+    description: 'Modelo legado da série Nano Banana.',
+    speedRating: 'fast',
+    qualityRating: 'standard',
+    contextWindowTokens: 32_768,
+    pricing: {
+      inputPer1MUsd: 0.3,
+      outputPer1MUsd: 30.0,
+      imagePerUnitUsd: 0.039,
     },
     isActive: true,
   },
@@ -259,8 +327,10 @@ export function calculateAiCostUsd(params: {
   }
 
   const m = params.media ?? {};
+  // Se o modelo ja reportou tokens de saida e possui tarifa de tokens, nao cobra imagePerUnitUsd em duplicidade
+  const shouldBillImageUnit = !(outputTokens > 0 && p.outputPer1MUsd > 0);
   const mediaCost =
-    (m.imagesCount ?? 0) * (p.imagePerUnitUsd ?? 0) +
+    (shouldBillImageUnit ? (m.imagesCount ?? 0) * (p.imagePerUnitUsd ?? 0) : 0) +
     (m.videoSeconds ?? 0) * (p.videoPerSecondUsd ?? 0) +
     (m.searchQueriesCount ?? 0) * (p.searchPerQueryUsd ?? 0);
 

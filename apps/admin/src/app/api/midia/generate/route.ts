@@ -27,6 +27,25 @@ interface InteractionStep {
 interface InteractionResponse {
   steps?: InteractionStep[];
   errors?: Array<{ message?: string }>;
+  usage?: {
+    total_input_tokens?: number;
+    total_output_tokens?: number;
+    total_thought_tokens?: number;
+    total_cached_tokens?: number;
+    total_tokens?: number;
+  };
+}
+
+interface GeneratedMediaResult {
+  base64: string;
+  mimeType: string;
+  tokens?: {
+    input: number;
+    output: number;
+    thinking: number;
+    cached: number;
+    total: number;
+  };
 }
 
 async function resolveReferenceImage(
@@ -73,7 +92,7 @@ async function generateWithGeminiInteractions(params: {
   aspectRatio: string;
   referenceImageUrl?: string;
   apiKey?: string;
-}): Promise<{ base64: string; mimeType: string }> {
+}): Promise<GeneratedMediaResult> {
   const key = params.apiKey?.trim() || process.env.GEMINI_API_KEY;
   if (!key) {
     throw new Error(
@@ -144,12 +163,23 @@ async function generateWithGeminiInteractions(params: {
     );
   }
 
+  const extractedTokens = payload.usage
+    ? {
+        input: payload.usage.total_input_tokens ?? 0,
+        output: payload.usage.total_output_tokens ?? 0,
+        thinking: payload.usage.total_thought_tokens ?? 0,
+        cached: payload.usage.total_cached_tokens ?? 0,
+        total: payload.usage.total_tokens ?? 0,
+      }
+    : undefined;
+
   if (mediaPart.data) {
     return {
       base64: mediaPart.data,
       mimeType:
         mediaPart.mime_type ||
         (params.mediaKind === 'video' ? 'video/mp4' : 'image/png'),
+      tokens: extractedTokens,
     };
   }
 
@@ -167,6 +197,7 @@ async function generateWithGeminiInteractions(params: {
         mediaPart.mime_type ||
         downloadRes.headers.get('content-type') ||
         (params.mediaKind === 'video' ? 'video/mp4' : 'image/png'),
+      tokens: extractedTokens,
     };
   }
 
@@ -305,6 +336,7 @@ export async function POST(request: NextRequest) {
         feature: 'media_studio_generate',
         status: 'success',
         latencyMs: Date.now() - startedAt,
+        ...(result.tokens ? { tokens: result.tokens } : {}),
         media: { videoSeconds: 5 },
         inputSummary: prompt,
         outputSummary: `Vídeo gerado (${result.mimeType})`,
@@ -357,6 +389,7 @@ export async function POST(request: NextRequest) {
       feature: 'media_studio_generate',
       status: 'success',
       latencyMs: Date.now() - startedAt,
+      ...(result.tokens ? { tokens: result.tokens } : {}),
       media: { imagesCount: 1 },
       inputSummary: prompt,
       outputSummary: `Imagem gerada (${result.mimeType})`,

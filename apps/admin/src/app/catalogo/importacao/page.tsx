@@ -43,7 +43,9 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { categoriesRepo } from '@/lib/firestore/repository';
+import { fetchCatalogModelsForWorkType } from '@/lib/ai-telemetry/modelResolver';
 import type {
+  AiSource,
   EngineMode,
   ImportProductCandidate,
   ImportSource,
@@ -60,11 +62,34 @@ const MANUAL_OPTIONS = [
   { value: 'mercadolivre', label: 'Mercado Livre', description: 'Busca Pública MLB' },
 ];
 
-const AI_OPTIONS = [
+const AI_OPTIONS: Array<{
+  value: AiSource;
+  label: string;
+  description: string;
+}> = [
   { value: 'gemini', label: 'Google Gemini AI', description: 'Geração & Enriquecimento' },
   { value: 'claude', label: 'Anthropic Claude', description: 'Análise Técnica B2B' },
   { value: 'openai', label: 'OpenAI GPT', description: 'Catálogo Assistido' },
 ];
+
+const FALLBACK_AI_MODELS: Record<
+  AiSource,
+  Array<{ value: string; label: string; description?: string }>
+> = {
+  gemini: [
+    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', description: 'Rápido e econômico' },
+    { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', description: 'Alta precisão técnica' },
+    { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite', description: 'Geração em lote' },
+  ],
+  claude: [
+    { value: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', description: 'Equilíbrio técnico' },
+    { value: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', description: 'Respostas rápidas' },
+  ],
+  openai: [
+    { value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Rápido e econômico' },
+    { value: 'gpt-4o', label: 'GPT-4o', description: 'Alta precisão' },
+  ],
+};
 
 const KANBAN_COLUMNS: { id: PipelineStage; label: string; subtitle: string; color: string }[] = [
   { id: 'captured', label: '1. Capturados (APIs)', subtitle: 'Busca manual aguardando normalização', color: 'border-zinc-700 bg-zinc-900/60' },
@@ -125,11 +150,20 @@ export default function CatalogoImportacaoPage() {
   const [pipelineItems, setPipelineItems] = useState<PipelineProduct[]>([]);
   const [existingCatalogMpns, setExistingCatalogMpns] = useState<Set<string>>(new Set());
 
-  // Taxonomia do Firestore
+  // Taxonomia do Firestore + Integrações Ativas
+  const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
   const [categories, setCategories] = useState<CatNode[]>([]);
   const [credentials, setCredentials] = useState<Record<string, string>>({});
+  const [enabledAiProviders, setEnabledAiProviders] = useState<AiSource[]>([]);
+  const [integrationsLoaded, setIntegrationsLoaded] = useState(false);
+  const [aiModel, setAiModel] = useState('gemini-2.5-flash');
+  const [defaultAiModels, setDefaultAiModels] = useState<Partial<Record<AiSource, string>>>({});
+  const [catalogAiModels, setCatalogAiModels] = useState<
+    Partial<Record<AiSource, Array<{ value: string; label: string; description?: string }>>>
+  >({});
 
-  // Geração 100% automática via Genkit
+  // Geração automática por Departamento / Categoria
+  const [autoDepartmentId, setAutoDepartmentId] = useState('');
   const [autoCategoryId, setAutoCategoryId] = useState('');
   const [autoCount, setAutoCount] = useState('15');
   const [autoGenerating, setAutoGenerating] = useState(false);
@@ -156,18 +190,31 @@ export default function CatalogoImportacaoPage() {
   useEffect(() => {
     const unsubCat = categoriesRepo.subscribe(
       (docs) => {
+        const deptsMap = new Map<string, string>();
         const cats: CatNode[] = [];
         docs.forEach((d) => {
-          if (d.nodeType !== 'department') {
+          if (d.nodeType === 'department') {
+            deptsMap.set(d.id, String(d.name || 'Departamento'));
+          } else {
+            const deptId = String(d.departmentId || '');
+            const deptName = String(d.departmentName || 'Geral');
+            if (deptId && !deptsMap.has(deptId)) {
+              deptsMap.set(deptId, deptName);
+            }
             cats.push({
               id: d.id,
               name: String(d.name || 'Categoria'),
               slug: String(d.slug || d.id),
-              departmentId: String(d.departmentId || ''),
-              departmentName: String(d.departmentName || 'Geral'),
+              departmentId: deptId,
+              departmentName: deptName,
             });
           }
         });
+        setDepartments(
+          Array.from(deptsMap.entries())
+            .map(([id, name]) => ({ id, name }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        );
         setCategories(cats);
       },
       () => {}
@@ -212,19 +259,62 @@ export default function CatalogoImportacaoPage() {
     });
 
     getDoc(doc(db, 'settings', 'integrations'))
-      .then((snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data() as Record<string, Record<string, Record<string, string>>>;
-        setCredentials({
-          mouserApiKey: d.catalog?.mouser?.apiKey || '',
-          digikeyClientId: d.catalog?.digikey?.clientId || '',
-          digikeyClientSecret: d.catalog?.digikey?.clientSecret || '',
-          geminiApiKey: d.ai?.gemini?.apiKey || '',
-          openaiApiKey: d.ai?.openai?.apiKey || '',
-          claudeApiKey: d.ai?.claude?.apiKey || '',
+      .then(async (snap) => {
+        if (!snap.exists()) {
+          setEnabledAiProviders([]);
+          return;
+        }
+        const d = snap.data() as {
+          catalog?: Record<string, Record<string, unknown>>;
+          ai?: Record<string, Record<string, unknown>>;
+        };
+        const ai = d.ai || {};
+        const activeAis: AiSource[] = [];
+        const defaults: Partial<Record<AiSource, string>> = {};
+        (['gemini', 'claude', 'openai'] as AiSource[]).forEach((prov) => {
+          const cfg = ai[prov];
+          const isEnabled = Boolean(cfg?.enabled);
+          const hasKey = typeof cfg?.apiKey === 'string' && cfg.apiKey.trim().length > 0;
+          if (isEnabled && hasKey) {
+            activeAis.push(prov);
+          }
+          const defMap = cfg?.defaultModels as Record<string, string> | undefined;
+          if (defMap?.products?.trim()) {
+            defaults[prov] = defMap.products.trim();
+          }
         });
+        setEnabledAiProviders(activeAis);
+        setDefaultAiModels(defaults);
+        setCredentials({
+          mouserApiKey: String(d.catalog?.mouser?.apiKey || ''),
+          digikeyClientId: String(d.catalog?.digikey?.clientId || ''),
+          digikeyClientSecret: String(d.catalog?.digikey?.clientSecret || ''),
+          geminiApiKey: String(ai.gemini?.apiKey || ''),
+          openaiApiKey: String(ai.openai?.apiKey || ''),
+          claudeApiKey: String(ai.claude?.apiKey || ''),
+        });
+
+        const catalogEntries = await Promise.all(
+          activeAis.map(async (prov) => {
+            const list = await fetchCatalogModelsForWorkType(prov, 'conversations');
+            const mapped = list.map((m) => ({
+              value: m.model,
+              label: m.displayName || m.model,
+              description: m.description || undefined,
+            }));
+            return [prov, mapped] as const;
+          })
+        );
+        const byProv: Partial<
+          Record<AiSource, Array<{ value: string; label: string; description?: string }>>
+        > = {};
+        for (const [prov, items] of catalogEntries) {
+          if (items.length > 0) byProv[prov] = items;
+        }
+        setCatalogAiModels(byProv);
       })
-      .catch(() => {});
+      .catch(() => setEnabledAiProviders([]))
+      .finally(() => setIntegrationsLoaded(true));
 
     return () => {
       unsubCat();
@@ -232,6 +322,35 @@ export default function CatalogoImportacaoPage() {
       unsubProducts();
     };
   }, []);
+
+  const activeAiOptions = useMemo(
+    () => AI_OPTIONS.filter((opt) => enabledAiProviders.includes(opt.value)),
+    [enabledAiProviders]
+  );
+
+  const activeModelOptions = useMemo(() => {
+    if (engineMode !== 'ai') return [];
+    const prov = source as AiSource;
+    const fromCatalog = catalogAiModels[prov];
+    if (fromCatalog && fromCatalog.length > 0) return fromCatalog;
+    return FALLBACK_AI_MODELS[prov] || FALLBACK_AI_MODELS.gemini;
+  }, [engineMode, source, catalogAiModels]);
+
+  useEffect(() => {
+    if (engineMode !== 'ai' || activeModelOptions.length === 0) return;
+    const prov = source as AiSource;
+    const preferred = defaultAiModels[prov];
+    if (preferred && activeModelOptions.some((m) => m.value === preferred)) {
+      setAiModel(preferred);
+    } else if (!activeModelOptions.some((m) => m.value === aiModel)) {
+      setAiModel(activeModelOptions[0].value);
+    }
+  }, [engineMode, source, activeModelOptions, defaultAiModels, aiModel]);
+
+  const filteredAutoCategories = useMemo(() => {
+    if (!autoDepartmentId) return categories;
+    return categories.filter((c) => c.departmentId === autoDepartmentId);
+  }, [categories, autoDepartmentId]);
 
   // Limpa seleção ao trocar de container
   const handleSwitchContainer = (next: ViewContainer) => {
@@ -241,7 +360,11 @@ export default function CatalogoImportacaoPage() {
 
   const handleEngineSwitch = (mode: EngineMode) => {
     setEngineMode(mode);
-    setSource(mode === 'manual' ? 'mouser' : 'gemini');
+    if (mode === 'manual') {
+      setSource('mouser');
+    } else {
+      setSource(enabledAiProviders[0] || ('gemini' as ImportSource));
+    }
   };
 
   const findTaxonomyMatch = (item: ImportProductCandidate) => {
@@ -260,8 +383,23 @@ export default function CatalogoImportacaoPage() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (engineMode === 'ai') {
+      if (enabledAiProviders.length === 0 || !enabledAiProviders.includes(source as AiSource)) {
+        toast.error('Ative e configure uma integração de IA em Integrações & APIs antes de usar o modo Automatizado.');
+        return;
+      }
+      if (!query.trim() && (autoCategoryId || autoDepartmentId)) {
+        await handleAutoGenerateBatch();
+        return;
+      }
+    }
+
     if (!query.trim()) {
-      toast.error('Digite um Part Number (MPN), modelo ou descrição.');
+      toast.error(
+        engineMode === 'manual'
+          ? 'Digite um Part Number (MPN), modelo ou descrição.'
+          : 'Descreva o produto que deseja buscar com IA ou selecione departamento/categoria para gerar em lote.'
+      );
       return;
     }
     setLoading(true);
@@ -271,7 +409,13 @@ export default function CatalogoImportacaoPage() {
       const res = await fetch('/api/catalogo/import-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: query.trim(), engineMode, source, credentials }),
+        body: JSON.stringify({
+          query: query.trim(),
+          engineMode,
+          source,
+          model: engineMode === 'ai' ? aiModel : undefined,
+          credentials,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erro ao consultar');
@@ -365,12 +509,22 @@ export default function CatalogoImportacaoPage() {
   };
 
   const handleAutoGenerateBatch = async () => {
-    if (!autoCategoryId) {
-      toast.error('Selecione uma categoria para gerar o lote automático.');
+    const cat = autoCategoryId ? categories.find((c) => c.id === autoCategoryId) : undefined;
+    const dept = autoDepartmentId
+      ? departments.find((d) => d.id === autoDepartmentId)
+      : cat
+        ? { id: cat.departmentId, name: cat.departmentName }
+        : undefined;
+
+    if (!cat && !dept) {
+      toast.error('Selecione um departamento ou categoria para gerar o lote automático.');
       return;
     }
-    const cat = categories.find((c) => c.id === autoCategoryId);
-    if (!cat) return;
+
+    const targetDeptId = cat?.departmentId || dept?.id || '';
+    const targetDeptName = cat?.departmentName || dept?.name || 'Geral';
+    const targetCatId = cat?.id || '';
+    const targetCatName = cat?.name || targetDeptName;
 
     setAutoGenerating(true);
     try {
@@ -381,9 +535,10 @@ export default function CatalogoImportacaoPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          departmentName: cat.departmentName,
-          categoryName: cat.name,
+          departmentName: targetDeptName,
+          categoryName: targetCatName,
           count: Number(autoCount) || 15,
+          model: aiModel,
           existingMpns,
         }),
       });
@@ -422,10 +577,10 @@ export default function CatalogoImportacaoPage() {
             engineMode: 'ai',
             pipelineStage: 'review',
             status: 'draft',
-            departmentId: cat.departmentId,
-            departmentName: cat.departmentName,
-            categoryId: cat.id,
-            categoryName: cat.name,
+            departmentId: targetDeptId,
+            departmentName: targetDeptName,
+            categoryId: targetCatId,
+            categoryName: cat ? cat.name : 'Sem categoria',
             specs: item.specs || {},
             updatedAt: serverTimestamp(),
           },
@@ -591,8 +746,15 @@ export default function CatalogoImportacaoPage() {
       title="Importação de Produtos"
       subtitle="Busque via APIs ou IA, organize no Kanban e edite atributos em massa"
     >
+      <div
+        className={cn(
+          viewContainer === 'kanban'
+            ? 'h-[calc(100dvh-148px)] flex flex-col overflow-hidden'
+            : ''
+        )}
+      >
       {/* Barra Superior: Switch de Container + Contadores */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 mb-4 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3">
         <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
           <button
             type="button"
@@ -646,7 +808,7 @@ export default function CatalogoImportacaoPage() {
 
       {/* Barra Flutuante de Ações em Massa */}
       {selectedIds.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 bg-red-600/10 border border-red-600/30 rounded-2xl px-4 py-3">
+        <div className="shrink-0 mb-4 flex flex-wrap items-center justify-between gap-3 bg-red-600/10 border border-red-600/30 rounded-2xl px-4 py-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-red-300">
             <CheckSquare className="w-4 h-4" />
             {selectedIds.length} produto(s) selecionado(s)
@@ -693,7 +855,7 @@ export default function CatalogoImportacaoPage() {
         </div>
       )}
 
-      {/* CONTAINER 1: BUSCA (APIs MANUAIS OU IA) */}
+      {/* CONTAINER 1: BUSCA UNIFICADA (MANUAL OU AUTOMATIZADO COM IA ATIVA) */}
       {viewContainer === 'search' && (
         <div className="space-y-5">
           <form
@@ -701,13 +863,13 @@ export default function CatalogoImportacaoPage() {
             className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Switch Manual vs IA */}
+              {/* Switch Manual vs Automatizado */}
               <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
                 <button
                   type="button"
                   onClick={() => handleEngineSwitch('manual')}
                   className={cn(
-                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                     engineMode === 'manual' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
                   )}
                 >
@@ -718,103 +880,184 @@ export default function CatalogoImportacaoPage() {
                   type="button"
                   onClick={() => handleEngineSwitch('ai')}
                   className={cn(
-                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
-                    engineMode === 'ai' ? 'bg-red-600/20 text-red-300' : 'text-zinc-500 hover:text-zinc-300'
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                    engineMode === 'ai' ? 'bg-[#9b111e] text-white' : 'text-zinc-500 hover:text-zinc-300'
                   )}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Automatizado
+                  Automatizado (IA)
                 </button>
               </div>
 
               <div className="w-64">
-                <SelectDropdown
-                  value={source}
-                  onChange={(v) => setSource(v as ImportSource)}
-                  options={engineMode === 'manual' ? MANUAL_OPTIONS : AI_OPTIONS}
-                  className="w-full"
-                  buttonClassName="w-full min-w-0 normal-case font-medium"
-                />
+                {engineMode === 'manual' ? (
+                  <SelectDropdown
+                    value={source}
+                    onChange={(v) => setSource(v as ImportSource)}
+                    options={MANUAL_OPTIONS}
+                    className="w-full"
+                    buttonClassName="w-full min-w-0 normal-case font-medium"
+                  />
+                ) : activeAiOptions.length > 0 ? (
+                  <SelectDropdown
+                    value={source}
+                    onChange={(v) => setSource(v as ImportSource)}
+                    options={activeAiOptions}
+                    className="w-full"
+                    buttonClassName="w-full min-w-0 normal-case font-medium"
+                  />
+                ) : (
+                  <Link
+                    href="/integracoes"
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-red-600/35 bg-red-600/10 text-xs font-semibold"
+                  >
+                    <span>
+                      {integrationsLoaded ? 'Nenhuma IA ativada' : 'Verificando integrações...'}
+                    </span>
+                    <Settings className="w-3.5 h-3.5 shrink-0" />
+                  </Link>
+                )}
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={
-                  engineMode === 'manual'
-                    ? 'Ex: E2B-M12KS04-M1-B1, 6ES7214-1AG40-0XB0...'
-                    : 'Ex: Gere 10 sensores indutivos M12 24VDC PNP IP67 reais da Omron/Sick...'
-                }
-                className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                Buscar
-              </button>
-            </div>
-          </form>
-
-          {engineMode === 'ai' && (
-            <div className="bg-red-600/5 border border-red-600/25 rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-xs font-bold text-red-300 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Geração 100% Automática em Massa (Genkit + Gemini)
-                  </h3>
-                  <p className="text-[11px] text-zinc-400">
-                    Escolha a categoria e a quantidade: a IA gera produtos reais, padroniza os atributos e envia direto para a Etapa 3 (Revisão).
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-1 min-w-[240px]">
-                  <SelectDropdown
-                    value={autoCategoryId}
-                    searchable
-                    placeholder="Selecione a categoria de destino..."
-                    onChange={setAutoCategoryId}
-                    className="w-full"
-                    buttonClassName="w-full min-w-0 normal-case font-medium"
-                    options={categories.map((c) => ({
-                      value: c.id,
-                      label: `${c.departmentName} › ${c.name}`,
-                    }))}
-                  />
-                </div>
-                <div className="w-36">
-                  <SelectDropdown
-                    value={autoCount}
-                    onChange={setAutoCount}
-                    className="w-full"
-                    buttonClassName="w-full min-w-0 normal-case font-medium"
-                    options={[
-                      { value: '10', label: '10 produtos' },
-                      { value: '15', label: '15 produtos' },
-                      { value: '20', label: '20 produtos' },
-                      { value: '30', label: '30 produtos' },
-                    ]}
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={autoGenerating || !autoCategoryId}
-                  onClick={handleAutoGenerateBatch}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
+            {engineMode === 'ai' && integrationsLoaded && activeAiOptions.length === 0 && (
+              <div className="rounded-xl border border-red-600/30 bg-red-600/10 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  Nenhuma integração de IA está ativada e configurada. Ative uma IA para liberar a busca automatizada.
+                </span>
+                <Link
+                  href="/integracoes"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-[11px] font-bold"
                 >
-                  {autoGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  {autoGenerating ? 'Gerando lote...' : 'Gerar Lote Automático'}
+                  <Settings className="w-3 h-3" />
+                  Ativar em Integrações
+                </Link>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={
+                    engineMode === 'manual'
+                      ? 'Ex: E2B-M12KS04-M1-B1, 6ES7214-1AG40-0XB0...'
+                      : 'Descreva o produto ou modelo (ou deixe vazio e escolha departamento/categoria abaixo)...'
+                  }
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600"
+                />
+                {engineMode === 'ai' && activeAiOptions.length > 0 && (
+                  <div className="w-full sm:w-56 shrink-0">
+                    <SelectDropdown
+                      value={aiModel}
+                      onChange={setAiModel}
+                      options={activeModelOptions}
+                      placeholder="Modelo de IA..."
+                      sectionLabel="Modelo de IA"
+                      className="w-full"
+                      buttonClassName="w-full min-w-0 h-[42px] normal-case font-medium"
+                    />
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={
+                    loading ||
+                    autoGenerating ||
+                    (engineMode === 'ai' && activeAiOptions.length === 0)
+                  }
+                  className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+                >
+                  {loading || autoGenerating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : engineMode === 'ai' ? (
+                    <Sparkles className="w-4 h-4" />
+                  ) : (
+                    <Search className="w-4 h-4" />
+                  )}
+                  {engineMode === 'ai'
+                    ? autoGenerating
+                      ? 'Gerando com IA...'
+                      : !query.trim() && (autoCategoryId || autoDepartmentId)
+                        ? 'Gerar Lote com IA'
+                        : 'Buscar com IA'
+                    : 'Buscar'}
                 </button>
               </div>
+
+              {engineMode === 'ai' && activeAiOptions.length > 0 && (
+                <div className="pt-2 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <div className="sm:col-span-5">
+                    <SelectDropdown
+                      value={autoDepartmentId}
+                      searchable
+                      placeholder="Departamento (opcional)..."
+                      sectionLabel="Departamentos"
+                      onChange={(deptId) => {
+                        setAutoDepartmentId(deptId);
+                        if (deptId && autoCategoryId) {
+                          const match = categories.find((c) => c.id === autoCategoryId);
+                          if (match && match.departmentId !== deptId) {
+                            setAutoCategoryId('');
+                          }
+                        }
+                      }}
+                      className="w-full"
+                      buttonClassName="w-full min-w-0 normal-case font-medium"
+                      options={[
+                        { value: '', label: 'Todos os Departamentos' },
+                        ...departments.map((d) => ({
+                          value: d.id,
+                          label: d.name,
+                        })),
+                      ]}
+                    />
+                  </div>
+                  <div className="sm:col-span-5">
+                    <SelectDropdown
+                      value={autoCategoryId}
+                      searchable
+                      placeholder="Categoria (opcional)..."
+                      sectionLabel="Categorias"
+                      onChange={(catId) => {
+                        setAutoCategoryId(catId);
+                        if (catId && !autoDepartmentId) {
+                          const cat = categories.find((c) => c.id === catId);
+                          if (cat?.departmentId) setAutoDepartmentId(cat.departmentId);
+                        }
+                      }}
+                      className="w-full"
+                      buttonClassName="w-full min-w-0 normal-case font-medium"
+                      options={[
+                        { value: '', label: 'Todas as Categorias' },
+                        ...filteredAutoCategories.map((c) => ({
+                          value: c.id,
+                          label: c.name,
+                          description: autoDepartmentId ? undefined : c.departmentName,
+                        })),
+                      ]}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <SelectDropdown
+                      value={autoCount}
+                      onChange={setAutoCount}
+                      className="w-full"
+                      buttonClassName="w-full min-w-0 normal-case font-medium"
+                      options={[
+                        { value: '10', label: '10 produtos' },
+                        { value: '15', label: '15 produtos' },
+                        { value: '20', label: '20 produtos' },
+                        { value: '30', label: '30 produtos' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          </form>
 
           {warnings.length > 0 && (
             <div className="bg-red-600/10 border border-red-600/30 rounded-xl p-3 text-xs text-red-300 flex items-start gap-2">
@@ -877,16 +1120,16 @@ export default function CatalogoImportacaoPage() {
         </div>
       )}
 
-      {/* CONTAINER 2: KANBAN DE PIPELINE (LISTA HORIZONTAL FULL-HEIGHT COM SCROLL) */}
+      {/* CONTAINER 2: KANBAN DE PIPELINE (SCROLL HORIZONTAL VISÍVEL E SCROLL SÓ INTERNO NAS COLUNAS) */}
       {viewContainer === 'kanban' && (
-        <div className="flex flex-row gap-4 overflow-x-auto pb-2 items-stretch h-[calc(100vh-190px)] min-h-[460px]">
+        <div className="flex-1 min-h-0 flex flex-row gap-4 overflow-x-auto overflow-y-hidden pb-2 items-stretch">
           {KANBAN_COLUMNS.map((col, colIdx) => {
             const colItems = pipelineItems.filter((p) => p.pipelineStage === col.id);
             return (
               <div
                 key={col.id}
                 className={cn(
-                  'min-w-[310px] flex-1 basis-[310px] shrink-0 rounded-2xl border p-3 flex flex-col gap-3 h-full',
+                  'min-w-[300px] flex-1 basis-[300px] shrink-0 rounded-2xl border p-3 flex flex-col gap-2.5 h-full min-h-0',
                   col.color
                 )}
               >
@@ -900,7 +1143,7 @@ export default function CatalogoImportacaoPage() {
                   </span>
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <div className="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1">
                   {colItems.map((item) => {
                     const selected = selectedIds.includes(item.id);
                     return (
@@ -1116,6 +1359,7 @@ export default function CatalogoImportacaoPage() {
           </div>
         </div>
       )}
+      </div>
 
       {/* DRAWER DE AÇÕES EM MASSA (ATRIBUTOS, CATEGORIA, ETAPA E PUBLICAÇÃO) */}
       <SideDrawer

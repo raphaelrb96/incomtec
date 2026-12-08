@@ -136,8 +136,8 @@ export function MediaLibraryModal({
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border',
                 subPanel === 'ai'
-                  ? 'bg-gradient-to-r from-red-600 to-orange-500 text-zinc-950 border-red-400 shadow-lg shadow-red-600/20'
-                  : 'bg-red-600/10 text-red-300 border-red-600/30 hover:bg-red-600/20'
+                  ? 'bg-[#9b111e] hover:bg-[#7d0d18] text-white border-[#7d0d18] shadow-md shadow-[#9b111e]/25'
+                  : 'bg-red-600/10 text-zinc-900 dark:text-red-300 border-red-600/30 hover:bg-red-600/20'
               )}
             >
               <Sparkles className="w-3.5 h-3.5" />
