@@ -26,6 +26,8 @@ import {
   FolderOpen,
   ChevronDown,
   Loader2,
+  CheckSquare,
+  Trash2,
 } from 'lucide-react';
 import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -525,113 +527,113 @@ export default function ProductsCatalogPage() {
         });
       } else {
         rows.forEach((row) => {
-        const skuVal = (row.sku || '').trim();
-        const partVal = (row.partNumber || skuVal).trim();
-        const nameVal = (row.name || '').trim();
-        const brandVal = (row.manufacturerName || row.manufacturer || '').trim();
-        const deptNameVal = (row.departmentName || '').trim();
-        const catNameVal = (row.categoryName || '').trim();
-        const basePriceNum = Number(String(row.basePrice || '0').replace(',', '.')) || 0;
+          const skuVal = (row.sku || '').trim();
+          const partVal = (row.partNumber || skuVal).trim();
+          const nameVal = (row.name || '').trim();
+          const brandVal = (row.manufacturerName || row.manufacturer || '').trim();
+          const deptNameVal = (row.departmentName || '').trim();
+          const catNameVal = (row.categoryName || '').trim();
+          const basePriceNum = Number(String(row.basePrice || '0').replace(',', '.')) || 0;
 
-        if (!skuVal || !partVal || !nameVal || !brandVal) {
-          skipped += 1;
-          return;
-        }
+          if (!skuVal || !partVal || !nameVal || !brandVal) {
+            skipped += 1;
+            return;
+          }
 
-        const matchedDept = departments.find(
-          (d) => d.name.toLowerCase() === deptNameVal.toLowerCase()
-        );
-        const matchedCat = allCategories.find(
-          (c) => !c.isDept && c.name.toLowerCase() === catNameVal.toLowerCase()
-        );
-        const matchedBrand = registeredBrands.find(
-          (b) => b.name.toLowerCase() === brandVal.toLowerCase()
-        );
+          const matchedDept = departments.find(
+            (d) => d.name.toLowerCase() === deptNameVal.toLowerCase()
+          );
+          const matchedCat = allCategories.find(
+            (c) => !c.isDept && c.name.toLowerCase() === catNameVal.toLowerCase()
+          );
+          const matchedBrand = registeredBrands.find(
+            (b) => b.name.toLowerCase() === brandVal.toLowerCase()
+          );
 
-        const slug = `${partVal}-${nameVal}`
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '');
+          const slug = `${partVal}-${nameVal}`
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
 
-        const specs = (row.specifications || '')
-          .split(';')
-          .map((pair) => pair.trim())
-          .filter(Boolean)
-          .map((pair) => {
-            const [sName, ...rest] = pair.split(':');
-            return {
-              name: (sName || '').trim(),
-              value: rest.join(':').trim(),
-              unit: '',
-              isFilterable: true,
-            };
-          })
-          .filter((s) => s.name);
-
-        const tiers = (row.tierPrices || '')
-          .split('|')
-          .map((pair) => pair.trim())
-          .filter(Boolean)
-          .map((pair) => {
-            const [qtyStr, priceStr] = pair.split(':');
-            return {
-              minQuantity: Number(qtyStr) || 1,
-              unitPrice: Number(String(priceStr || '0').replace(',', '.')) || 0,
-            };
-          })
-          .filter((t) => t.minQuantity > 0 && t.unitPrice > 0);
-
-        const stockNum = Number(row.stockAvailable || 0) || 0;
-        const imgUrl = (row.imageUrl || '').trim();
-
-        validPayloads.push({
-          sku: skuVal,
-          partNumber: partVal,
-          partNumberNormalized: partVal.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(),
-          name: nameVal,
-          slug,
-          manufacturerId: matchedBrand?.id || '',
-          manufacturerName: matchedBrand?.name || brandVal,
-          departmentId: matchedDept?.id || 'geral',
-          departmentName: matchedDept?.name || deptNameVal || 'Geral',
-          categoryId: matchedCat?.id || 'geral',
-          categoryName: matchedCat?.name || catNameVal || 'Geral',
-          basePrice: basePriceNum,
-          price: basePriceNum,
-          condition: row.condition || 'new',
-          status: row.status || 'published',
-          ncm: (row.ncm || '').trim(),
-          ean: (row.ean || '').trim(),
-          originCountry: (row.originCountry || 'Brasil').trim(),
-          moq: Number(row.moq || 1) || 1,
-          orderMultiple: Number(row.orderMultiple || 1) || 1,
-          requiresQuoteOnly: String(row.requiresQuoteOnly).toLowerCase() === 'true',
-          tierPrices: tiers,
-          stockAvailable: stockNum,
-          stockQuantity: stockNum,
-          minStock: Number(row.minStock || 0) || 0,
-          leadTimeDays: Number(row.leadTimeDays || 3) || 3,
-          weightKg: Number(String(row.weightKg || '0').replace(',', '.')) || 0,
-          shortDescription: (row.shortDescription || '').trim(),
-          description: (row.description || '').trim(),
-          imageUrl: imgUrl,
-          thumbnailUrl: imgUrl,
-          images: imgUrl ? [imgUrl] : [],
-          datasheetUrl: (row.datasheetUrl || '').trim(),
-          hasDatasheet: Boolean((row.datasheetUrl || '').trim()),
-          specifications: specs,
-          relatedProductSkus: (row.relatedProductSkus || '')
+          const specs = (row.specifications || '')
             .split(';')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          crossReferenceSkus: (row.crossReferenceSkus || '')
-            .split(';')
-            .map((s) => s.trim())
-            .filter(Boolean),
+            .map((pair) => pair.trim())
+            .filter(Boolean)
+            .map((pair) => {
+              const [sName, ...rest] = pair.split(':');
+              return {
+                name: (sName || '').trim(),
+                value: rest.join(':').trim(),
+                unit: '',
+                isFilterable: true,
+              };
+            })
+            .filter((s) => s.name);
+
+          const tiers = (row.tierPrices || '')
+            .split('|')
+            .map((pair) => pair.trim())
+            .filter(Boolean)
+            .map((pair) => {
+              const [qtyStr, priceStr] = pair.split(':');
+              return {
+                minQuantity: Number(qtyStr) || 1,
+                unitPrice: Number(String(priceStr || '0').replace(',', '.')) || 0,
+              };
+            })
+            .filter((t) => t.minQuantity > 0 && t.unitPrice > 0);
+
+          const stockNum = Number(row.stockAvailable || 0) || 0;
+          const imgUrl = (row.imageUrl || '').trim();
+
+          validPayloads.push({
+            sku: skuVal,
+            partNumber: partVal,
+            partNumberNormalized: partVal.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(),
+            name: nameVal,
+            slug,
+            manufacturerId: matchedBrand?.id || '',
+            manufacturerName: matchedBrand?.name || brandVal,
+            departmentId: matchedDept?.id || 'geral',
+            departmentName: matchedDept?.name || deptNameVal || 'Geral',
+            categoryId: matchedCat?.id || 'geral',
+            categoryName: matchedCat?.name || catNameVal || 'Geral',
+            basePrice: basePriceNum,
+            price: basePriceNum,
+            condition: row.condition || 'new',
+            status: row.status || 'published',
+            ncm: (row.ncm || '').trim(),
+            ean: (row.ean || '').trim(),
+            originCountry: (row.originCountry || 'Brasil').trim(),
+            moq: Number(row.moq || 1) || 1,
+            orderMultiple: Number(row.orderMultiple || 1) || 1,
+            requiresQuoteOnly: String(row.requiresQuoteOnly).toLowerCase() === 'true',
+            tierPrices: tiers,
+            stockAvailable: stockNum,
+            stockQuantity: stockNum,
+            minStock: Number(row.minStock || 0) || 0,
+            leadTimeDays: Number(row.leadTimeDays || 3) || 3,
+            weightKg: Number(String(row.weightKg || '0').replace(',', '.')) || 0,
+            shortDescription: (row.shortDescription || '').trim(),
+            description: (row.description || '').trim(),
+            imageUrl: imgUrl,
+            thumbnailUrl: imgUrl,
+            images: imgUrl ? [imgUrl] : [],
+            datasheetUrl: (row.datasheetUrl || '').trim(),
+            hasDatasheet: Boolean((row.datasheetUrl || '').trim()),
+            specifications: specs,
+            relatedProductSkus: (row.relatedProductSkus || '')
+              .split(';')
+              .map((s) => s.trim())
+              .filter(Boolean),
+            crossReferenceSkus: (row.crossReferenceSkus || '')
+              .split(';')
+              .map((s) => s.trim())
+              .filter(Boolean),
+          });
         });
-      });
       }
 
       if (validPayloads.length === 0) {
@@ -703,7 +705,7 @@ export default function ProductsCatalogPage() {
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
+            className="hidden items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5 text-red-400" />
             <span className="hidden sm:inline">Importar Planilha</span>
@@ -901,6 +903,74 @@ export default function ProductsCatalogPage() {
                 { value: 'archived', label: 'Arquivado' },
               ]}
             />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800/80">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition"
+              >
+                <CheckSquare className="w-3.5 h-3.5 text-amber-400" />
+                {filteredProducts.length > 0 &&
+                  filteredProducts.every((p) => selectedIds.includes(p.id))
+                  ? 'Desmarcar Todos'
+                  : `Selecionar Todos (${filteredProducts.length})`}
+              </button>
+
+              {selectedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!confirm(`Apagar ${selectedIds.length} produto(s) selecionado(s)?`)) return;
+                    try {
+                      for (const id of selectedIds) {
+                        await productsRepo.remove(id);
+                      }
+                      toast.success(`${selectedIds.length} produto(s) apagado(s)!`);
+                      setSelectedIds([]);
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'Erro ao apagar produtos');
+                    }
+                  }}
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/25 transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Apagar Selecionados ({selectedIds.length})
+                </button>
+              )}
+
+              {products.some((p) => p.status === 'draft') && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const drafts = products.filter((p) => p.status === 'draft');
+                    if (!confirm(`Apagar TODOS os ${drafts.length} rascunho(s) do catálogo?`)) return;
+                    try {
+                      for (const d of drafts) {
+                        await productsRepo.remove(d.id);
+                      }
+                      toast.success(`${drafts.length} rascunho(s) apagado(s)!`);
+                      setSelectedIds([]);
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'Erro ao apagar rascunhos');
+                    }
+                  }}
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/10 transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Apagar Todos os Rascunhos ({products.filter((p) => p.status === 'draft').length})
+                </button>
+              )}
+            </div>
+
+            <Link
+              href="/catalogo/importacao"
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition"
+            >
+              Importar Planilha / IA na Esteira →
+            </Link>
           </div>
         </section>
 
