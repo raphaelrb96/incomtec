@@ -187,6 +187,8 @@ export default function CatalogoImportacaoPage() {
   const [editManufacturer, setEditManufacturer] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editDeptId, setEditDeptId] = useState('');
+  const [editCatId, setEditCatId] = useState('');
   const [editSpecs, setEditSpecs] = useState<Array<{ key: string; value: string }>>([]);
   const [savingEdit, setSavingEdit] = useState(false);
   const [bulkStatus, setBulkStatus] = useState<'draft' | 'published' | 'quote_only'>('draft');
@@ -1206,10 +1208,23 @@ export default function CatalogoImportacaoPage() {
                             </span>
                           </div>
 
-                          <p className="text-xs font-semibold text-zinc-100 line-clamp-2">{item.title}</p>
-                          <p className="text-[11px] text-zinc-500 truncate">
-                            {item.departmentName} › {item.categoryName}
-                          </p>
+                          <div className="flex items-start gap-2.5">
+                            {item.imageUrl ? (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.title}
+                                className="h-10 w-10 shrink-0 rounded-lg border border-zinc-800 object-cover bg-zinc-900"
+                              />
+                            ) : null}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-zinc-100 line-clamp-2">
+                                {item.title}
+                              </p>
+                              <p className="text-[11px] text-zinc-500 truncate">
+                                {item.departmentName} › {item.categoryName}
+                              </p>
+                            </div>
+                          </div>
 
                           <div
                             className="flex items-center justify-between pt-1 border-t border-zinc-900"
@@ -1219,12 +1234,34 @@ export default function CatalogoImportacaoPage() {
                               type="button"
                               disabled={colIdx === 0}
                               onClick={() => handleMoveStage(item.id, KANBAN_COLUMNS[colIdx - 1].id)}
-                              className="p-1 rounded hover:bg-zinc-800 text-zinc-400 disabled:opacity-20"
+                              className="cursor-pointer p-1 rounded hover:bg-zinc-800 text-zinc-400 disabled:opacity-20"
                               title="Voltar etapa"
                             >
                               <ArrowLeft className="w-3.5 h-3.5" />
                             </button>
-                            <span className="text-[10px] text-zinc-500">{item.manufacturer}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingItem(item);
+                                setEditTitle(item.title || '');
+                                setEditMpn(item.mpn || '');
+                                setEditManufacturer(item.manufacturer || '');
+                                setEditPrice(item.price !== undefined ? String(item.price) : '');
+                                setEditDescription(item.description || '');
+                                setEditDeptId(item.departmentId || '');
+                                setEditCatId(item.categoryId || '');
+                                setEditSpecs(
+                                  Object.entries(item.specs || {}).map(([key, value]) => ({
+                                    key,
+                                    value: String(value),
+                                  }))
+                                );
+                              }}
+                              className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:text-amber-300 transition"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              Editar
+                            </button>
                             <button
                               type="button"
                               disabled={colIdx === KANBAN_COLUMNS.length - 1}
@@ -1546,10 +1583,22 @@ export default function CatalogoImportacaoPage() {
                   for (const row of editSpecs) {
                     if (row.key.trim()) specsObj[row.key.trim()] = row.value.trim();
                   }
+                  const deptName =
+                    departments.find((d) => d.id === editDeptId)?.name ||
+                    editingItem.departmentName ||
+                    'Geral';
+                  const catName =
+                    categories.find((c) => c.id === editCatId)?.name ||
+                    editingItem.categoryName ||
+                    'Sem categoria';
                   await updateDoc(doc(db, 'import_pipeline', editingItem.id), {
                     title: editTitle.trim(),
                     mpn: editMpn.trim(),
                     manufacturer: editManufacturer.trim(),
+                    departmentId: editDeptId,
+                    departmentName: deptName,
+                    categoryId: editCatId,
+                    categoryName: catName,
                     ...(editPrice !== '' ? { price: Number(editPrice) || 0 } : {}),
                     description: editDescription.trim(),
                     specs: specsObj,
@@ -1598,6 +1647,38 @@ export default function CatalogoImportacaoPage() {
                 value={editManufacturer}
                 onChange={(e) => setEditManufacturer(e.target.value)}
                 className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-zinc-100 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block font-semibold text-zinc-300">Departamento</label>
+              <SelectDropdown
+                value={editDeptId}
+                onChange={(next) => {
+                  setEditDeptId(next);
+                  setEditCatId('');
+                }}
+                placeholder="Geral"
+                options={[
+                  { value: '', label: 'Geral' },
+                  ...departments.map((d) => ({ value: d.id, label: d.name })),
+                ]}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-semibold text-zinc-300">Categoria</label>
+              <SelectDropdown
+                value={editCatId}
+                onChange={setEditCatId}
+                placeholder="Sem categoria"
+                options={[
+                  { value: '', label: 'Sem categoria' },
+                  ...categories
+                    .filter((c) => !editDeptId || c.departmentId === editDeptId)
+                    .map((c) => ({ value: c.id, label: c.name })),
+                ]}
               />
             </div>
           </div>
