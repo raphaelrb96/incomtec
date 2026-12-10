@@ -22,6 +22,7 @@ export const COLLECTIONS = {
   SETTINGS: 'settings',
   AI_USAGE_LOGS: 'aiUsageLogs',
   AI_PRICING_CATALOG: 'aiPricingCatalog',
+  AI_CATEGORY_PLANS: 'ai_category_plans',
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

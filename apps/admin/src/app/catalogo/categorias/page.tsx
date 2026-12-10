@@ -92,6 +92,7 @@ export default function CategoriesAndAttributesPage() {
   const [categories, setCategories] = useState<CatNode[]>([]);
   const [expandedDeptIds, setExpandedDeptIds] = useState<string[]>([]);
   const [treeSearch, setTreeSearch] = useState('');
+  const [sectionFilter, setSectionFilter] = useState('');
 
   // Seleção atual (Departamento ou Categoria)
   const [selectedNode, setSelectedNode] = useState<
@@ -197,12 +198,20 @@ export default function CategoriesAndAttributesPage() {
     return categories.find((c) => c.id === selectedNode.id) ?? null;
   }, [selectedNode, categories]);
 
+  const sections = useMemo(
+    () => Array.from(new Set(departments.map((d) => d.sectionType).filter(Boolean))).sort(),
+    [departments]
+  );
+
   const filteredDepartments = useMemo(() => {
     const term = treeSearch.trim().toLowerCase();
-    if (!term) return departments;
     return departments.filter((d) => {
+      if (sectionFilter && d.sectionType !== sectionFilter) return false;
+      if (!term) return true;
       const deptMatch =
-        d.name.toLowerCase().includes(term) || d.code.toLowerCase().includes(term);
+        d.name.toLowerCase().includes(term) ||
+        d.code.toLowerCase().includes(term) ||
+        d.sectionType.toLowerCase().includes(term);
       const hasMatchingCat = categories.some(
         (c) =>
           c.departmentId === d.id &&
@@ -210,7 +219,7 @@ export default function CategoriesAndAttributesPage() {
       );
       return deptMatch || hasMatchingCat;
     });
-  }, [departments, categories, treeSearch]);
+  }, [departments, categories, treeSearch, sectionFilter]);
 
   const [mobileView, setMobileView] = useState<'list' | 'editor'>('list');
   const treePanelRef = useRef<HTMLDivElement>(null);
@@ -447,6 +456,20 @@ export default function CategoriesAndAttributesPage() {
                   <span className="text-[10px] font-mono text-zinc-400">
                     {categories.length} categorias
                   </span>
+                </div>
+                <div className="mb-2">
+                  <SelectDropdown
+                    value={sectionFilter}
+                    searchable
+                    placeholder={`Todas as Sessões (${departments.length})`}
+                    onChange={setSectionFilter}
+                    className="w-full"
+                    buttonClassName="w-full min-w-0 normal-case font-medium"
+                    options={[
+                      { value: '', label: `Todas as Sessões (${departments.length})` },
+                      ...sections.map((sec) => ({ value: sec, label: sec })),
+                    ]}
+                  />
                 </div>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />

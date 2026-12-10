@@ -39,6 +39,7 @@ interface InteractionsResponse {
 
 function extractProductsJson(data: InteractionsResponse): {
   products: GeneratedProductItem[];
+  fallbackImageUrl?: string;
   rawText: string;
 } {
   const candidates: string[] = [];
@@ -88,7 +89,12 @@ function extractProductsJson(data: InteractionsResponse): {
       if (firstBrace !== -1 && lastBrace > firstBrace) {
         const obj = JSON.parse(raw.slice(firstBrace, lastBrace + 1).replace(/,\s*([}\]])/g, '$1'));
         if (Array.isArray(obj?.products) && obj.products.length > 0) {
-          return { products: obj.products, rawText: candidates[i] };
+          return {
+            products: obj.products,
+            fallbackImageUrl:
+              typeof obj.fallbackImageUrl === 'string' ? obj.fallbackImageUrl : undefined,
+            rawText: candidates[i],
+          };
         }
       }
     } catch {
@@ -112,6 +118,11 @@ export async function POST(req: Request) {
     const {
       departmentName = 'Automação Industrial',
       categoryName = 'Sensores',
+      brandName = '',
+      subcategoryName = '',
+      subcollectionName = '',
+      batchTitle = '',
+      keywords = [],
       attributeTemplates = [],
       count = 15,
       existingMpns = [],
@@ -119,6 +130,11 @@ export async function POST(req: Request) {
     } = body as {
       departmentName?: string;
       categoryName?: string;
+      brandName?: string;
+      subcategoryName?: string;
+      subcollectionName?: string;
+      batchTitle?: string;
+      keywords?: string[];
       attributeTemplates?: Array<{ code: string; name: string; unit?: string }>;
       count?: number;
       existingMpns?: string[];
@@ -146,25 +162,41 @@ export async function POST(req: Request) {
           .map((a) => `- ${a.code} (${a.name}${a.unit ? `, unidade: ${a.unit}` : ''})`)
           .join('\n')
       : '- tensao_operacao (Tensão de Operação, V)\n- encapsulamento (Encapsulamento)';
-    const avoidList = existingMpns.slice(0, 50).join(', ');
+    const avoidList = existingMpns.slice(0, 80).join(', ');
+    const cleanBrandName = typeof brandName === 'string' ? brandName.trim() : '';
+    const granularLines = [
+      cleanBrandName ? `- Marca / Fabricante Obrigatória: ${cleanBrandName}` : '',
+      subcategoryName ? `- Subcategoria: ${subcategoryName}` : '',
+      subcollectionName ? `- Subcoleção: ${subcollectionName}` : '',
+      batchTitle ? `- Lote / Recorte Específico: ${batchTitle}` : '',
+      keywords.length > 0 ? `- Palavras-chave técnicas obrigatórias: ${keywords.join(', ')}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const manufacturerRule = cleanBrandName
+      ? `1. Use APENAS Part Numbers (MPN) reais e produtos comerciais da marca/fabricante "${cleanBrandName}" compatíveis com a subcategoria e subcoleção solicitadas.`
+      : `1. Use APENAS Part Numbers (MPN) e marcas/fabricantes reais líderes de mercado (ex: Siemens, Schneider Electric, WEG, Omron, Sick, Mean Well, Phoenix Contact, Amphenol, Neutrik, Molex, TE Connectivity).`;
 
     const prompt = `Você é um engenheiro especialista em catálogo B2B industrial e eletrônico (INCOMTEC).
 Pesquise na web e gere uma lista de ${safeCount} produtos REAIS e comerciais de mercado para:
 - Departamento: ${departmentName}
-- Categoria: ${categoryName}
+- Categoria: ${categoryName}${granularLines ? `\n${granularLines}` : ''}
 
 Regras obrigatórias:
-1. Use APENAS Part Numbers (MPN) e marcas/fabricantes reais líderes de mercado (ex: Siemens, Schneider Electric, WEG, Omron, Sick, Mean Well, Phoenix Contact, Amphenol, Neutrik, Molex, TE Connectivity).
+${manufacturerRule}
 2. Título ("title") e descrição ("description") em português técnico (PT-BR).
 3. Informe o custo/preço médio real estimado em Dólar ("priceUsd") e em Real ("price").
 4. Pesquise e inclua a URL pública real da imagem do produto ("imageUrl") e do datasheet ("datasheetUrl") quando disponíveis.
-5. Preencha "specs" com TODOS os atributos abaixo e especificações técnicas extras importantes:
+5. OBRIGATÓRIO: inclua na raiz do JSON o campo "fallbackImageUrl" com uma URL pública real de imagem representativa da categoria/solicitação (${categoryName} / ${departmentName}) para servir de fallback caso alguma foto individual falhe.
+6. Preencha "specs" com TODOS os atributos abaixo e especificações técnicas extras importantes:
 ${attrDesc}
-6. NÃO repita nenhum destes MPNs: ${avoidList || 'nenhum'}.
+7. NÃO repita nenhum destes MPNs: ${avoidList || 'nenhum'}.
 
 CONTRATO OBRIGATÓRIO DE SAÍDA:
 Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, sem texto antes ou depois) no formato:
 {
+  "fallbackImageUrl": "https://...",
   "products": [
     {
       "title": "...",
@@ -210,7 +242,7 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       total: usage?.total_tokens ?? 0,
     };
 
-    const { products, rawText } = extractProductsJson(data);
+    const { products, fallbackImageUrl, rawText } = extractProductsJson(data);
     capturedRawText = rawText;
 
     if (products.length === 0) {
@@ -218,6 +250,35 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
         `A IA não retornou uma lista JSON válida de produtos. Trecho: ${rawText.slice(0, 250)}`
       );
     }
+
+    const isValidPublicImage = async (url?: string): Promise<string | undefined> => {
+      const clean = (url || '').trim();
+      if (!clean.startsWith('http')) return undefined;
+      try {
+        const check = await fetch(clean, {
+          method: 'HEAD',
+          signal: AbortSignal.timeout(2500),
+        });
+        const ct = check.headers.get('content-type') || '';
+        if (check.ok && ct.startsWith('image/')) return clean;
+      } catch {
+        // URL inacessível
+      }
+      return undefined;
+    };
+
+    const [validRootFallback, ...productChecks] = await Promise.all([
+      isValidPublicImage(fallbackImageUrl),
+      ...products.map((p) => isValidPublicImage(p.imageUrl)),
+    ]);
+
+    const firstValidProductImage = productChecks.find(Boolean);
+    const resolvedFallback = validRootFallback || firstValidProductImage;
+
+    const validatedProducts = products.map((p, idx) => ({
+      ...p,
+      imageUrl: productChecks[idx] || resolvedFallback,
+    }));
 
     await recordAiUsage({
       provider: 'gemini',
@@ -234,7 +295,7 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       outputPayload: { generatedCount: products.length },
     });
 
-    return NextResponse.json({ products });
+    return NextResponse.json({ products: validatedProducts });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro ao gerar lote com IA';
     await recordAiUsage({

@@ -28,6 +28,7 @@ import {
   Loader2,
   CheckSquare,
   Trash2,
+  Eye,
 } from 'lucide-react';
 import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -37,6 +38,7 @@ import { productsRepo, categoriesRepo, brandsRepo } from '@/lib/firestore/reposi
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
+import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import {
   isMouserCsvHeaders,
   mapMouserRowToProductPayload,
@@ -155,6 +157,7 @@ export default function ProductsCatalogPage() {
   const [schemaExpanded, setSchemaExpanded] = useState(false);
   const [bulkPriceModalOpen, setBulkPriceModalOpen] = useState(false);
   const [bulkPercent, setBulkPercent] = useState<string>('5');
+  const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
 
   const [rawProducts, setRawProducts] = useState<MockProduct[]>([]);
   const [allCategories, setAllCategories] = useState<
@@ -177,28 +180,38 @@ export default function ProductsCatalogPage() {
     const unsubProd = productsRepo.subscribe(
       (items) => {
         setRawProducts(
-          items.map((p) => ({
-            ...(p as unknown as MockProduct),
-            id: p.id,
-            sku: String(p.sku || p.id),
-            partNumber: String(p.partNumber || p.sku || '—'),
-            name: String(p.name || p.title || 'Produto sem nome'),
-            manufacturerId: p.manufacturerId ? String(p.manufacturerId) : '',
-            manufacturerName: String(p.manufacturerName || p.manufacturer || 'Diversos'),
-            departmentId: String(p.departmentId || 'geral'),
-            categoryId: String(p.categoryId || 'geral'),
-            categoryName: String(p.categoryName || p.category || 'Geral'),
-            condition: String(p.condition || 'new'),
-            status: String(p.status || 'draft'),
-            basePrice: Number(p.basePrice ?? p.price ?? 0),
-            stockAvailable: Number(p.stockAvailable ?? p.stock ?? 0),
-            minStock: Number(p.minStock ?? 0),
-            ncm: String(p.ncm || '—'),
-            moq: Number(p.moq ?? 1),
-            hasDatasheet: Boolean(p.datasheetUrl || p.hasDatasheet),
-            hasCad3d: Boolean(p.cad3dUrl || p.hasCad3d),
-            specsSummary: p.specsSummary ? String(p.specsSummary) : undefined,
-          }))
+          items.map((p) => {
+            const mediaArr = Array.isArray(p.media) ? (p.media as Array<{ url?: string }>) : [];
+            const imgsArr = Array.isArray(p.images) ? (p.images as string[]) : [];
+            const resolvedImg = String(
+              p.imageUrl || p.thumbnailUrl || imgsArr[0] || mediaArr[0]?.url || ''
+            ).trim();
+            return {
+              ...(p as unknown as MockProduct),
+              id: p.id,
+              sku: String(p.sku || p.id),
+              partNumber: String(p.partNumber || p.sku || '—'),
+              name: String(p.name || p.title || 'Produto sem nome'),
+              manufacturerId: p.manufacturerId ? String(p.manufacturerId) : '',
+              manufacturerName: String(p.manufacturerName || p.manufacturer || 'Diversos'),
+              departmentId: String(p.departmentId || 'geral'),
+              categoryId: String(p.categoryId || 'geral'),
+              categoryName: String(p.categoryName || p.category || 'Geral'),
+              condition: String(p.condition || 'new'),
+              status: String(p.status || 'draft'),
+              basePrice: Number(p.basePrice ?? p.price ?? 0),
+              stockAvailable: Number(p.stockAvailable ?? p.stock ?? 0),
+              minStock: Number(p.minStock ?? 0),
+              ncm: String(p.ncm || '—'),
+              moq: Number(p.moq ?? 1),
+              hasDatasheet: Boolean(p.datasheetUrl || p.hasDatasheet),
+              hasCad3d: Boolean(p.cad3dUrl || p.hasCad3d),
+              imageUrl: resolvedImg,
+              images: imgsArr.length > 0 ? imgsArr : resolvedImg ? [resolvedImg] : [],
+              tierPrices: Array.isArray(p.tierPrices) ? p.tierPrices : [],
+              specsSummary: p.specsSummary ? String(p.specsSummary) : undefined,
+            };
+          })
         );
       },
       () => setRawProducts([])
@@ -999,10 +1012,8 @@ export default function ProductsCatalogPage() {
             {filteredProducts.map((prod) => {
               const isSelected = selectedIds.includes(prod.id);
               const badge = STATUS_BADGES[prod.status] ?? STATUS_BADGES.draft;
-              const bestTier =
-                prod.tierPrices.length > 1
-                  ? prod.tierPrices[prod.tierPrices.length - 1]
-                  : null;
+              const tiers = Array.isArray(prod.tierPrices) ? prod.tierPrices : [];
+              const bestTier = tiers.length > 1 ? tiers[tiers.length - 1] : null;
               const {
                 hasOrphanBrand,
                 hasOrphanDept,
@@ -1061,60 +1072,55 @@ export default function ProductsCatalogPage() {
                       </span>
                     </div>
 
-                    {/* Galeria de Múltiplas Imagens do Produto */}
-                    <div className="space-y-1.5">
-                      <div className="relative w-full h-36 rounded-lg bg-zinc-900 border border-zinc-800/80 overflow-hidden group/img">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={
-                            (prod as any).images?.[0] ||
-                            'https://images.unsplash.com/photo-1581092162384-8987c1d64718?w=600&auto=format&fit=crop&q=80'
-                          }
-                          alt={prod.name}
-                          className="w-full h-full object-cover transition duration-300 group-hover/img:scale-105"
-                        />
-                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-[10px] font-mono text-white border border-white/10">
-                          {((prod as any).images?.length || 1)} fotos
-                        </span>
-                      </div>
+                    {/* Miniatura Quadriculada do Produto + Identificação */}
+                    {(() => {
+                      const prodImg = String(
+                        (prod as any).imageUrl ||
+                          (prod as any).thumbnailUrl ||
+                          (prod as any).images?.[0] ||
+                          (prod as any).media?.[0]?.url ||
+                          ''
+                      ).trim();
 
-                      {/* Miniaturas das Fotos Secundárias */}
-                      {((prod as any).images?.length ?? 0) > 1 && (
-                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                          {((prod as any).images as string[]).map((imgUrl, idx) => (
-                            <div
-                              key={idx}
-                              className={cn(
-                                'w-9 h-9 rounded-md bg-zinc-900 border overflow-hidden shrink-0 transition',
-                                idx === 0 ? 'border-red-600' : 'border-zinc-800 opacity-70 hover:opacity-100'
-                              )}
+                      return (
+                        <div className="flex items-start gap-3">
+                          {prodImg ? (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewImage({ src: prodImg, alt: prod.name })}
+                              title="Visualizar imagem em tela cheia"
+                              className="relative w-14 h-14 rounded-lg bg-zinc-900 border border-zinc-800 overflow-hidden shrink-0 group/thumb cursor-pointer"
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
-                                src={imgUrl}
-                                alt={`Foto ${idx + 1}`}
-                                className="w-full h-full object-cover"
+                                src={prodImg}
+                                alt={prod.name}
+                                className="w-full h-full object-cover transition duration-200 group-hover/thumb:scale-105"
                               />
+                              <span className="absolute inset-0 bg-black/50 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                <Eye className="w-4 h-4" />
+                              </span>
+                            </button>
+                          ) : (
+                            <div className="w-14 h-14 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
+                              <Package className="w-5 h-5 text-zinc-500" />
                             </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                          )}
 
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase text-red-400">
-                          {prod.manufacturerName}
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
-                          {CONDITION_LABELS[prod.condition] ?? prod.condition}
-                        </span>
-                        <span className="text-[10px] text-zinc-400 truncate">
-                          {prod.categoryName}
-                        </span>
-                      </div>
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[10px] font-bold uppercase text-red-400">
+                                {prod.manufacturerName}
+                              </span>
+                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
+                                {CONDITION_LABELS[prod.condition] ?? prod.condition}
+                              </span>
+                              <span className="text-[10px] text-zinc-400 truncate">
+                                {prod.categoryName}
+                              </span>
+                            </div>
 
-                      {hasOrphanLink && (
+                            {hasOrphanLink && (
                         <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-600/15 border border-red-600/40 text-red-300 text-[10px] font-semibold">
                           <AlertTriangle className="w-3 h-3 shrink-0" />
                           <span>
@@ -1137,6 +1143,9 @@ export default function ProductsCatalogPage() {
                         {prod.name}
                       </Link>
                     </div>
+                  </div>
+                );
+              })()}
 
                     <div className="bg-zinc-900/60 p-2.5 rounded-lg border border-zinc-800/70 flex items-center justify-between text-xs">
                       <div>
@@ -1761,6 +1770,13 @@ export default function ProductsCatalogPage() {
           setImportMediaModalOpen(false);
           toast.success(`Planilha "${asset.name}" selecionada da Biblioteca.`);
         }}
+      />
+
+      <ImageFullscreenModal
+        open={Boolean(previewImage)}
+        src={previewImage?.src || ''}
+        alt={previewImage?.alt}
+        onClose={() => setPreviewImage(null)}
       />
     </AdminShell>
   );

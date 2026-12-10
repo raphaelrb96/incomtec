@@ -2,10 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AdminShell } from '@/components/AdminShell';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { SpreadsheetImportDrawer } from '@/components/catalog/SpreadsheetImportDrawer';
+import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import {
   Search,
   Download,
@@ -20,15 +22,19 @@ import {
   Layers,
   CheckSquare,
   Square,
-  Kanban,
   LayoutGrid,
-  ArrowRight,
-  ArrowLeft,
   Trash2,
   Clock,
   SlidersHorizontal,
   Pencil,
   Plus,
+  Eye,
+  ChevronDown,
+  ChevronUp,
+  Package,
+  RotateCcw,
+  FolderTree,
+  ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -45,6 +51,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { COLLECTIONS } from '@/lib/firestore/collections';
 import { categoriesRepo } from '@/lib/firestore/repository';
 import { fetchCatalogModelsForWorkType } from '@/lib/ai-telemetry/modelResolver';
 import type {
@@ -56,7 +63,7 @@ import type {
 import { cn } from '@/lib/utils';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 
-type ViewContainer = 'search' | 'kanban' | 'grid';
+type ViewContainer = 'search' | 'drafts' | 'all';
 type PipelineStage = 'captured' | 'enriching' | 'review' | 'published';
 
 const MANUAL_OPTIONS = [
@@ -107,6 +114,7 @@ interface CatNode {
   slug: string;
   departmentId: string;
   departmentName: string;
+  sectionType?: string;
 }
 
 interface PipelineProduct {
@@ -123,6 +131,7 @@ interface PipelineProduct {
   source: string;
   engineMode: EngineMode;
   pipelineStage: PipelineStage;
+  isAnalyzed?: boolean;
   status: 'draft' | 'published' | 'quote_only';
   departmentId: string;
   departmentName: string;
@@ -141,10 +150,12 @@ function toSlug(val: string): string {
 }
 
 export default function CatalogoImportacaoPage() {
+  const router = useRouter();
   const [viewContainer, setViewContainer] = useState<ViewContainer>('search');
+  const [draftFilterTab, setDraftFilterTab] = useState<'pending' | 'analyzed'>('pending');
   const [query, setQuery] = useState('');
-  const [engineMode, setEngineMode] = useState<EngineMode>('manual');
-  const [source, setSource] = useState<ImportSource>('mouser');
+  const [engineMode, setEngineMode] = useState<EngineMode>('ai');
+  const [source, setSource] = useState<ImportSource>('gemini');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ImportProductCandidate[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -153,9 +164,17 @@ export default function CatalogoImportacaoPage() {
   // Pipeline salvo no Firestore + MPNs já existentes no catálogo
   const [pipelineItems, setPipelineItems] = useState<PipelineProduct[]>([]);
   const [existingCatalogMpns, setExistingCatalogMpns] = useState<Set<string>>(new Set());
+  const [batchPlanSummary, setBatchPlanSummary] = useState({
+    totalPlans: 0,
+    activePlans: 0,
+    pendingBatches: 0,
+    generatedSkus: 0,
+  });
 
   // Taxonomia do Firestore + Integrações Ativas
-  const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
+  const [departments, setDepartments] = useState<
+    Array<{ id: string; name: string; sectionType?: string }>
+  >([]);
   const [categories, setCategories] = useState<CatNode[]>([]);
   const [credentials, setCredentials] = useState<Record<string, string>>({});
   const [enabledAiProviders, setEnabledAiProviders] = useState<AiSource[]>([]);
@@ -166,10 +185,10 @@ export default function CatalogoImportacaoPage() {
     Partial<Record<AiSource, Array<{ value: string; label: string; description?: string }>>>
   >({});
 
-  // Geração automática por Departamento / Categoria
+  // Planejamento automático por Seção / Departamento / Categoria
+  const [autoSectionType, setAutoSectionType] = useState('');
   const [autoDepartmentId, setAutoDepartmentId] = useState('');
   const [autoCategoryId, setAutoCategoryId] = useState('');
-  const [autoCount, setAutoCount] = useState('15');
   const [autoGenerating, setAutoGenerating] = useState(false);
   const [csvImporting, setCsvImporting] = useState(false);
   const [csvModalOpen, setCsvModalOpen] = useState(false);
@@ -178,8 +197,11 @@ export default function CatalogoImportacaoPage() {
   const [csvDeptId, setCsvDeptId] = useState('');
   const [csvCatId, setCsvCatId] = useState('');
 
-  // Multiseleção & Ações em massa (funciona nos 3 containers)
+  // Multiseleção & Ações em massa
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [viewingItem, setViewingItem] = useState<PipelineProduct | null>(null);
+  const [fullscreenImg, setFullscreenImg] = useState<{ src: string; alt: string } | null>(null);
   const [bulkDrawerOpen, setBulkDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PipelineProduct | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -210,16 +232,24 @@ export default function CatalogoImportacaoPage() {
   useEffect(() => {
     const unsubCat = categoriesRepo.subscribe(
       (docs) => {
-        const deptsMap = new Map<string, string>();
+        const deptsMap = new Map<string, { id: string; name: string; sectionType?: string }>();
         const cats: CatNode[] = [];
         docs.forEach((d) => {
           if (d.nodeType === 'department') {
-            deptsMap.set(d.id, String(d.name || 'Departamento'));
+            deptsMap.set(d.id, {
+              id: d.id,
+              name: String(d.name || 'Departamento'),
+              sectionType: d.sectionType ? String(d.sectionType) : undefined,
+            });
           } else {
             const deptId = String(d.departmentId || '');
             const deptName = String(d.departmentName || 'Geral');
             if (deptId && !deptsMap.has(deptId)) {
-              deptsMap.set(deptId, deptName);
+              deptsMap.set(deptId, {
+                id: deptId,
+                name: deptName,
+                sectionType: d.sectionType ? String(d.sectionType) : undefined,
+              });
             }
             cats.push({
               id: d.id,
@@ -227,13 +257,12 @@ export default function CatalogoImportacaoPage() {
               slug: String(d.slug || d.id),
               departmentId: deptId,
               departmentName: deptName,
+              sectionType: d.sectionType ? String(d.sectionType) : 'industrial',
             });
           }
         });
         setDepartments(
-          Array.from(deptsMap.entries())
-            .map(([id, name]) => ({ id, name }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+          Array.from(deptsMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
         );
         setCategories(cats);
       },
@@ -257,6 +286,7 @@ export default function CatalogoImportacaoPage() {
           source: String(data.source || 'manual'),
           engineMode: (data.engineMode as EngineMode) || 'manual',
           pipelineStage: (data.pipelineStage as PipelineStage) || 'captured',
+          isAnalyzed: Boolean(data.isAnalyzed),
           status: (data.status as 'draft' | 'published' | 'quote_only') || 'draft',
           departmentId: String(data.departmentId || ''),
           departmentName: String(data.departmentName || 'Geral'),
@@ -277,6 +307,30 @@ export default function CatalogoImportacaoPage() {
       });
       setExistingCatalogMpns(mpns);
     });
+
+    const unsubPlans = onSnapshot(
+      collection(db, COLLECTIONS.AI_CATEGORY_PLANS),
+      (snap) => {
+        let activePlans = 0;
+        let pendingBatches = 0;
+        let generatedSkus = 0;
+        snap.docs.forEach((d) => {
+          const data = d.data();
+          if (data.status !== 'completed') activePlans += 1;
+          const totalB = Number(data.totalBatches) || 0;
+          const doneB = Number(data.completedBatches) || 0;
+          pendingBatches += Math.max(totalB - doneB, 0);
+          generatedSkus += Number(data.totalGeneratedProducts) || 0;
+        });
+        setBatchPlanSummary({
+          totalPlans: snap.size,
+          activePlans,
+          pendingBatches,
+          generatedSkus,
+        });
+      },
+      () => {}
+    );
 
     getDoc(doc(db, 'settings', 'integrations'))
       .then(async (snap) => {
@@ -304,6 +358,9 @@ export default function CatalogoImportacaoPage() {
           }
         });
         setEnabledAiProviders(activeAis);
+        if (activeAis.length > 0) {
+          setSource((prev) => (activeAis.includes(prev as AiSource) ? prev : activeAis[0]));
+        }
         setDefaultAiModels(defaults);
         setCredentials({
           mouserApiKey: String(d.catalog?.mouser?.apiKey || ''),
@@ -336,10 +393,11 @@ export default function CatalogoImportacaoPage() {
       .catch(() => setEnabledAiProviders([]))
       .finally(() => setIntegrationsLoaded(true));
 
-    return () => {
+  return () => {
       unsubCat();
       unsubPipeline();
       unsubProducts();
+      unsubPlans();
     };
   }, []);
 
@@ -367,10 +425,41 @@ export default function CatalogoImportacaoPage() {
     }
   }, [engineMode, source, activeModelOptions, defaultAiModels, aiModel]);
 
+  const sectionOptions = useMemo(() => {
+    const raw = new Set<string>();
+    departments.forEach((d) => {
+      if (d.sectionType) raw.add(d.sectionType);
+    });
+    categories.forEach((c) => {
+      if (c.sectionType) raw.add(c.sectionType);
+    });
+    return Array.from(raw)
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((s) => ({ value: s, label: s }));
+  }, [departments, categories]);
+
+  const filteredAutoDepartments = useMemo(() => {
+    if (!autoSectionType) return departments;
+    const deptIdsFromCats = new Set(
+      categories.filter((c) => c.sectionType === autoSectionType).map((c) => c.departmentId)
+    );
+    return departments.filter(
+      (d) => d.sectionType === autoSectionType || deptIdsFromCats.has(d.id)
+    );
+  }, [departments, categories, autoSectionType]);
+
   const filteredAutoCategories = useMemo(() => {
-    if (!autoDepartmentId) return categories;
-    return categories.filter((c) => c.departmentId === autoDepartmentId);
-  }, [categories, autoDepartmentId]);
+    return categories.filter((c) => {
+      if (autoDepartmentId && c.departmentId !== autoDepartmentId) return false;
+      if (autoSectionType) {
+        const dept = departments.find((d) => d.id === c.departmentId);
+        const matchesSection =
+          c.sectionType === autoSectionType || dept?.sectionType === autoSectionType;
+        if (!matchesSection) return false;
+      }
+      return true;
+    });
+  }, [categories, departments, autoDepartmentId, autoSectionType]);
 
   // Limpa seleção ao trocar de container
   const handleSwitchContainer = (next: ViewContainer) => {
@@ -408,18 +497,12 @@ export default function CatalogoImportacaoPage() {
         toast.error('Ative e configure uma integração de IA em Integrações & APIs antes de usar o modo Automatizado.');
         return;
       }
-      if (!query.trim() && (autoCategoryId || autoDepartmentId)) {
-        await handleAutoGenerateBatch();
-        return;
-      }
+      await handleCreateCategoryPlan();
+      return;
     }
 
     if (!query.trim()) {
-      toast.error(
-        engineMode === 'manual'
-          ? 'Digite um Part Number (MPN), modelo ou descrição.'
-          : 'Descreva o produto que deseja buscar com IA ou selecione departamento/categoria para gerar em lote.'
-      );
+      toast.error('Digite um Part Number (MPN), modelo ou descrição.');
       return;
     }
     setLoading(true);
@@ -433,7 +516,6 @@ export default function CatalogoImportacaoPage() {
           query: query.trim(),
           engineMode,
           source,
-          model: engineMode === 'ai' ? aiModel : undefined,
           credentials,
         }),
       });
@@ -471,8 +553,6 @@ export default function CatalogoImportacaoPage() {
     if (chosen.length === 0) return;
 
     setSavingToPipeline(true);
-    // Busca manual -> Etapa 1 (captured); Busca com IA -> Etapa 3 (review)
-    const initialStage: PipelineStage = engineMode === 'ai' ? 'review' : 'captured';
 
     try {
       for (const item of chosen) {
@@ -491,7 +571,8 @@ export default function CatalogoImportacaoPage() {
             datasheetUrl: item.datasheetUrl || null,
             source: item.source,
             engineMode,
-            pipelineStage: initialStage,
+            pipelineStage: 'captured',
+            isAnalyzed: false,
             status: 'draft',
             departmentId: cat?.departmentId || '',
             departmentName: cat?.departmentName || item.departmentSuggestion || 'Geral',
@@ -503,12 +584,10 @@ export default function CatalogoImportacaoPage() {
           { merge: true }
         );
       }
-      toast.success(
-        `${chosen.length} produto(s) salvo(s) na etapa "${initialStage === 'review' ? '3. Revisão & Conferência' : '1. Capturados (APIs)'
-        }"!`
-      );
+      toast.success(`${chosen.length} produto(s) salvo(s) em Rascunhos (Pendentes)!`);
       setSelectedIds([]);
-      setViewContainer('kanban');
+      setDraftFilterTab('pending');
+      setViewContainer('drafts');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao salvar no pipeline');
     } finally {
@@ -527,7 +606,7 @@ export default function CatalogoImportacaoPage() {
     }
   };
 
-  const handleAutoGenerateBatch = async () => {
+  const handleCreateCategoryPlan = async () => {
     const cat = autoCategoryId ? categories.find((c) => c.id === autoCategoryId) : undefined;
     const dept = autoDepartmentId
       ? departments.find((d) => d.id === autoDepartmentId)
@@ -535,87 +614,48 @@ export default function CatalogoImportacaoPage() {
         ? { id: cat.departmentId, name: cat.departmentName }
         : undefined;
 
-    if (!cat && !dept) {
-      toast.error('Selecione um departamento ou categoria para gerar o lote automático.');
+    if (!cat && !dept && !query.trim()) {
+      toast.error('Selecione um departamento/categoria ou descreva o recorte que deseja planejar.');
       return;
     }
 
     const targetDeptId = cat?.departmentId || dept?.id || '';
     const targetDeptName = cat?.departmentName || dept?.name || 'Geral';
     const targetCatId = cat?.id || '';
-    const targetCatName = cat?.name || targetDeptName;
+    const targetCatName = cat?.name || (dept ? dept.name : query.trim());
 
     setAutoGenerating(true);
+    setWarnings([]);
     try {
-      const pipelineMpns = pipelineItems.map((p) => p.mpn).filter(Boolean);
-      const existingMpns = Array.from(new Set([...Array.from(existingCatalogMpns), ...pipelineMpns]));
-
-      const res = await fetch('/api/catalogo/ai-bulk-generate', {
+      const res = await fetch('/api/catalogo/ai-plan-category', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          departmentId: targetDeptId,
           departmentName: targetDeptName,
+          categoryId: targetCatId,
           categoryName: targetCatName,
-          count: Number(autoCount) || 15,
+          refinementPrompt: query.trim(),
           model: aiModel,
-          existingMpns,
+          persist: true,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro ao gerar lote');
+      if (!res.ok) throw new Error(data.error || 'Erro ao criar planejamento granular com IA');
 
-      const generated = (data.products || []) as Array<{
-        title: string;
-        mpn: string;
-        manufacturer: string;
-        description: string;
-        price?: number;
-        priceUsd?: number;
-        imageUrl?: string;
-        datasheetUrl?: string;
-        specs?: Record<string, string>;
-      }>;
-
-      const pipelineSet = new Set(pipelineMpns.map(normalizeText));
-      let saved = 0;
-
-      for (const item of generated) {
-        const normMpn = normalizeText(item.mpn || '');
-        if (normMpn && (existingCatalogMpns.has(normMpn) || pipelineSet.has(normMpn))) continue;
-
-        const docId = toSlug(`${item.manufacturer || 'gen'}-${item.mpn || item.title}`) || `ai-${Date.now()}-${saved}`;
-        await setDoc(
-          doc(db, 'import_pipeline', docId),
-          {
-            title: item.title,
-            mpn: item.mpn,
-            manufacturer: item.manufacturer,
-            description: item.description,
-            price: item.price ?? null,
-            ...(item.priceUsd ? { priceUsd: Number(item.priceUsd) } : {}),
-            currency: 'BRL',
-            imageUrl: item.imageUrl || null,
-            datasheetUrl: item.datasheetUrl || null,
-            source: 'genkit-gemini',
-            engineMode: 'ai',
-            pipelineStage: 'review',
-            status: 'draft',
-            departmentId: targetDeptId,
-            departmentName: targetDeptName,
-            categoryId: targetCatId,
-            categoryName: cat ? cat.name : 'Sem categoria',
-            specs: item.specs || {},
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-        saved += 1;
-      }
-
-      toast.success(`${saved} produto(s) gerados pela IA e enviados para "3. Revisão & Conferência"!`);
-      setViewContainer('kanban');
+      toast.success(
+        `Planejamento criado: ${data.plan?.totalSubcategories ?? 0} subcategorias, ${data.plan?.totalSubcollections ?? 0} subcoleções e ${data.plan?.totalBatches ?? 0} lotes!`
+      );
+      setQuery('');
+      router.push(
+        data.id
+          ? `/catalogo/importacao/lotes/${encodeURIComponent(data.id)}`
+          : '/catalogo/importacao/lotes'
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Erro na geração automática');
+      const msg = err instanceof Error ? err.message : 'Erro ao planejar categoria com IA';
+      setWarnings([msg]);
+      toast.error(msg);
     } finally {
       setAutoGenerating(false);
     }
@@ -738,14 +778,39 @@ export default function CatalogoImportacaoPage() {
     return { departments, categoryNames, sources };
   }, [pipelineItems, gridDeptFilter]);
 
+  const draftCount = useMemo(
+    () => pipelineItems.filter((p) => p.status === 'draft').length,
+    [pipelineItems]
+  );
+
+  const handleToggleAnalyzed = async (item: PipelineProduct, nextAnalyzed: boolean) => {
+    try {
+      await updateDoc(doc(db, 'import_pipeline', item.id), {
+        isAnalyzed: nextAnalyzed,
+        pipelineStage: nextAnalyzed ? 'review' : 'captured',
+        updatedAt: serverTimestamp(),
+      });
+      toast.success(
+        nextAnalyzed
+          ? `"${item.title}" movido para Analisados.`
+          : `"${item.title}" movido para Pendentes.`
+      );
+    } catch {
+      toast.error('Erro ao atualizar status de análise.');
+    }
+  };
+
   const sortedGridItems = useMemo(() => {
     const q = normalizeText(gridSearch);
     return [...pipelineItems]
       .filter((item) => {
+        if (viewContainer === 'drafts' && item.status !== 'draft') return false;
         if (gridDeptFilter !== 'all' && item.departmentName !== gridDeptFilter) return false;
         if (gridCatFilter !== 'all' && item.categoryName !== gridCatFilter) return false;
         if (gridStageFilter !== 'all' && item.pipelineStage !== gridStageFilter) return false;
-        if (gridStatusFilter !== 'all' && item.status !== gridStatusFilter) return false;
+        if (viewContainer === 'all' && gridStatusFilter !== 'all' && item.status !== gridStatusFilter) {
+          return false;
+        }
         if (gridTypeFilter !== 'all' && item.source !== gridTypeFilter) return false;
         if (q) {
           const hay = normalizeText(`${item.title} ${item.mpn} ${item.manufacturer}`);
@@ -756,6 +821,7 @@ export default function CatalogoImportacaoPage() {
       .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
   }, [
     pipelineItems,
+    viewContainer,
     gridSearch,
     gridDeptFilter,
     gridCatFilter,
@@ -764,10 +830,232 @@ export default function CatalogoImportacaoPage() {
     gridTypeFilter,
   ]);
 
+  const draftPendingItems = useMemo(
+    () => sortedGridItems.filter((i) => !i.isAnalyzed),
+    [sortedGridItems]
+  );
+  const draftAnalyzedItems = useMemo(
+    () => sortedGridItems.filter((i) => Boolean(i.isAnalyzed)),
+    [sortedGridItems]
+  );
+  const displayedListItems = useMemo(() => {
+    if (viewContainer === 'drafts') {
+      return draftFilterTab === 'pending' ? draftPendingItems : draftAnalyzedItems;
+    }
+    return sortedGridItems;
+  }, [viewContainer, draftFilterTab, draftPendingItems, draftAnalyzedItems, sortedGridItems]);
+
+  const renderPipelineCard = (item: PipelineProduct) => {
+    const selected = selectedIds.includes(item.id);
+    const isExpanded = expandedIds.includes(item.id);
+    const specsCount = Object.keys(item.specs || {}).length;
+    const statusLabel =
+      item.status === 'published'
+        ? 'Publicado'
+        : item.status === 'quote_only'
+          ? 'Sob Cotação'
+          : item.isAnalyzed
+            ? 'Analisado'
+            : 'Pendente';
+
+    return (
+      <div
+        key={item.id}
+        onClick={() => toggleSelect(item.id)}
+        className={cn(
+          'cursor-pointer rounded-2xl border p-3.5 transition-all space-y-2.5 bg-zinc-950',
+          selected ? 'border-red-600 ring-1 ring-red-600/30 bg-red-600/5' : 'border-zinc-800 hover:border-zinc-700'
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {selected ? (
+              <CheckSquare className="w-4 h-4 text-red-400 shrink-0" />
+            ) : (
+              <Square className="w-4 h-4 text-zinc-600 shrink-0" />
+            )}
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 truncate">
+              {item.mpn || 'N/A'}
+            </span>
+          </div>
+          <span
+            className={cn(
+              'text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0',
+              item.status === 'published'
+                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                : item.status === 'quote_only'
+                  ? 'bg-red-600/15 border-red-600/30 text-red-300'
+                  : item.isAnalyzed
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            )}
+          >
+            {statusLabel}
+          </span>
+        </div>
+
+        <div className="flex items-start gap-3">
+          {item.imageUrl ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setFullscreenImg({ src: item.imageUrl!, alt: item.title });
+              }}
+              title="Ampliar imagem"
+              className="h-12 w-12 shrink-0 rounded-lg border border-zinc-800 overflow-hidden bg-zinc-900 cursor-pointer"
+            >
+              <img
+                src={item.imageUrl}
+                alt={item.title}
+                className="h-full w-full object-cover"
+              />
+            </button>
+          ) : (
+            <div className="h-12 w-12 shrink-0 rounded-lg border border-zinc-800 bg-zinc-900 flex items-center justify-center">
+              <Package className="w-4 h-4 text-zinc-500" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1 space-y-1">
+            <h3 className="text-xs font-semibold text-zinc-100 line-clamp-2 leading-snug">
+              {item.title}
+            </h3>
+            <p className="text-[11px] text-zinc-400 truncate">
+              <span className="font-semibold text-red-400">
+                {item.manufacturer || 'Sem marca'}
+              </span>{' '}
+              · {item.departmentName} › {item.categoryName}
+            </p>
+            {(item.price || item.priceUsd) && (
+              <div className="flex items-center gap-2 font-mono text-[11px]">
+                {item.price ? (
+                  <span className="font-bold text-emerald-400">
+                    R$ {Number(item.price).toFixed(2)}
+                  </span>
+                ) : null}
+                {item.priceUsd ? (
+                  <span className="text-zinc-400">
+                    US$ {Number(item.priceUsd).toFixed(2)}
+                  </span>
+                ) : null}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {isExpanded && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="rounded-xl bg-zinc-900/70 border border-zinc-800/80 p-2.5 space-y-1.5 text-[11px] text-zinc-400"
+          >
+            <p className="line-clamp-3 leading-relaxed">
+              {item.description || 'Sem descrição cadastrada.'}
+            </p>
+            <div className="flex items-center justify-between pt-1 text-[10px] text-zinc-500">
+              <span>Origem: {item.source}</span>
+              {item.datasheetUrl && (
+                <a
+                  href={item.datasheetUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-red-400 hover:underline font-semibold"
+                >
+                  <FileText className="w-3 h-3" />
+                  Datasheet
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-500"
+        >
+          <button
+            type="button"
+            onClick={() =>
+              setExpandedIds((prev) =>
+                prev.includes(item.id)
+                  ? prev.filter((id) => id !== item.id)
+                  : [...prev, item.id]
+              )
+            }
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-zinc-200 cursor-pointer"
+            title={isExpanded ? 'Recolher card' : 'Expandir resumo'}
+          >
+            {isExpanded ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+            <span>{specsCount} espec.</span>
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            {item.status === 'draft' && (
+              <button
+                type="button"
+                onClick={() => handleToggleAnalyzed(item, !item.isAnalyzed)}
+                title={item.isAnalyzed ? 'Voltar para Pendentes' : 'Marcar como Analisado'}
+                aria-label={item.isAnalyzed ? 'Voltar para Pendentes' : 'Marcar como Analisado'}
+                className={cn(
+                  'cursor-pointer p-1.5 rounded-lg border transition',
+                  item.isAnalyzed
+                    ? 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+                    : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                )}
+              >
+                {item.isAnalyzed ? (
+                  <RotateCcw className="w-3.5 h-3.5" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setViewingItem(item)}
+              title="Visualizar detalhes completos"
+              aria-label="Visualizar detalhes completos"
+              className="cursor-pointer p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-red-600/40 hover:text-red-400 transition"
+            >
+              <Eye className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingItem(item);
+                setEditTitle(item.title || '');
+                setEditMpn(item.mpn || '');
+                setEditManufacturer(item.manufacturer || '');
+                setEditPrice(item.price !== undefined ? String(item.price) : '');
+                setEditDescription(item.description || '');
+                setEditDeptId(item.departmentId || '');
+                setEditCatId(item.categoryId || '');
+                setEditSpecs(
+                  Object.entries(item.specs || {}).map(([key, value]) => ({
+                    key,
+                    value: String(value),
+                  }))
+                );
+              }}
+              title="Editar produto"
+              aria-label="Editar produto"
+              className="cursor-pointer p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-red-600/40 hover:text-red-400 transition"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <AdminShell
       title="Importação de Produtos"
-      subtitle="Busque via APIs, planilha CSV ou IA, organize no Kanban e edite atributos em massa"
+      subtitle="Busque via APIs, planilha CSV ou IA, revise rascunhos e publique no catálogo"
       actions={
         <button
           type="button"
@@ -785,21 +1073,15 @@ export default function CatalogoImportacaoPage() {
         </button>
       }
     >
-      <div
-        className={cn(
-          viewContainer === 'kanban'
-            ? 'h-[calc(100dvh-148px)] flex flex-col overflow-hidden'
-            : ''
-        )}
-      >
-        {/* Barra Superior: Switch de Container + Contadores */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 mb-4 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3">
+      <div className="space-y-4">
+        {/* Barra Superior: Switch de Abas (Busca / Rascunhos / Todos) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3">
           <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
             <button
               type="button"
               onClick={() => handleSwitchContainer('search')}
               className={cn(
-                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
+                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                 viewContainer === 'search'
                   ? 'bg-[#9b111e] text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
@@ -810,29 +1092,29 @@ export default function CatalogoImportacaoPage() {
             </button>
             <button
               type="button"
-              onClick={() => handleSwitchContainer('kanban')}
+              onClick={() => handleSwitchContainer('drafts')}
               className={cn(
-                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
-                viewContainer === 'kanban'
+                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                viewContainer === 'drafts'
                   ? 'bg-[#9b111e] text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
               )}
             >
-              <Kanban className="w-3.5 h-3.5" />
-              2. Kanban ({pipelineItems.length})
+              <FileText className="w-3.5 h-3.5" />
+              Rascunhos ({draftCount})
             </button>
             <button
               type="button"
-              onClick={() => handleSwitchContainer('grid')}
+              onClick={() => handleSwitchContainer('all')}
               className={cn(
-                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors',
-                viewContainer === 'grid'
+                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                viewContainer === 'all'
                   ? 'bg-[#9b111e] text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
               )}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              3. Grade
+              Todos ({pipelineItems.length})
             </button>
           </div>
 
@@ -902,19 +1184,8 @@ export default function CatalogoImportacaoPage() {
               className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                {/* Switch Manual vs Automatizado */}
+                {/* Switch Automático (Padrão) vs Manual (Desativado Temporariamente) */}
                 <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
-                  <button
-                    type="button"
-                    onClick={() => handleEngineSwitch('manual')}
-                    className={cn(
-                      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                      engineMode === 'manual' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
-                    )}
-                  >
-                    <Cpu className="w-3.5 h-3.5" />
-                    Manual
-                  </button>
                   <button
                     type="button"
                     onClick={() => handleEngineSwitch('ai')}
@@ -924,7 +1195,16 @@ export default function CatalogoImportacaoPage() {
                     )}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    Automatizado (IA)
+                    Automático (IA)
+                  </button>
+                  <button
+                    type="button"
+                    disabled
+                    title="Modo manual temporariamente desativado"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-500 opacity-45 cursor-not-allowed"
+                  >
+                    <Cpu className="w-3.5 h-3.5" />
+                    Manual
                   </button>
                 </div>
 
@@ -975,60 +1255,28 @@ export default function CatalogoImportacaoPage() {
               )}
 
               <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={
-                      engineMode === 'manual'
-                        ? 'Ex: E2B-M12KS04-M1-B1, 6ES7214-1AG40-0XB0...'
-                        : 'Descreva o produto ou modelo (ou deixe vazio e escolha departamento/categoria abaixo)...'
-                    }
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600"
-                  />
-                  {engineMode === 'ai' && activeAiOptions.length > 0 && (
-                    <div className="w-full sm:w-56 shrink-0">
+                {engineMode === 'ai' && activeAiOptions.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <div className="sm:col-span-4">
                       <SelectDropdown
-                        value={aiModel}
-                        onChange={setAiModel}
-                        options={activeModelOptions}
-                        placeholder="Modelo de IA..."
-                        sectionLabel="Modelo de IA"
+                        value={autoSectionType}
+                        searchable
+                        placeholder="Seção (opcional)..."
+                        sectionLabel="Seções"
+                        onChange={(sec) => {
+                          setAutoSectionType(sec);
+                          setAutoDepartmentId('');
+                          setAutoCategoryId('');
+                        }}
                         className="w-full"
-                        buttonClassName="w-full min-w-0 h-[42px] normal-case font-medium"
+                        buttonClassName="w-full min-w-0 normal-case font-medium"
+                        options={[
+                          { value: '', label: 'Todas as Seções' },
+                          ...sectionOptions,
+                        ]}
                       />
                     </div>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={
-                      loading ||
-                      autoGenerating ||
-                      (engineMode === 'ai' && activeAiOptions.length === 0)
-                    }
-                    className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
-                  >
-                    {loading || autoGenerating ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : engineMode === 'ai' ? (
-                      <Sparkles className="w-4 h-4" />
-                    ) : (
-                      <Search className="w-4 h-4" />
-                    )}
-                    {engineMode === 'ai'
-                      ? autoGenerating
-                        ? 'Gerando com IA...'
-                        : !query.trim() && (autoCategoryId || autoDepartmentId)
-                          ? 'Gerar Lote com IA'
-                          : 'Buscar com IA'
-                      : 'Buscar'}
-                  </button>
-                </div>
-
-                {engineMode === 'ai' && activeAiOptions.length > 0 && (
-                  <div className="pt-2 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-4">
                       <SelectDropdown
                         value={autoDepartmentId}
                         searchable
@@ -1047,14 +1295,14 @@ export default function CatalogoImportacaoPage() {
                         buttonClassName="w-full min-w-0 normal-case font-medium"
                         options={[
                           { value: '', label: 'Todos os Departamentos' },
-                          ...departments.map((d) => ({
+                          ...filteredAutoDepartments.map((d) => ({
                             value: d.id,
                             label: d.name,
                           })),
                         ]}
                       />
                     </div>
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-4">
                       <SelectDropdown
                         value={autoCategoryId}
                         searchable
@@ -1079,22 +1327,67 @@ export default function CatalogoImportacaoPage() {
                         ]}
                       />
                     </div>
-                    <div className="sm:col-span-2">
-                      <SelectDropdown
-                        value={autoCount}
-                        onChange={setAutoCount}
-                        className="w-full"
-                        buttonClassName="w-full min-w-0 normal-case font-medium"
-                        options={[
-                          { value: '10', label: '10 produtos' },
-                          { value: '15', label: '15 produtos' },
-                          { value: '20', label: '20 produtos' },
-                          { value: '30', label: '30 produtos' },
-                        ]}
-                      />
-                    </div>
                   </div>
                 )}
+
+                {/* Linha de Refinamento + Modelo */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={
+                      engineMode === 'manual'
+                        ? 'Ex: E2B-M12KS04-M1-B1, 6ES7214-1AG40-0XB0...'
+                        : 'Refinamento opcional do lote (marcas, normas, linha técnica, aplicação)...'
+                    }
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600"
+                  />
+                  {engineMode === 'ai' && activeAiOptions.length > 0 && (
+                    <div className="w-full sm:w-56 shrink-0">
+                      <SelectDropdown
+                        value={aiModel}
+                        onChange={setAiModel}
+                        options={activeModelOptions}
+                        placeholder="Modelo de IA..."
+                        sectionLabel="Modelo de IA"
+                        className="w-full"
+                        buttonClassName="w-full min-w-0 h-[42px] normal-case font-medium"
+                      />
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={
+                      loading ||
+                      autoGenerating ||
+                      (engineMode === 'ai' &&
+                        (activeAiOptions.length === 0 ||
+                          !autoSectionType ||
+                          !autoDepartmentId ||
+                          !autoCategoryId))
+                    }
+                    title={
+                      engineMode === 'ai' && (!autoSectionType || !autoDepartmentId || !autoCategoryId)
+                        ? 'Selecione Seção, Departamento e Categoria para planejar'
+                        : undefined
+                    }
+                    className="flex items-center justify-center gap-2 px-5 h-[42px] rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+                  >
+                    {loading || autoGenerating ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : engineMode === 'ai' ? (
+                      <FolderTree className="w-4 h-4" />
+                    ) : (
+                      <Search className="w-4 h-4" />
+                    )}
+                    {engineMode === 'ai'
+                      ? autoGenerating
+                        ? 'Planejando...'
+                        : 'Planejar'
+                      : 'Buscar'}
+                  </button>
+                </div>
               </div>
             </form>
 
@@ -1109,7 +1402,7 @@ export default function CatalogoImportacaoPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {results.map((item) => {
                   const selected = selectedIds.includes(item.id);
-                  return (
+  return (
                     <div
                       key={item.id}
                       onClick={() => toggleSelect(item.id)}
@@ -1159,138 +1452,56 @@ export default function CatalogoImportacaoPage() {
           </div>
         )}
 
-        {/* CONTAINER 2: KANBAN DE PIPELINE (SCROLL HORIZONTAL VISÍVEL E SCROLL SÓ INTERNO NAS COLUNAS) */}
-        {viewContainer === 'kanban' && (
-          <div className="flex-1 min-h-0 flex flex-row gap-4 overflow-x-auto overflow-y-hidden pb-2 items-stretch">
-            {KANBAN_COLUMNS.map((col, colIdx) => {
-              const colItems = pipelineItems.filter((p) => p.pipelineStage === col.id);
-              return (
-                <div
-                  key={col.id}
-                  className={cn(
-                    'min-w-[300px] flex-1 basis-[300px] shrink-0 rounded-2xl border p-3 flex flex-col gap-2.5 h-full min-h-0',
-                    col.color
-                  )}
-                >
-                  <div className="flex items-center justify-between shrink-0">
-                    <div>
-                      <h3 className="text-xs font-bold text-zinc-100">{col.label}</h3>
-                      <p className="text-[11px] text-zinc-500">{col.subtitle}</p>
-                    </div>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-zinc-950 text-zinc-300 border border-zinc-800">
-                      {colItems.length}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1">
-                    {colItems.map((item) => {
-                      const selected = selectedIds.includes(item.id);
-                      return (
-                        <div
-                          key={item.id}
-                          onClick={() => toggleSelect(item.id)}
-                          className={cn(
-                            'cursor-pointer rounded-xl border p-3 transition-all space-y-2 bg-zinc-950/90',
-                            selected ? 'border-red-600 ring-1 ring-red-600/40' : 'border-zinc-800 hover:border-zinc-700'
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                              {selected ? (
-                                <CheckSquare className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                              ) : (
-                                <Square className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
-                              )}
-                              <span className="text-[11px] font-mono text-zinc-300">{item.mpn || item.id}</span>
-                            </div>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400">
-                              {Object.keys(item.specs).length} atrib.
-                            </span>
-                          </div>
-
-                          <div className="flex items-start gap-2.5">
-                            {item.imageUrl ? (
-                              <img
-                                src={item.imageUrl}
-                                alt={item.title}
-                                className="h-10 w-10 shrink-0 rounded-lg border border-zinc-800 object-cover bg-zinc-900"
-                              />
-                            ) : null}
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-zinc-100 line-clamp-2">
-                                {item.title}
-                              </p>
-                              <p className="text-[11px] text-zinc-500 truncate">
-                                {item.departmentName} › {item.categoryName}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div
-                            className="flex items-center justify-between pt-1 border-t border-zinc-900"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              disabled={colIdx === 0}
-                              onClick={() => handleMoveStage(item.id, KANBAN_COLUMNS[colIdx - 1].id)}
-                              className="cursor-pointer p-1 rounded hover:bg-zinc-800 text-zinc-400 disabled:opacity-20"
-                              title="Voltar etapa"
-                            >
-                              <ArrowLeft className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingItem(item);
-                                setEditTitle(item.title || '');
-                                setEditMpn(item.mpn || '');
-                                setEditManufacturer(item.manufacturer || '');
-                                setEditPrice(item.price !== undefined ? String(item.price) : '');
-                                setEditDescription(item.description || '');
-                                setEditDeptId(item.departmentId || '');
-                                setEditCatId(item.categoryId || '');
-                                setEditSpecs(
-                                  Object.entries(item.specs || {}).map(([key, value]) => ({
-                                    key,
-                                    value: String(value),
-                                  }))
-                                );
-                              }}
-                              className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:text-amber-300 transition"
-                            >
-                              <Pencil className="w-3 h-3" />
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              disabled={colIdx === KANBAN_COLUMNS.length - 1}
-                              onClick={() => handleMoveStage(item.id, KANBAN_COLUMNS[colIdx + 1].id)}
-                              className="p-1 rounded hover:bg-zinc-800 text-zinc-400 disabled:opacity-20"
-                              title="Avançar etapa"
-                            >
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* CONTAINER 3: GRADE COMPLETA DE PRODUTOS COM FILTROS */}
-        {viewContainer === 'grid' && (
+        {/* CONTAINER 2 & 3: RASCUNHOS E TODOS OS PRODUTOS */}
+        {(viewContainer === 'drafts' || viewContainer === 'all') && (
           <div className="space-y-4">
-            {/* Subcontainer de Filtros da Grade */}
+            {/* Subcontainer de Filtros */}
             <div className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-zinc-200">
-                  Filtros da Grade ({sortedGridItems.length} de {pipelineItems.length} produtos)
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs font-semibold text-zinc-200">
+                    {viewContainer === 'drafts'
+                      ? `Rascunhos (${displayedListItems.length} de ${draftCount})`
+                      : `Todos os Produtos (${displayedListItems.length} de ${pipelineItems.length})`}
+                  </span>
+
+                  {viewContainer === 'drafts' && (
+                    <div className="inline-flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftFilterTab('pending');
+                          setSelectedIds([]);
+                        }}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                          draftFilterTab === 'pending'
+                            ? 'bg-[#9b111e] text-white'
+                            : 'text-zinc-400 hover:text-zinc-100'
+                        )}
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        Pendentes ({draftPendingItems.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftFilterTab('analyzed');
+                          setSelectedIds([]);
+                        }}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                          draftFilterTab === 'analyzed'
+                            ? 'bg-emerald-600 text-white'
+                            : 'text-zinc-400 hover:text-zinc-100'
+                        )}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Analisados ({draftAnalyzedItems.length})
+                      </button>
+                    </div>
+                  )}
+                </div>
                 {(gridSearch ||
                   gridDeptFilter !== 'all' ||
                   gridCatFilter !== 'all' ||
@@ -1388,18 +1599,18 @@ export default function CatalogoImportacaoPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    const visibleIds = sortedGridItems.map((i) => i.id);
+                    const visibleIds = displayedListItems.map((i) => i.id);
                     const allSelected =
                       visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
                     setSelectedIds(allSelected ? [] : visibleIds);
                   }}
                   className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition"
                 >
-                  <CheckSquare className="w-3.5 h-3.5 text-amber-400" />
-                  {sortedGridItems.length > 0 &&
-                    sortedGridItems.every((i) => selectedIds.includes(i.id))
+                  <CheckSquare className="w-3.5 h-3.5 text-red-400" />
+                  {displayedListItems.length > 0 &&
+                    displayedListItems.every((i) => selectedIds.includes(i.id))
                     ? 'Desmarcar Todos'
-                    : `Selecionar Todos (${sortedGridItems.length})`}
+                    : `Selecionar Todos (${displayedListItems.length})`}
                 </button>
 
                 {selectedIds.length > 0 && (
@@ -1426,127 +1637,64 @@ export default function CatalogoImportacaoPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {sortedGridItems.map((item) => {
-                const selected = selectedIds.includes(item.id);
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => toggleSelect(item.id)}
-                    className={cn(
-                      'cursor-pointer rounded-2xl border p-4 transition-all space-y-2.5 bg-zinc-900/60',
-                      selected ? 'border-red-600 bg-red-600/5' : 'border-zinc-800 hover:border-zinc-700'
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {selected ? (
-                          <CheckSquare className="w-4 h-4 text-red-400 shrink-0" />
-                        ) : (
-                          <Square className="w-4 h-4 text-zinc-600 shrink-0" />
-                        )}
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-950 text-zinc-300">
-                          {item.mpn || 'N/A'}
-                        </span>
-                      </div>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
-                        {item.pipelineStage}
-                      </span>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      {item.imageUrl ? (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.title}
-                          className="h-12 w-12 shrink-0 rounded-xl border border-zinc-800 object-cover bg-zinc-950"
-                        />
-                      ) : null}
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <h3 className="text-sm font-semibold text-zinc-100 line-clamp-2">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-zinc-400 truncate">
-                          <span className="font-semibold text-amber-300">
-                            {item.manufacturer || 'Sem marca'}
-                          </span>{' '}
-                          · {item.departmentName} › {item.categoryName}
-                        </p>
-                        {(item.price || item.priceUsd) && (
-                          <div className="flex items-center gap-2 font-mono text-[11px]">
-                            {item.price ? (
-                              <span className="font-bold text-emerald-400">
-                                R$ {Number(item.price).toFixed(2)}
-                              </span>
-                            ) : null}
-                            {item.priceUsd ? (
-                              <span className="text-zinc-400">
-                                US$ {Number(item.priceUsd).toFixed(2)}
-                              </span>
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {Object.keys(item.specs).length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {Object.entries(item.specs)
-                          .slice(0, 4)
-                          .map(([k, v]) => (
-                            <span
-                              key={k}
-                              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] text-zinc-300"
-                            >
-                              <span className="text-zinc-500">{k}:</span>
-                              <span className="font-medium text-amber-300">{v}</span>
-                            </span>
-                          ))}
-                        {Object.keys(item.specs).length > 4 && (
-                          <span className="rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-400">
-                            +{Object.keys(item.specs).length - 4}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-500">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {new Date(item.updatedAtMs).toLocaleString('pt-BR')}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span>{Object.keys(item.specs).length} atributos</span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingItem(item);
-                            setEditTitle(item.title || '');
-                            setEditMpn(item.mpn || '');
-                            setEditManufacturer(item.manufacturer || '');
-                            setEditPrice(item.price !== undefined ? String(item.price) : '');
-                            setEditDescription(item.description || '');
-                            setEditSpecs(
-                              Object.entries(item.specs || {}).map(([key, value]) => ({
-                                key,
-                                value: String(value),
-                              }))
-                            );
-                          }}
-                          className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:text-amber-300 transition"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          Editar
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {displayedListItems.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 py-12 px-4 text-center text-xs text-zinc-500">
+                {viewContainer === 'drafts'
+                  ? draftFilterTab === 'pending'
+                    ? 'Nenhum rascunho pendente encontrado.'
+                    : 'Nenhum rascunho analisado ainda. Marque itens pendentes com o botão de check para movê-los para cá.'
+                  : 'Nenhum produto encontrado para os filtros aplicados.'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                {displayedListItems.map(renderPipelineCard)}
+              </div>
+            )}
           </div>
         )}
+
+        {/* Container Final: Acesso à Lista de Trabalhos em Lote */}
+        <div className="rounded-2xl border border-red-600/35 bg-zinc-950 p-4 transition-all">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-red-600/10 border border-red-600/35 flex items-center justify-center shrink-0">
+                <FolderTree className="w-5 h-5 text-red-400" />
+              </div>
+              <div className="space-y-1 min-w-0">
+                <h2 className="text-sm font-bold text-white">Trabalhos em Lote em Aberto</h2>
+                <p className="text-xs text-zinc-400 leading-relaxed max-w-3xl">
+                  Acesse a lista completa de planejamentos já iniciados para acompanhar o progresso
+                  de cada categoria e continuar a execução dos lotes de 10 a 30 SKUs de onde parou.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 font-semibold">
+                  <strong className="text-red-400">{batchPlanSummary.activePlans}</strong> em aberto
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 font-semibold">
+                  <strong className="text-white">{batchPlanSummary.pendingBatches}</strong> lote(s)
+                  pendente(s)
+                </span>
+                {batchPlanSummary.generatedSkus > 0 && (
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold">
+                    {batchPlanSummary.generatedSkus} SKUs
+                  </span>
+                )}
+              </div>
+
+              <Link
+                href="/catalogo/importacao/lotes"
+                className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition"
+              >
+                <span>Ver Trabalhos em Lote</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       <SpreadsheetImportDrawer
@@ -1871,6 +2019,200 @@ export default function CatalogoImportacaoPage() {
           </div>
         </div>
       </SideDrawer>
+
+      {/* Modal de Visualização Aprofundada (Olho) */}
+      <SideDrawer
+        open={Boolean(viewingItem)}
+        onClose={() => setViewingItem(null)}
+        title={viewingItem?.title || 'Detalhes do Produto'}
+        subtitle={
+          viewingItem
+            ? `MPN: ${viewingItem.mpn || 'N/A'} • ${viewingItem.manufacturer || 'Sem marca'}`
+            : undefined
+        }
+        icon={<Eye className="w-4 h-4" />}
+        maxWidthClass="max-w-2xl"
+        footer={
+          viewingItem ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setViewingItem(null)}
+                className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+              >
+                Fechar
+              </button>
+              <div className="flex items-center gap-2">
+                {viewingItem.status === 'draft' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const next = !viewingItem.isAnalyzed;
+                      await handleToggleAnalyzed(viewingItem, next);
+                      setViewingItem((prev) =>
+                        prev ? { ...prev, isAnalyzed: next } : prev
+                      );
+                    }}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer transition',
+                      viewingItem.isAnalyzed
+                        ? 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                        : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25'
+                    )}
+                  >
+                    {viewingItem.isAnalyzed ? (
+                      <>
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Voltar para Pendentes
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Marcar como Analisado
+                      </>
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                  const target = viewingItem;
+                  setViewingItem(null);
+                  setEditingItem(target);
+                  setEditTitle(target.title || '');
+                  setEditMpn(target.mpn || '');
+                  setEditManufacturer(target.manufacturer || '');
+                  setEditPrice(target.price !== undefined ? String(target.price) : '');
+                  setEditDescription(target.description || '');
+                  setEditDeptId(target.departmentId || '');
+                  setEditCatId(target.categoryId || '');
+                  setEditSpecs(
+                    Object.entries(target.specs || {}).map(([key, value]) => ({
+                      key,
+                      value: String(value),
+                    }))
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Editar Produto
+              </button>
+              </div>
+            </div>
+          ) : null
+        }
+      >
+        {viewingItem && (
+          <div className="space-y-5 text-xs">
+            <div className="flex flex-col sm:flex-row gap-4 items-start bg-zinc-900/50 border border-zinc-800 rounded-2xl p-4">
+              {viewingItem.imageUrl ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFullscreenImg({ src: viewingItem.imageUrl!, alt: viewingItem.title })
+                  }
+                  className="relative w-28 h-28 rounded-xl border border-zinc-800 overflow-hidden bg-zinc-950 shrink-0 group cursor-pointer"
+                >
+                  <img
+                    src={viewingItem.imageUrl}
+                    alt={viewingItem.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                    <Eye className="w-5 h-5" />
+                  </span>
+                </button>
+              ) : (
+                <div className="w-28 h-28 rounded-xl border border-zinc-800 bg-zinc-950 flex items-center justify-center shrink-0">
+                  <Package className="w-8 h-8 text-zinc-600" />
+                </div>
+              )}
+
+              <div className="flex-1 min-w-0 space-y-2">
+                <h3 className="text-sm font-bold text-white leading-snug">{viewingItem.title}</h3>
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 font-mono text-zinc-300">
+                    MPN: {viewingItem.mpn || 'N/A'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-red-600/10 border border-red-600/30 font-semibold text-red-400">
+                    {viewingItem.manufacturer || 'Sem marca'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-zinc-400">
+                  {viewingItem.departmentName} › {viewingItem.categoryName}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 font-mono text-xs pt-1">
+                  {viewingItem.price ? (
+                    <span className="font-bold text-emerald-400">
+                      R$ {Number(viewingItem.price).toFixed(2)}
+                    </span>
+                  ) : null}
+                  {viewingItem.priceUsd ? (
+                    <span className="text-zinc-400">
+                      US$ {Number(viewingItem.priceUsd).toFixed(2)}
+                    </span>
+                  ) : null}
+                  {viewingItem.datasheetUrl && (
+                    <a
+                      href={viewingItem.datasheetUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-red-400 hover:underline font-sans font-semibold"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Abrir Datasheet
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {viewingItem.description && (
+              <div className="space-y-1.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Descrição
+                </h4>
+                <p className="text-xs text-zinc-300 leading-relaxed bg-zinc-900/40 border border-zinc-800 rounded-xl p-3">
+                  {viewingItem.description}
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Especificações Técnicas ({Object.keys(viewingItem.specs || {}).length})
+              </h4>
+              {Object.keys(viewingItem.specs || {}).length === 0 ? (
+                <p className="text-xs text-zinc-500 italic">
+                  Nenhuma especificação técnica registrada para este item.
+                </p>
+              ) : (
+                <div className="rounded-xl border border-zinc-800 overflow-hidden divide-y divide-zinc-800/80">
+                  {Object.entries(viewingItem.specs).map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="grid grid-cols-12 gap-2 px-3 py-2 bg-zinc-950/70 text-xs"
+                    >
+                      <span className="col-span-5 font-medium text-zinc-400 truncate">{k}</span>
+                      <span className="col-span-7 font-mono text-zinc-100 break-words">
+                        {String(v)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </SideDrawer>
+
+      <ImageFullscreenModal
+        open={Boolean(fullscreenImg)}
+        src={fullscreenImg?.src || ''}
+        alt={fullscreenImg?.alt}
+        onClose={() => setFullscreenImg(null)}
+      />
     </AdminShell>
   );
 }
