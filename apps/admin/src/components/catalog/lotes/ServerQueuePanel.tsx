@@ -134,7 +134,12 @@ export function ServerQueuePanel({
                     : 'Alerta da Fila no Servidor'}
               </h3>
               <span className="inline-flex items-center gap-1 rounded-full border border-zinc-800/30 bg-zinc-950/80 px-2 py-0.5 text-[10px] font-bold text-zinc-200">
-                <ShieldCheck className="h-3 w-3 text-emerald-400" />1 lote por vez · Lock Firestore
+                <ShieldCheck className="h-3 w-3 text-emerald-400" />
+                {plan.queueScope === 'subcategory'
+                  ? 'Escopo: Subcategoria'
+                  : plan.queueScope === 'brand'
+                    ? 'Escopo: Marca'
+                    : '1 lote por vez · Lock Firestore'}
               </span>
             </div>
             <p className="text-[11px] text-zinc-700 dark:text-zinc-300">
