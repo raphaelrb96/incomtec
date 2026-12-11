@@ -40,11 +40,13 @@ interface PickedBatchContext {
   batch: CategoryPlanBatch;
   model: string;
   brandFilter: string;
+  subcategoryFilter: string;
 }
 
 function findAndMarkFirstPending(
   data: Record<string, unknown>,
-  brandFilter: string
+  brandFilter: string,
+  subcategoryFilter: string
 ): {
   picked: PickedBatchContext | null;
   nextBrands?: CategoryPlanBrand[];
@@ -67,7 +69,9 @@ function findAndMarkFirstPending(
       return {
         ...br,
         subcategories: (br.subcategories || []).map((sub) => {
-          if (picked) return sub;
+          const subInScope =
+            subcategoryFilter === 'all' || sub.subcategoryId === subcategoryFilter;
+          if (!subInScope || picked) return sub;
           return {
             ...sub,
             subcollections: (sub.subcollections || []).map((coll) => {
@@ -93,6 +97,7 @@ function findAndMarkFirstPending(
                       batch: generatingBatch,
                       model,
                       brandFilter,
+                      subcategoryFilter,
                     };
                     return generatingBatch;
                   }
@@ -110,7 +115,9 @@ function findAndMarkFirstPending(
 
   let picked: PickedBatchContext | null = null;
   const nextSubcategories = rawSubs.map((sub) => {
-    if (picked) return sub;
+    const subInScope =
+      subcategoryFilter === 'all' || sub.subcategoryId === subcategoryFilter;
+    if (!subInScope || picked) return sub;
     return {
       ...sub,
       subcollections: (sub.subcollections || []).map((coll) => {
@@ -136,6 +143,7 @@ function findAndMarkFirstPending(
                 batch: generatingBatch,
                 model,
                 brandFilter,
+                subcategoryFilter,
               };
               return generatingBatch;
             }
@@ -151,7 +159,8 @@ function findAndMarkFirstPending(
 
 function hasRemainingPendingBatches(
   data: Record<string, unknown>,
-  brandFilter: string
+  brandFilter: string,
+  subcategoryFilter: string
 ): boolean {
   const rawBrands = Array.isArray(data.brands)
     ? (data.brands as CategoryPlanBrand[])
@@ -159,22 +168,24 @@ function hasRemainingPendingBatches(
   if (rawBrands.length > 0) {
     return rawBrands.some((br) => {
       if (brandFilter !== 'all' && br.brandId !== brandFilter) return false;
-      return (br.subcategories || []).some((s) =>
-        (s.subcollections || []).some((c) =>
+      return (br.subcategories || []).some((s) => {
+        if (subcategoryFilter !== 'all' && s.subcategoryId !== subcategoryFilter) return false;
+        return (s.subcollections || []).some((c) =>
           (c.batches || []).some((b) => b.status === 'pending')
-        )
-      );
+        );
+      });
     });
   }
 
   const rawSubs = Array.isArray(data.subcategories)
     ? (data.subcategories as CategoryPlanSubcategory[])
     : [];
-  return rawSubs.some((s) =>
-    (s.subcollections || []).some((c) =>
+  return rawSubs.some((s) => {
+    if (subcategoryFilter !== 'all' && s.subcategoryId !== subcategoryFilter) return false;
+    return (s.subcollections || []).some((c) =>
       (c.batches || []).some((b) => b.status === 'pending')
-    )
-  );
+    );
+  });
 }
 
 function updateBatchByIdInData(
@@ -271,9 +282,11 @@ export async function POST(req: Request) {
       }
 
       const brandFilter = String(data.queueBrandId || 'all');
+      const subcategoryFilter = String(data.queueSubcategoryId || 'all');
       const { picked, nextBrands, nextSubcategories } = findAndMarkFirstPending(
         data,
-        brandFilter
+        brandFilter,
+        subcategoryFilter
       );
 
       if (!picked) {
@@ -446,7 +459,11 @@ export async function POST(req: Request) {
         ...(updated.nextBrands ? { brands: updated.nextBrands } : {}),
         subcategories: updated.nextSubcategories,
       };
-      const hasMore = hasRemainingPendingBatches(updatedDataView, picked.brandFilter);
+      const hasMore = hasRemainingPendingBatches(
+        updatedDataView,
+        picked.brandFilter,
+        picked.subcategoryFilter
+      );
 
       const isSameActiveRun = data.queueState === 'running' && data.queueRunId === runId;
       const isCritical = isCriticalQueueError(batchError);

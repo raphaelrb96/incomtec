@@ -63,13 +63,19 @@ export async function POST(req: Request) {
     const body = (await req.json()) as {
       planId?: string;
       action?: 'start' | 'pause';
+      scope?: 'all' | 'brand' | 'subcategory';
       brandId?: string;
+      subcategoryId?: string;
       model?: string;
     };
 
     const planId = String(body.planId || '').trim();
     const action = body.action === 'pause' ? 'pause' : 'start';
-    const brandId = String(body.brandId || 'all').trim() || 'all';
+    const scope =
+      body.scope === 'brand' || body.scope === 'subcategory' ? body.scope : 'all';
+    const brandId = scope === 'all' ? 'all' : String(body.brandId || 'all').trim() || 'all';
+    const subcategoryId =
+      scope === 'subcategory' ? String(body.subcategoryId || 'all').trim() || 'all' : 'all';
     const model = String(body.model || 'gemini-3.5-flash-lite').trim();
 
     if (!planId) {
@@ -126,20 +132,25 @@ export async function POST(req: Request) {
 
       if (rawBrands.length > 0) {
         const nextBrands = rawBrands.map((br) => {
-          const inScope = brandId === 'all' || br.brandId === brandId;
+          const brandMatches = brandId === 'all' || br.brandId === brandId;
           return {
             ...br,
-            subcategories: (br.subcategories || []).map((sub) => ({
-              ...sub,
-              subcollections: (sub.subcollections || []).map((coll) => {
-                const { nextBatches, pendingInScope } = resetErrorsInBatches(
-                  coll.batches || [],
-                  inScope
-                );
-                totalPending += pendingInScope;
-                return { ...coll, batches: nextBatches };
-              }),
-            })),
+            subcategories: (br.subcategories || []).map((sub) => {
+              const subMatches =
+                brandMatches &&
+                (subcategoryId === 'all' || sub.subcategoryId === subcategoryId);
+              return {
+                ...sub,
+                subcollections: (sub.subcollections || []).map((coll) => {
+                  const { nextBatches, pendingInScope } = resetErrorsInBatches(
+                    coll.batches || [],
+                    subMatches
+                  );
+                  totalPending += pendingInScope;
+                  return { ...coll, batches: nextBatches };
+                }),
+              };
+            }),
           };
         });
 
@@ -155,9 +166,11 @@ export async function POST(req: Request) {
           brands: nextBrands,
           ...metrics,
           queueState: 'running',
+          queueScope: scope,
           queueRunId: runId,
           queueModel: model,
           queueBrandId: brandId,
+          queueSubcategoryId: subcategoryId,
           queueCurrentBatchId: '',
           queueCurrentBatchTitle: 'Iniciando fila no servidor...',
           queueProcessedCount: 0,
@@ -173,17 +186,21 @@ export async function POST(req: Request) {
           updatedAtIso: new Date(now).toISOString(),
         });
       } else {
-        const nextSubs = rawSubs.map((sub) => ({
-          ...sub,
-          subcollections: (sub.subcollections || []).map((coll) => {
-            const { nextBatches, pendingInScope } = resetErrorsInBatches(
-              coll.batches || [],
-              true
-            );
-            totalPending += pendingInScope;
-            return { ...coll, batches: nextBatches };
-          }),
-        }));
+        const nextSubs = rawSubs.map((sub) => {
+          const subMatches =
+            subcategoryId === 'all' || sub.subcategoryId === subcategoryId;
+          return {
+            ...sub,
+            subcollections: (sub.subcollections || []).map((coll) => {
+              const { nextBatches, pendingInScope } = resetErrorsInBatches(
+                coll.batches || [],
+                subMatches
+              );
+              totalPending += pendingInScope;
+              return { ...coll, batches: nextBatches };
+            }),
+          };
+        });
 
         if (totalPending === 0) {
           return {
@@ -197,9 +214,11 @@ export async function POST(req: Request) {
           subcategories: nextSubs,
           ...metrics,
           queueState: 'running',
+          queueScope: scope,
           queueRunId: runId,
           queueModel: model,
           queueBrandId: brandId,
+          queueSubcategoryId: subcategoryId,
           queueCurrentBatchId: '',
           queueCurrentBatchTitle: 'Iniciando fila no servidor...',
           queueProcessedCount: 0,
@@ -228,7 +247,13 @@ export async function POST(req: Request) {
       runId,
       eventType: 'started',
       model,
-      message: `Fila iniciada no servidor com ${startResult.totalPending} lote(s) pendente(s)${brandId !== 'all' ? ' (filtrada por marca)' : ''}.`,
+      message: `Fila iniciada no servidor com ${startResult.totalPending} lote(s) pendente(s)${
+        scope === 'subcategory'
+          ? ' (filtrada por subcategoria)'
+          : scope === 'brand'
+            ? ' (filtrada por marca)'
+            : ''
+      }.`,
     });
 
     const origin = resolveOriginFromRequest(req);

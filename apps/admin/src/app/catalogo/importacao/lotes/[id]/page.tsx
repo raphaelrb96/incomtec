@@ -153,6 +153,11 @@ function BatchPlanDetailContent() {
           manufacturer: String(raw.manufacturer || ''),
           description: String(raw.description || ''),
           price: typeof raw.price === 'number' ? raw.price : Number(raw.price) || 0,
+          costPrice: typeof raw.costPrice === 'number' ? raw.costPrice : Number(raw.costPrice) || 0,
+          costPriceUsd:
+            typeof raw.costPriceUsd === 'number'
+              ? raw.costPriceUsd
+              : Number(raw.costPriceUsd || raw.priceUsd) || 0,
           priceUsd: typeof raw.priceUsd === 'number' ? raw.priceUsd : Number(raw.priceUsd) || 0,
           currency: String(raw.currency || 'BRL'),
           imageUrl: String(raw.imageUrl || ''),

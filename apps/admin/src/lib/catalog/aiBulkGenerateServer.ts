@@ -232,19 +232,20 @@ export async function generateBulkProductsWithAi(
       : `1. Use APENAS Part Numbers (MPN) e marcas/fabricantes reais líderes de mercado (ex: Siemens, Schneider Electric, WEG, Omron, Sick, Mean Well, Phoenix Contact, Amphenol, Neutrik, Molex, TE Connectivity).`;
 
     const prompt = `Você é um engenheiro especialista em catálogo B2B industrial e eletrônico (INCOMTEC).
-Pesquise na web e gere uma lista de ${safeCount} produtos REAIS e comerciais de mercado para:
+Pesquise na web e gere uma lista com EXATAMENTE ${safeCount} produtos REAIS e comerciais de mercado para:
 - Departamento: ${departmentName}
 - Categoria: ${categoryName}${granularLines ? `\n${granularLines}` : ''}
 
 Regras obrigatórias:
 ${manufacturerRule}
-2. Título ("title") e descrição ("description") em português técnico (PT-BR).
-3. Informe o custo/preço médio real estimado em Dólar ("priceUsd") e em Real ("price").
-4. Pesquise e inclua a URL pública real da imagem do produto ("imageUrl") e do datasheet ("datasheetUrl") quando disponíveis.
-5. OBRIGATÓRIO: inclua na raiz do JSON o campo "fallbackImageUrl" com uma URL pública real de imagem representativa da categoria/solicitação (${categoryName} / ${departmentName}) para servir de fallback caso alguma foto individual falhe.
-6. Preencha "specs" com TODOS os atributos abaixo e especificações técnicas extras importantes:
+2. QUANTIDADE OBRIGATÓRIA: o array JSON "products" DEVE conter EXATAMENTE ${safeCount} itens distintos (MPNs diferentes). Não retorne menos que ${safeCount} itens.
+3. Título ("title") e descrição ("description") em português técnico (PT-BR).
+4. Informe o preço de custo médio estimado em Dólar ("costPriceUsd") e em Real ("costPrice"), além do preço de venda sugerido em Real ("price").
+5. Pesquise e inclua a URL pública real da imagem do produto ("imageUrl") e do datasheet ("datasheetUrl") quando disponíveis.
+6. OBRIGATÓRIO: inclua na raiz do JSON o campo "fallbackImageUrl" com uma URL pública real de imagem representativa da categoria/solicitação (${categoryName} / ${departmentName}) para servir de fallback caso alguma foto individual falhe.
+7. Preencha "specs" com TODOS os atributos abaixo e especificações técnicas extras importantes:
 ${attrDesc}
-7. NÃO repita nenhum destes MPNs: ${avoidList || 'nenhum'}.
+8. NÃO repita nenhum destes MPNs: ${avoidList || 'nenhum'}.
 
 CONTRATO OBRIGATÓRIO DE SAÍDA:
 Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, sem texto antes ou depois) no formato:

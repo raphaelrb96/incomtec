@@ -21,6 +21,8 @@ import {
   type CategoryPlanBrand,
   type CategoryPlanSubcategory,
   type CategoryPlanSubcollection,
+  type PlanQueueLogEventType,
+  type PlanQueueScope,
   type PlanQueueState,
 } from '@/types/ai/categoryPlan';
 
@@ -80,6 +82,8 @@ export interface BatchPipelineItem {
   manufacturer: string;
   description: string;
   price?: number;
+  costPrice?: number;
+  costPriceUsd?: number;
   priceUsd?: number;
   currency?: string;
   imageUrl?: string;
@@ -215,9 +219,15 @@ export function normalizePlanDoc(id: string, raw: Record<string, unknown>): AiCa
       raw.queueState === 'completed'
         ? (raw.queueState as PlanQueueState)
         : 'idle',
+    queueScope:
+      raw.queueScope === 'brand' || raw.queueScope === 'subcategory'
+        ? (raw.queueScope as PlanQueueScope)
+        : 'all',
     queueRunId: typeof raw.queueRunId === 'string' ? raw.queueRunId : undefined,
     queueModel: typeof raw.queueModel === 'string' ? raw.queueModel : undefined,
     queueBrandId: typeof raw.queueBrandId === 'string' ? raw.queueBrandId : undefined,
+    queueSubcategoryId:
+      typeof raw.queueSubcategoryId === 'string' ? raw.queueSubcategoryId : undefined,
     queueCurrentBatchId:
       typeof raw.queueCurrentBatchId === 'string' ? raw.queueCurrentBatchId : undefined,
     queueCurrentBatchTitle:

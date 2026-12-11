@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -83,14 +83,20 @@ export function BatchExecutionCard({
   onChangeTargetCount,
 }: BatchExecutionCardProps) {
   const { batch } = item;
+  const [localTargetCount, setLocalTargetCount] = useState<number>(batch.targetCount || 20);
+
+  useEffect(() => {
+    setLocalTargetCount(batch.targetCount || 20);
+  }, [batch.targetCount]);
+
   const effectiveStatus: CategoryPlanBatchStatus = isExecutingThis ? 'generating' : batch.status;
   const cfg = STATUS_CONFIG[effectiveStatus] ?? STATUS_CONFIG.pending;
   const visibleKeywords = (batch.keywords || []).slice(0, 3);
   const hiddenKeywordCount = Math.max(0, (batch.keywords || []).length - 3);
   const displaySkuCount = Math.max(pipelineSkuCount, batch.generatedCount || 0);
   const ratioPct =
-    batch.targetCount > 0
-      ? Math.min(100, Math.round((displaySkuCount / batch.targetCount) * 100))
+    localTargetCount > 0
+      ? Math.min(100, Math.round((displaySkuCount / localTargetCount) * 100))
       : 0;
 
   return (
@@ -189,7 +195,7 @@ export function BatchExecutionCard({
                 Esteira:{' '}
                 <strong className="text-white tabular-nums">{displaySkuCount}</strong>/
                 <span className="tabular-nums">
-                  {batch.targetCount >= 30 ? 'Máx.' : batch.targetCount}
+                  {localTargetCount >= 30 ? 'Máx.' : localTargetCount}
                 </span>
               </span>
               {pendingReviewCount > 0 && (
@@ -203,14 +209,16 @@ export function BatchExecutionCard({
             <div className="w-24 shrink-0" title="Selecionar quantidade de SKUs do lote">
               <SelectDropdown
                 value={String(
-                  SKU_COUNT_PRESETS.some((o) => Number(o.value) === batch.targetCount)
-                    ? batch.targetCount
+                  SKU_COUNT_PRESETS.some((o) => Number(o.value) === localTargetCount)
+                    ? localTargetCount
                     : 30
                 )}
                 options={SKU_COUNT_PRESETS}
                 onChange={(val) => {
                   if (effectiveStatus === 'generating' || isQueueBusy) return;
-                  onChangeTargetCount(batch.batchId, Number(val) || 30);
+                  const nextCount = Number(val) || 30;
+                  setLocalTargetCount(nextCount);
+                  onChangeTargetCount(batch.batchId, nextCount);
                 }}
                 align="right"
                 placeholder="Máximo"
@@ -238,7 +246,12 @@ export function BatchExecutionCard({
         <button
           type="button"
           disabled={effectiveStatus === 'generating' || isQueueBusy}
-          onClick={() => onGenerate(item)}
+          onClick={() =>
+            onGenerate({
+              ...item,
+              batch: { ...batch, targetCount: localTargetCount },
+            })
+          }
           className={cn(
             'cursor-pointer flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50',
             effectiveStatus === 'generated' || effectiveStatus === 'completed'
@@ -259,12 +272,12 @@ export function BatchExecutionCard({
               : effectiveStatus === 'error'
                 ? 'Tentar Novamente'
                 : effectiveStatus === 'generated' || effectiveStatus === 'completed'
-                  ? batch.targetCount >= 30
+                  ? localTargetCount >= 30
                     ? 'Gerar + Máximo'
-                    : `Gerar +${batch.targetCount} SKUs`
-                  : batch.targetCount >= 30
+                    : `Gerar +${localTargetCount} SKUs`
+                  : localTargetCount >= 30
                     ? 'Gerar Máximo'
-                    : `Gerar ${batch.targetCount} SKUs`}
+                    : `Gerar ${localTargetCount} SKUs`}
           </span>
         </button>
 

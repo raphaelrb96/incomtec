@@ -263,11 +263,6 @@ export function BatchSkusDrawer({
                           <span className="text-[11px] font-semibold text-zinc-400">
                             {sku.manufacturer || '—'}
                           </span>
-                          {typeof sku.price === 'number' && sku.price > 0 && (
-                            <span className="ml-auto font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                              {formatCurrency(sku.price)}
-                            </span>
-                          )}
                         </div>
 
                         <h4 className="text-xs font-bold leading-snug text-white">
@@ -275,10 +270,44 @@ export function BatchSkusDrawer({
                         </h4>
 
                         {sku.description && (
-                          <p className="line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
+                          <p className="text-[11px] leading-relaxed text-zinc-300">
                             {sku.description}
                           </p>
                         )}
+
+                        {/* Preço de Custo e Preço de Venda */}
+                        <div className="grid grid-cols-2 gap-2 pt-1.5">
+                          <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-1.5">
+                            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                              Preço de Custo
+                            </span>
+                            <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 font-mono">
+                              <span className="text-xs font-bold text-white">
+                                {typeof sku.costPrice === 'number' && sku.costPrice > 0
+                                  ? formatCurrency(sku.costPrice)
+                                  : typeof sku.priceUsd === 'number' && sku.priceUsd > 0
+                                    ? formatCurrency(sku.priceUsd * 6.0)
+                                    : '—'}
+                              </span>
+                              {(sku.costPriceUsd || sku.priceUsd) ? (
+                                <span className="text-[10px] text-zinc-400">
+                                  (US$ {Number(sku.costPriceUsd || sku.priceUsd).toFixed(2)})
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-1.5">
+                            <span className="block text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                              Preço de Venda
+                            </span>
+                            <span className="mt-0.5 block font-mono text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                              {typeof sku.price === 'number' && sku.price > 0
+                                ? formatCurrency(sku.price)
+                                : '—'}
+                            </span>
+                          </div>
+                        </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
                           <div className="flex items-center gap-1.5">

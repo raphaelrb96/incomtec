@@ -47,6 +47,7 @@ export interface CategoryPlanBrand {
 }
 
 export type PlanQueueState = 'idle' | 'running' | 'paused' | 'completed';
+export type PlanQueueScope = 'all' | 'brand' | 'subcategory';
 
 export type PlanQueueLogEventType =
   | 'started'
@@ -100,9 +101,11 @@ export interface AiCategoryPlan {
   subcategories: CategoryPlanSubcategory[];
   // Controle persistente da fila sequencial no servidor
   queueState?: PlanQueueState;
+  queueScope?: PlanQueueScope;
   queueRunId?: string;
   queueModel?: string;
   queueBrandId?: string;
+  queueSubcategoryId?: string;
   queueCurrentBatchId?: string;
   queueCurrentBatchTitle?: string;
   queueProcessedCount?: number;
