@@ -138,7 +138,7 @@ export default function AiAnalysisPage() {
 
   return (
     <AdminShell
-      title="Análise & Extrato de IA"
+      title="Métricas de IA"
       subtitle="Custo total, custo médio, desempenho por função e extrato histórico mensal de uso"
       actions={
         <div className="flex flex-wrap items-center gap-2">

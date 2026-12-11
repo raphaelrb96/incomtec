@@ -40,9 +40,41 @@ export interface CategoryPlanSubcategory {
 export interface CategoryPlanBrand {
   brandId: string;
   name: string;
+  logoUrl?: string;
   description: string;
   estimatedTotal: number;
   subcategories: CategoryPlanSubcategory[];
+}
+
+export type PlanQueueState = 'idle' | 'running' | 'paused' | 'completed';
+
+export type PlanQueueLogEventType =
+  | 'started'
+  | 'paused'
+  | 'step_success'
+  | 'step_partial'
+  | 'step_error'
+  | 'critical_pause'
+  | 'completed';
+
+export interface PlanQueueLogEntry {
+  id: string;
+  planId: string;
+  runId: string;
+  eventType: PlanQueueLogEventType;
+  stepIndex?: number;
+  batchId?: string;
+  batchTitle?: string;
+  brandName?: string;
+  subcategoryName?: string;
+  subcollectionName?: string;
+  model?: string;
+  targetCount?: number;
+  createdCount?: number;
+  durationMs?: number;
+  message: string;
+  errorDetails?: string;
+  createdAtMs: number;
 }
 
 export interface AiCategoryPlan {
@@ -66,6 +98,23 @@ export interface AiCategoryPlan {
   status: 'active' | 'completed';
   brands?: CategoryPlanBrand[];
   subcategories: CategoryPlanSubcategory[];
+  // Controle persistente da fila sequencial no servidor
+  queueState?: PlanQueueState;
+  queueRunId?: string;
+  queueModel?: string;
+  queueBrandId?: string;
+  queueCurrentBatchId?: string;
+  queueCurrentBatchTitle?: string;
+  queueProcessedCount?: number;
+  queueTotalCount?: number;
+  queueCreatedSkus?: number;
+  queueConsecutiveErrors?: number;
+  queueLastError?: string;
+  queueLockUntilMs?: number;
+  queueUpdatedAtMs?: number;
+  queueStartedAtMs?: number;
+  queueLastBatchDurationMs?: number;
+  queueAvgBatchDurationMs?: number;
   createdAt?: unknown;
   updatedAt?: unknown;
   createdAtIso?: string;

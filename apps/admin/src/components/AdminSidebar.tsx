@@ -123,9 +123,9 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
     {
       title: 'Inteligência Artificial',
       items: [
-        { label: 'Registros de Uso', href: '/ia/logs', icon: Activity },
-        { label: 'Análise & Extrato', href: '/ia/analise', icon: Sparkles },
+        { label: 'Métricas de IA', href: '/ia/analise', icon: Sparkles },
         { label: 'Extrato Completo', href: '/ia/extrato', icon: Receipt },
+        { label: 'Registros de Uso', href: '/ia/logs', icon: Activity },
         { label: 'Modelos & Preços', href: '/ia/modelos', icon: Cpu },
       ],
     },

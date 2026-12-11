@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { computeBatchBreakdown, type AiCategoryPlan } from '@/types/ai/categoryPlan';
 import { findNextActionableBatch } from '@/lib/catalog/categoryPlansService';
+import { BrandAvatar } from '@/components/catalog/lotes/BrandAvatar';
 import { cn } from '@/lib/utils';
 
 interface PlanJobCardProps {
@@ -40,24 +42,31 @@ export function PlanJobCard({ plan, deleting = false, onDelete }: PlanJobCardPro
   const hasErrors = breakdown.errorBatches > 0;
   const nextBatch = findNextActionableBatch(plan);
 
-  const brandList =
+  const brandList: Array<{ name: string; logoUrl?: string }> =
     Array.isArray(plan.brands) && plan.brands.length > 0
-      ? plan.brands.map((b) => b.name)
+      ? plan.brands.map((b) => ({ name: b.name, logoUrl: b.logoUrl }))
       : Array.isArray(plan.brandNames)
-        ? plan.brandNames
+        ? plan.brandNames.map((name) => ({ name }))
         : [];
   const visibleBrands = brandList.slice(0, 4);
   const hiddenBrandsCount = Math.max(0, brandList.length - visibleBrands.length);
+
+  const isQueueRunning = plan.queueState === 'running';
+  const isQueuePaused = plan.queueState === 'paused';
 
   return (
     <div
       className={cn(
         'group flex flex-col justify-between rounded-2xl border bg-zinc-950 p-5 transition-all hover:shadow-md',
-        isCompleted
-          ? 'border-emerald-500/35 hover:border-emerald-500/60'
-          : hasErrors
-            ? 'border-red-600/40 hover:border-red-600/70'
-            : 'border-zinc-800 hover:border-red-600/45'
+        isQueueRunning
+          ? 'border-2 border-[#9b111e] ring-2 ring-[#9b111e]/30 shadow-lg'
+          : isQueuePaused
+            ? 'border-amber-500/45 ring-1 ring-amber-500/20'
+            : isCompleted
+              ? 'border-emerald-500/35 hover:border-emerald-500/60'
+              : hasErrors
+                ? 'border-red-600/40 hover:border-red-600/70'
+                : 'border-zinc-800 hover:border-red-600/45'
       )}
     >
       <div className="space-y-3.5">
@@ -69,7 +78,18 @@ export function PlanJobCard({ plan, deleting = false, onDelete }: PlanJobCardPro
               {plan.departmentName}
             </span>
 
-            {hasErrors ? (
+            {isQueueRunning ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9b111e] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />
+                AO VIVO · Fila ({(plan.queueProcessedCount || 0) + 1}/
+                {plan.queueTotalCount || remainingBatches || 1})
+              </span>
+            ) : isQueuePaused ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                <Clock className="h-3 w-3" />
+                Fila Pausada
+              </span>
+            ) : hasErrors ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
                 <AlertTriangle className="h-3 w-3" />
                 {breakdown.errorBatches} {breakdown.errorBatches === 1 ? 'erro' : 'erros'}
@@ -129,13 +149,14 @@ export function PlanJobCard({ plan, deleting = false, onDelete }: PlanJobCardPro
             <span className="text-zinc-500">Atualizado {formatShortDate(plan.updatedAtIso)}</span>
           </div>
           {visibleBrands.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1">
-              {visibleBrands.map((bName) => (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {visibleBrands.map((br) => (
                 <span
-                  key={bName}
-                  className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-semibold text-zinc-200"
+                  key={br.name}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-semibold text-zinc-200"
                 >
-                  {bName}
+                  <BrandAvatar src={br.logoUrl} name={br.name} sizeClass="h-3.5 w-3.5" />
+                  <span>{br.name}</span>
                 </span>
               ))}
               {hiddenBrandsCount > 0 && (
@@ -213,41 +234,62 @@ export function PlanJobCard({ plan, deleting = false, onDelete }: PlanJobCardPro
           </div>
         </div>
 
-        {/* Dica de Próximo Lote */}
-        <div className="rounded-xl border border-zinc-800/70 bg-zinc-900/40 px-3 py-2 text-[11px] text-zinc-400">
-          {nextBatch ? (
+        {/* Dica de Próximo Lote / Execução ao Vivo */}
+        {isQueueRunning ? (
+          <div className="rounded-xl border border-[#9b111e]/40 bg-[#9b111e]/10 px-3 py-2 text-[11px] text-zinc-900 dark:text-red-100">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate">
-                <span className="font-semibold text-zinc-300">Próximo:</span>{' '}
-                {nextBatch.brandName ? `${nextBatch.brandName} · ` : ''}
-                {nextBatch.batch.title}
+              <span className="truncate font-bold">
+                Gerando agora: {plan.queueCurrentBatchTitle || 'Próximo lote...'}
               </span>
-              <span className="shrink-0 font-mono text-[10px] text-zinc-400">
-                {nextBatch.batch.targetCount} SKUs
+              <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                +{plan.queueCreatedSkus || 0} SKUs
               </span>
             </div>
-          ) : (
-            <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate font-medium">Todos os lotes foram processados</span>
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-zinc-800/70 bg-zinc-900/40 px-3 py-2 text-[11px] text-zinc-400">
+            {nextBatch ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">
+                  <span className="font-semibold text-zinc-300">Próximo:</span>{' '}
+                  {nextBatch.brandName ? `${nextBatch.brandName} · ` : ''}
+                  {nextBatch.batch.title}
+                </span>
+                <span className="shrink-0 font-mono text-[10px] text-zinc-400">
+                  {nextBatch.batch.targetCount} SKUs
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate font-medium">Todos os lotes foram processados</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Footer CTA: padronizado para "Ver Detalhes" */}
-      <div className="mt-4 border-t border-zinc-800/80 pt-3.5">
+      {/* Footer CTA: "Ver Detalhes" + Atalho direto para Logs */}
+      <div className="mt-4 flex items-center gap-2 border-t border-zinc-800/80 pt-3.5">
         <Link
           href={`/catalogo/importacao/lotes/${encodeURIComponent(plan.id)}`}
           className={cn(
-            'flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition',
-            isCompleted
+            'flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition',
+            isCompleted && !isQueueRunning
               ? 'border border-zinc-800 bg-zinc-900 text-white hover:border-emerald-500/40 hover:bg-zinc-800'
               : 'bg-[#9b111e] text-white hover:bg-[#7d0d18]'
           )}
         >
           <span>Ver Detalhes</span>
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+        <Link
+          href={`/catalogo/importacao/lotes/${encodeURIComponent(plan.id)}/logs`}
+          title="Ver logs da fila deste trabalho"
+          className="inline-flex h-[38px] items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-semibold text-zinc-300 transition hover:border-red-600/40 hover:text-white"
+        >
+          <Activity className="h-3.5 w-3.5 text-[#9b111e]" />
+          <span>Logs</span>
         </Link>
       </div>
     </div>

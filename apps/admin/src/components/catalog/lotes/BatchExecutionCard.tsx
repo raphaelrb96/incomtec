@@ -6,13 +6,13 @@ import {
   CheckCircle2,
   Eye,
   Loader2,
-  Minus,
-  Plus,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import type { FlattenedPlanBatch } from '@/lib/catalog/categoryPlansService';
 import type { CategoryPlanBatchStatus } from '@/types/ai/categoryPlan';
+import { BrandAvatar } from '@/components/catalog/lotes/BrandAvatar';
 import { cn } from '@/lib/utils';
 
 interface BatchExecutionCardProps {
@@ -20,6 +20,7 @@ interface BatchExecutionCardProps {
   isHighlighted?: boolean;
   isExecutingThis?: boolean;
   isQueueBusy?: boolean;
+  queuePosition?: number;
   pipelineSkuCount: number;
   pendingReviewCount: number;
   onGenerate: (item: FlattenedPlanBatch) => void;
@@ -40,7 +41,7 @@ const STATUS_CONFIG: Record<
   generating: {
     label: 'Gerando...',
     badgeClass: 'bg-[#9b111e] text-white',
-    borderClass: 'border-[#9b111e]/60 ring-1 ring-[#9b111e]/25',
+    borderClass: 'border-2 border-[#9b111e] ring-2 ring-[#9b111e]/30 shadow-md',
   },
   generated: {
     label: 'Gerado na Esteira',
@@ -60,11 +61,20 @@ const STATUS_CONFIG: Record<
   },
 };
 
+const SKU_COUNT_PRESETS = [
+  { value: '10', label: '10 SKUs' },
+  { value: '15', label: '15 SKUs' },
+  { value: '20', label: '20 SKUs' },
+  { value: '25', label: '25 SKUs' },
+  { value: '30', label: 'Máximo' },
+];
+
 export function BatchExecutionCard({
   item,
   isHighlighted = false,
   isExecutingThis = false,
   isQueueBusy = false,
+  queuePosition,
   pipelineSkuCount,
   pendingReviewCount,
   onGenerate,
@@ -85,6 +95,7 @@ export function BatchExecutionCard({
 
   return (
     <div
+      id={`batch-card-${batch.batchId}`}
       className={cn(
         'flex flex-col justify-between rounded-2xl border bg-zinc-950 p-4 transition-all',
         cfg.borderClass,
@@ -96,8 +107,13 @@ export function BatchExecutionCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 space-y-1">
             {item.brandName && (
-              <span className="inline-flex items-center rounded-md border border-red-600/30 bg-[#9b111e]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-900 dark:text-red-200">
-                {item.brandName}
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-red-600/30 bg-[#9b111e]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-900 dark:text-red-200">
+                <BrandAvatar
+                  src={item.brandLogoUrl}
+                  name={item.brandName}
+                  sizeClass="h-3.5 w-3.5"
+                />
+                <span>{item.brandName}</span>
               </span>
             )}
             <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -109,17 +125,26 @@ export function BatchExecutionCard({
             </h3>
           </div>
 
-          <span
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold',
-              cfg.badgeClass
-            )}
-          >
-            {effectiveStatus === 'generating' && <Loader2 className="h-3 w-3 animate-spin" />}
-            {effectiveStatus === 'completed' && <CheckCircle2 className="h-3 w-3" />}
-            {effectiveStatus === 'error' && <AlertTriangle className="h-3 w-3" />}
-            <span>{cfg.label}</span>
-          </span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold',
+                cfg.badgeClass
+              )}
+            >
+              {effectiveStatus === 'generating' && <Loader2 className="h-3 w-3 animate-spin" />}
+              {effectiveStatus === 'completed' && <CheckCircle2 className="h-3 w-3" />}
+              {effectiveStatus === 'error' && <AlertTriangle className="h-3 w-3" />}
+              <span>{cfg.label}</span>
+            </span>
+            {typeof queuePosition === 'number' &&
+              queuePosition > 0 &&
+              effectiveStatus === 'pending' && (
+                <span className="inline-flex items-center rounded-md border border-red-600/30 bg-[#9b111e]/10 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#9b111e] dark:text-red-300">
+                  #{queuePosition} na fila
+                </span>
+              )}
+          </div>
         </div>
 
         {/* Descrição concisa */}
@@ -158,12 +183,14 @@ export function BatchExecutionCard({
 
         {/* Barra de Meta vs Gerados + Ajuste rápido de quantidade */}
         <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-2.5 space-y-2">
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="text-zinc-400">
                 Esteira:{' '}
                 <strong className="text-white tabular-nums">{displaySkuCount}</strong>/
-                <span className="tabular-nums">{batch.targetCount}</span> SKUs
+                <span className="tabular-nums">
+                  {batch.targetCount >= 30 ? 'Máx.' : batch.targetCount}
+                </span>
               </span>
               {pendingReviewCount > 0 && (
                 <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
@@ -172,27 +199,23 @@ export function BatchExecutionCard({
               )}
             </div>
 
-            {/* Ajuste rápido de tamanho do lote (10 a 30) */}
-            <div className="flex items-center gap-1" title="Ajustar meta de SKUs do lote (10 a 30)">
-              <button
-                type="button"
-                disabled={effectiveStatus === 'generating' || isQueueBusy || batch.targetCount <= 10}
-                onClick={() => onChangeTargetCount(batch.batchId, batch.targetCount - 5)}
-                className="cursor-pointer flex h-5 w-5 items-center justify-center rounded border border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-red-600/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <Minus className="h-2.5 w-2.5" />
-              </button>
-              <span className="min-w-[2.1rem] text-center font-mono text-[10px] font-bold text-zinc-300">
-                {batch.targetCount}u
-              </span>
-              <button
-                type="button"
-                disabled={effectiveStatus === 'generating' || isQueueBusy || batch.targetCount >= 30}
-                onClick={() => onChangeTargetCount(batch.batchId, batch.targetCount + 5)}
-                className="cursor-pointer flex h-5 w-5 items-center justify-center rounded border border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-red-600/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <Plus className="h-2.5 w-2.5" />
-              </button>
+            {/* Seletor de quantidade com pré-definidos incluindo Máximo */}
+            <div className="w-24 shrink-0" title="Selecionar quantidade de SKUs do lote">
+              <SelectDropdown
+                value={String(
+                  SKU_COUNT_PRESETS.some((o) => Number(o.value) === batch.targetCount)
+                    ? batch.targetCount
+                    : 30
+                )}
+                options={SKU_COUNT_PRESETS}
+                onChange={(val) => {
+                  if (effectiveStatus === 'generating' || isQueueBusy) return;
+                  onChangeTargetCount(batch.batchId, Number(val) || 30);
+                }}
+                align="right"
+                placeholder="Máximo"
+                buttonClassName="w-full min-w-0 py-1 px-2 text-[11px] font-semibold"
+              />
             </div>
           </div>
 
@@ -236,8 +259,12 @@ export function BatchExecutionCard({
               : effectiveStatus === 'error'
                 ? 'Tentar Novamente'
                 : effectiveStatus === 'generated' || effectiveStatus === 'completed'
-                  ? `Gerar +${batch.targetCount} SKUs`
-                  : `Gerar ${batch.targetCount} SKUs`}
+                  ? batch.targetCount >= 30
+                    ? 'Gerar + Máximo'
+                    : `Gerar +${batch.targetCount} SKUs`
+                  : batch.targetCount >= 30
+                    ? 'Gerar Máximo'
+                    : `Gerar ${batch.targetCount} SKUs`}
           </span>
         </button>
 

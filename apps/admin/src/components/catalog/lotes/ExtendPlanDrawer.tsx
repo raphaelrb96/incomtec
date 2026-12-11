@@ -23,6 +23,7 @@ import {
   type PlanModelOption,
 } from '@/lib/catalog/categoryPlansService';
 import type { AiCategoryPlan } from '@/types/ai/categoryPlan';
+import { BrandAvatar } from '@/components/catalog/lotes/BrandAvatar';
 import { cn } from '@/lib/utils';
 
 export type ExtendScope = 'brands' | 'subcategories' | 'subcollections';
@@ -161,7 +162,7 @@ export function ExtendPlanDrawer({
         if (scope === 'brands') {
           const pickedCatalog = catalogBrands
             .filter((b) => selectedCatalogBrandIds.includes(b.id))
-            .map((b) => ({ brandId: b.id, name: b.name }));
+            .map((b) => ({ brandId: b.id, name: b.name, logoUrl: b.logoUrl }));
           const customList = customBrandsInput
             .split(/[\n,;]+/)
             .map((s) => s.trim())
@@ -471,13 +472,14 @@ export function ExtendPlanDrawer({
                           type="button"
                           onClick={() => toggleBrandId(b.id)}
                           className={cn(
-                            'cursor-pointer inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition',
+                            'cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition',
                             active
                               ? 'border-[#9b111e] bg-[#9b111e] text-white'
                               : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
                           )}
                         >
                           {active && <Check className="h-3 w-3" />}
+                          <BrandAvatar src={b.logoUrl} name={b.name} sizeClass="h-3.5 w-3.5" />
                           <span>{b.name}</span>
                         </button>
                       );

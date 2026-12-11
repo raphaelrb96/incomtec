@@ -215,29 +215,7 @@ function LotesHubContent() {
   }
 
   return (
-    <AdminShell
-      title="Trabalhos de Catalogação em Lote"
-      subtitle="Planejamentos estruturados com Marcas como pai das Subcategorias"
-      actions={
-        <div className="flex items-center gap-2">
-          <Link
-            href="/catalogo/importacao"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Voltar para Importação</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setCreateDrawerOpen(true)}
-            className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-[#9b111e] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#7d0d18]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Novo Planejamento</span>
-          </button>
-        </div>
-      }
-    >
+    <AdminShell title="Trabalhos de Catalogação em Lote">
       <div className="mx-auto max-w-[1440px] space-y-5 p-4 md:p-6">
         {/* Trilha de Rota (Breadcrumb limpo, separado dos botões de ação) */}
         <nav

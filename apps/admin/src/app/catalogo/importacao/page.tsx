@@ -35,6 +35,8 @@ import {
   RotateCcw,
   FolderTree,
   ArrowRight,
+  Image as ImageIcon,
+  ImageOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -124,9 +126,12 @@ interface PipelineProduct {
   manufacturer: string;
   description: string;
   price?: number;
+  costPrice?: number;
+  costPriceUsd?: number;
   priceUsd?: number;
   currency?: string;
   imageUrl?: string;
+  isFallbackImage?: boolean;
   datasheetUrl?: string;
   source: string;
   engineMode: EngineMode;
@@ -208,10 +213,14 @@ export default function CatalogoImportacaoPage() {
   const [editMpn, setEditMpn] = useState('');
   const [editManufacturer, setEditManufacturer] = useState('');
   const [editPrice, setEditPrice] = useState('');
+  const [editCostPrice, setEditCostPrice] = useState('');
+  const [editCostPriceUsd, setEditCostPriceUsd] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState('');
   const [editDeptId, setEditDeptId] = useState('');
   const [editCatId, setEditCatId] = useState('');
   const [editSpecs, setEditSpecs] = useState<Array<{ key: string; value: string }>>([]);
+  const [brokenImageIds, setBrokenImageIds] = useState<Record<string, boolean>>({});
   const [savingEdit, setSavingEdit] = useState(false);
   const [bulkStatus, setBulkStatus] = useState<'draft' | 'published' | 'quote_only'>('draft');
   const [bulkStage, setBulkStage] = useState<PipelineStage | ''>('');
@@ -280,8 +289,17 @@ export default function CatalogoImportacaoPage() {
           manufacturer: String(data.manufacturer || ''),
           description: String(data.description || ''),
           price: typeof data.price === 'number' ? data.price : undefined,
+          costPrice: typeof data.costPrice === 'number' ? data.costPrice : undefined,
+          costPriceUsd:
+            typeof data.costPriceUsd === 'number'
+              ? data.costPriceUsd
+              : typeof data.priceUsd === 'number'
+                ? data.priceUsd
+                : undefined,
+          priceUsd: typeof data.priceUsd === 'number' ? data.priceUsd : undefined,
           currency: String(data.currency || 'BRL'),
           imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
+          isFallbackImage: Boolean(data.isFallbackImage),
           datasheetUrl: data.datasheetUrl ? String(data.datasheetUrl) : undefined,
           source: String(data.source || 'manual'),
           engineMode: (data.engineMode as EngineMode) || 'manual',
@@ -818,7 +836,12 @@ export default function CatalogoImportacaoPage() {
         }
         return true;
       })
-      .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+      .sort((a, b) => {
+        const aHasImg = Boolean(a.imageUrl && a.imageUrl.trim()) ? 1 : 0;
+        const bHasImg = Boolean(b.imageUrl && b.imageUrl.trim()) ? 1 : 0;
+        if (aHasImg !== bHasImg) return bHasImg - aHasImg;
+        return b.updatedAtMs - a.updatedAtMs;
+      });
   }, [
     pipelineItems,
     viewContainer,
@@ -845,10 +868,42 @@ export default function CatalogoImportacaoPage() {
     return sortedGridItems;
   }, [viewContainer, draftFilterTab, draftPendingItems, draftAnalyzedItems, sortedGridItems]);
 
+  const openEditDrawer = (item: PipelineProduct) => {
+    setEditingItem(item);
+    setEditTitle(item.title || '');
+    setEditMpn(item.mpn || '');
+    setEditManufacturer(item.manufacturer || '');
+    setEditPrice(item.price !== undefined ? String(item.price) : '');
+    setEditCostPrice(item.costPrice !== undefined ? String(item.costPrice) : '');
+    setEditCostPriceUsd(
+      item.costPriceUsd !== undefined
+        ? String(item.costPriceUsd)
+        : item.priceUsd !== undefined
+          ? String(item.priceUsd)
+          : ''
+    );
+    setEditDescription(item.description || '');
+    setEditImageUrl(item.imageUrl || '');
+    setEditDeptId(item.departmentId || '');
+    setEditCatId(item.categoryId || '');
+    setEditSpecs(
+      Object.entries(item.specs || {}).map(([key, value]) => ({
+        key,
+        value: String(value),
+      }))
+    );
+  };
+
   const renderPipelineCard = (item: PipelineProduct) => {
     const selected = selectedIds.includes(item.id);
     const isExpanded = expandedIds.includes(item.id);
     const specsCount = Object.keys(item.specs || {}).length;
+    const isBlankPlaceholderUrl = Boolean(
+      item.imageUrl && /spacer\.gif|1x1\.gif|blank\.gif/i.test(item.imageUrl)
+    );
+    const hasImgUrl = Boolean(item.imageUrl) && !isBlankPlaceholderUrl && !brokenImageIds[item.id];
+    const isUsingFallback = Boolean(item.isFallbackImage);
+    const hasOwnPhoto = hasImgUrl && !isUsingFallback;
     const statusLabel =
       item.status === 'published'
         ? 'Publicado'
@@ -878,24 +933,52 @@ export default function CatalogoImportacaoPage() {
               {item.mpn || 'N/A'}
             </span>
           </div>
-          <span
-            className={cn(
-              'text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0',
-              item.status === 'published'
-                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                : item.status === 'quote_only'
-                  ? 'bg-red-600/15 border-red-600/30 text-red-300'
-                  : item.isAnalyzed
-                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+          <div className="flex items-center gap-1.5 shrink-0">
+            {hasOwnPhoto ? (
+              <span
+                title="Produto com imagem própria válida"
+                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
+              >
+                <ImageIcon className="w-2.5 h-2.5" />
+                Com foto
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEditDrawer(item);
+                }}
+                title={
+                  hasImgUrl && isUsingFallback
+                    ? 'Usando imagem fallback — clique para adicionar a foto real do produto'
+                    : 'Produto sem foto — clique para adicionar a URL da imagem'
+                }
+                className="cursor-pointer inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25 transition"
+              >
+                <ImageOff className="w-2.5 h-2.5" />
+                {hasImgUrl && isUsingFallback ? 'Foto fallback' : 'Sem foto'}
+              </button>
             )}
-          >
-            {statusLabel}
-          </span>
+            <span
+              className={cn(
+                'text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0',
+                item.status === 'published'
+                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                  : item.status === 'quote_only'
+                    ? 'bg-red-600/15 border-red-600/30 text-red-300'
+                    : item.isAnalyzed
+                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+              )}
+            >
+              {statusLabel}
+            </span>
+          </div>
         </div>
 
         <div className="flex items-start gap-3">
-          {item.imageUrl ? (
+          {hasImgUrl ? (
             <button
               type="button"
               onClick={(e) => {
@@ -908,13 +991,29 @@ export default function CatalogoImportacaoPage() {
               <img
                 src={item.imageUrl}
                 alt={item.title}
+                onLoad={(e) => {
+                  if (e.currentTarget.naturalWidth <= 4 || e.currentTarget.naturalHeight <= 4) {
+                    setBrokenImageIds((prev) => ({ ...prev, [item.id]: true }));
+                  }
+                }}
+                onError={() =>
+                  setBrokenImageIds((prev) => ({ ...prev, [item.id]: true }))
+                }
                 className="h-full w-full object-cover"
               />
             </button>
           ) : (
-            <div className="h-12 w-12 shrink-0 rounded-lg border border-zinc-800 bg-zinc-900 flex items-center justify-center">
-              <Package className="w-4 h-4 text-zinc-500" />
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openEditDrawer(item);
+              }}
+              title="Sem foto — clique para adicionar"
+              className="cursor-pointer h-12 w-12 shrink-0 rounded-lg border border-dashed border-amber-500/40 bg-zinc-900 hover:border-amber-400 flex items-center justify-center transition"
+            >
+              <ImageOff className="w-4 h-4 text-amber-400" />
+            </button>
           )}
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="text-xs font-semibold text-zinc-100 line-clamp-2 leading-snug">
@@ -926,16 +1025,21 @@ export default function CatalogoImportacaoPage() {
               </span>{' '}
               · {item.departmentName} › {item.categoryName}
             </p>
-            {(item.price || item.priceUsd) && (
-              <div className="flex items-center gap-2 font-mono text-[11px]">
-                {item.price ? (
-                  <span className="font-bold text-emerald-400">
-                    R$ {Number(item.price).toFixed(2)}
+            {(item.price || item.costPrice || item.priceUsd) && (
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                {item.costPrice ? (
+                  <span className="text-zinc-400">
+                    Custo: R$ {Number(item.costPrice).toFixed(2)}
                   </span>
                 ) : null}
-                {item.priceUsd ? (
-                  <span className="text-zinc-400">
-                    US$ {Number(item.priceUsd).toFixed(2)}
+                {item.price ? (
+                  <span className="font-bold text-emerald-400">
+                    Venda: R$ {Number(item.price).toFixed(2)}
+                  </span>
+                ) : null}
+                {(item.costPriceUsd || item.priceUsd) ? (
+                  <span className="text-zinc-500">
+                    (US$ {Number(item.costPriceUsd || item.priceUsd).toFixed(2)})
                   </span>
                 ) : null}
               </div>
@@ -1024,22 +1128,7 @@ export default function CatalogoImportacaoPage() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setEditingItem(item);
-                setEditTitle(item.title || '');
-                setEditMpn(item.mpn || '');
-                setEditManufacturer(item.manufacturer || '');
-                setEditPrice(item.price !== undefined ? String(item.price) : '');
-                setEditDescription(item.description || '');
-                setEditDeptId(item.departmentId || '');
-                setEditCatId(item.categoryId || '');
-                setEditSpecs(
-                  Object.entries(item.specs || {}).map(([key, value]) => ({
-                    key,
-                    value: String(value),
-                  }))
-                );
-              }}
+              onClick={() => openEditDrawer(item)}
               title="Editar produto"
               aria-label="Editar produto"
               className="cursor-pointer p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-red-600/40 hover:text-red-400 transition"
@@ -1057,20 +1146,29 @@ export default function CatalogoImportacaoPage() {
       title="Importação de Produtos"
       subtitle="Busque via APIs, planilha CSV ou IA, revise rascunhos e publique no catálogo"
       actions={
-        <button
-          type="button"
-          onClick={() => {
-            setCsvDeptId(autoDepartmentId || '');
-            setCsvCatId(autoCategoryId || '');
-            setCsvFile(null);
-            setCsvPreviewCount(0);
-            setCsvModalOpen(true);
-          }}
-          className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition"
-        >
-          <Download className="w-3.5 h-3.5" />
-          Importar Planilha (CSV)
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setCsvDeptId(autoDepartmentId || '');
+              setCsvCatId(autoCategoryId || '');
+              setCsvFile(null);
+              setCsvPreviewCount(0);
+              setCsvModalOpen(true);
+            }}
+            className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-800 bg-zinc-900 hover:border-red-600/40 hover:bg-zinc-800 text-zinc-200 hover:text-white text-xs font-semibold transition"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Importar Planilha (CSV)
+          </button>
+          <Link
+            href="/catalogo/importacao/lotes"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition"
+          >
+            <FolderTree className="w-3.5 h-3.5" />
+            Trabalhos em Lote
+          </Link>
+        </div>
       }
     >
       <div className="space-y-4">
@@ -1369,7 +1467,7 @@ export default function CatalogoImportacaoPage() {
                     }
                     title={
                       engineMode === 'ai' && (!autoSectionType || !autoDepartmentId || !autoCategoryId)
-                        ? 'Selecione Seção, Departamento e Categoria para planejar'
+                        ? 'Selecione Seção, Departamento e Categoria para iniciar o planejamento'
                         : undefined
                     }
                     className="flex items-center justify-center gap-2 px-5 h-[42px] rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
@@ -1377,14 +1475,14 @@ export default function CatalogoImportacaoPage() {
                     {loading || autoGenerating ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : engineMode === 'ai' ? (
-                      <FolderTree className="w-4 h-4" />
+                      <Sparkles className="w-4 h-4" />
                     ) : (
                       <Search className="w-4 h-4" />
                     )}
                     {engineMode === 'ai'
                       ? autoGenerating
                         ? 'Planejando...'
-                        : 'Planejar'
+                        : 'Iniciar Planejamento'
                       : 'Buscar'}
                   </button>
                 </div>
@@ -1687,7 +1785,7 @@ export default function CatalogoImportacaoPage() {
 
               <Link
                 href="/catalogo/importacao/lotes"
-                className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition"
+                className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-800 bg-zinc-900 hover:border-red-600/40 hover:bg-zinc-800 text-zinc-200 hover:text-white text-xs font-bold transition"
               >
                 <span>Ver Trabalhos em Lote</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1747,10 +1845,24 @@ export default function CatalogoImportacaoPage() {
                     departmentName: deptName,
                     categoryId: editCatId,
                     categoryName: catName,
+                    imageUrl: editImageUrl.trim() || null,
+                    isFallbackImage: false,
                     ...(editPrice !== '' ? { price: Number(editPrice) || 0 } : {}),
+                    ...(editCostPrice !== '' ? { costPrice: Number(editCostPrice) || 0 } : {}),
+                    ...(editCostPriceUsd !== ''
+                      ? {
+                          costPriceUsd: Number(editCostPriceUsd) || 0,
+                          priceUsd: Number(editCostPriceUsd) || 0,
+                        }
+                      : {}),
                     description: editDescription.trim(),
                     specs: specsObj,
                     updatedAt: serverTimestamp(),
+                  });
+                  setBrokenImageIds((prev) => {
+                    const next = { ...prev };
+                    delete next[editingItem.id];
+                    return next;
                   });
                   toast.success('Produto atualizado!');
                   setEditingItem(null);
@@ -1832,14 +1944,69 @@ export default function CatalogoImportacaoPage() {
           </div>
 
           <div>
-            <label className="mb-1 block font-semibold text-zinc-300">Preço Estimado (R$)</label>
-            <input
-              type="number"
-              step="0.01"
-              value={editPrice}
-              onChange={(e) => setEditPrice(e.target.value)}
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-zinc-100 focus:border-amber-500 focus:outline-none"
-            />
+            <label className="mb-1 block font-semibold text-zinc-300">URL da Imagem do Produto</label>
+            <div className="flex items-center gap-3">
+              {editImageUrl.trim() ? (
+                <img
+                  src={editImageUrl.trim()}
+                  alt={editTitle || 'Prévia'}
+                  className="h-11 w-11 shrink-0 rounded-lg border border-zinc-800 object-cover bg-zinc-900"
+                />
+              ) : (
+                <div className="h-11 w-11 shrink-0 rounded-lg border border-dashed border-zinc-700 bg-zinc-900 flex items-center justify-center">
+                  <ImageOff className="w-4 h-4 text-zinc-500" />
+                </div>
+              )}
+              <input
+                type="url"
+                value={editImageUrl}
+                onChange={(e) => setEditImageUrl(e.target.value)}
+                placeholder="https://exemplo.com/imagem-produto.jpg"
+                className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="mb-1 block font-semibold text-zinc-300">
+                Preço de Custo (R$)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={editCostPrice}
+                onChange={(e) => setEditCostPrice(e.target.value)}
+                placeholder="0.00"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-zinc-100 focus:border-red-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-semibold text-zinc-300">
+                Preço de Venda (R$)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={editPrice}
+                onChange={(e) => setEditPrice(e.target.value)}
+                placeholder="0.00"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono font-bold text-emerald-400 focus:border-red-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-semibold text-zinc-300">
+                Custo Ref. (US$)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={editCostPriceUsd}
+                onChange={(e) => setEditCostPriceUsd(e.target.value)}
+                placeholder="0.00"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-zinc-300 focus:border-red-600 focus:outline-none"
+              />
+            </div>
           </div>
 
           <div>

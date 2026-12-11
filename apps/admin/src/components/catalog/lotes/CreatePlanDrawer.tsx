@@ -18,6 +18,7 @@ import type {
   BrandCatalogOption,
   PlanModelOption,
 } from '@/lib/catalog/categoryPlansService';
+import { BrandAvatar } from '@/components/catalog/lotes/BrandAvatar';
 import { cn } from '@/lib/utils';
 
 export interface PlanDeptOption {
@@ -138,7 +139,7 @@ export function CreatePlanDrawer({
 
     const selectedBrandsPayload = catalogBrands
       .filter((b) => selectedBrandIds.includes(b.id))
-      .map((b) => ({ id: b.id, name: b.name }));
+      .map((b) => ({ id: b.id, name: b.name, logoUrl: b.logoUrl }));
 
     setCreatingPlan(true);
     try {
@@ -316,7 +317,7 @@ export function CreatePlanDrawer({
                       type="button"
                       onClick={() => toggleBrandSelection(b.id)}
                       className={cn(
-                        'cursor-pointer inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition',
+                        'cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition',
                         checked
                           ? 'border-[#9b111e] bg-[#9b111e] text-white'
                           : isLinked
@@ -325,6 +326,7 @@ export function CreatePlanDrawer({
                       )}
                     >
                       {checked && <Check className="h-3 w-3" />}
+                      <BrandAvatar src={b.logoUrl} name={b.name} sizeClass="h-3.5 w-3.5" />
                       <span>{b.name}</span>
                     </button>
                   );

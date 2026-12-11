@@ -21,6 +21,7 @@ import {
   type CategoryPlanBrand,
   type CategoryPlanSubcategory,
   type CategoryPlanSubcollection,
+  type PlanQueueState,
 } from '@/types/ai/categoryPlan';
 
 export interface PlanModelOption {
@@ -33,6 +34,7 @@ export interface BrandCatalogOption {
   id: string;
   name: string;
   slug: string;
+  logoUrl?: string;
   departmentIds: string[];
   categoryIds: string[];
   isFeatured: boolean;
@@ -61,6 +63,7 @@ export interface FlattenedPlanBatch {
   planId: string;
   brandId?: string;
   brandName?: string;
+  brandLogoUrl?: string;
   subcategoryId: string;
   subcategoryName: string;
   subcollectionId: string;
@@ -136,6 +139,7 @@ export function normalizePlanDoc(id: string, raw: Record<string, unknown>): AiCa
     return {
       brandId,
       name: brandName,
+      ...(typeof b.logoUrl === 'string' && b.logoUrl.trim() ? { logoUrl: b.logoUrl.trim() } : {}),
       description: String(b.description || ''),
       estimatedTotal: Number(b.estimatedTotal) || 0,
       subcategories: subs.map((s) => ({
@@ -205,6 +209,29 @@ export function normalizePlanDoc(id: string, raw: Record<string, unknown>): AiCa
     status: raw.status === 'completed' ? 'completed' : computed.status,
     brands: brands.length > 0 ? brands : undefined,
     subcategories,
+    queueState:
+      raw.queueState === 'running' ||
+      raw.queueState === 'paused' ||
+      raw.queueState === 'completed'
+        ? (raw.queueState as PlanQueueState)
+        : 'idle',
+    queueRunId: typeof raw.queueRunId === 'string' ? raw.queueRunId : undefined,
+    queueModel: typeof raw.queueModel === 'string' ? raw.queueModel : undefined,
+    queueBrandId: typeof raw.queueBrandId === 'string' ? raw.queueBrandId : undefined,
+    queueCurrentBatchId:
+      typeof raw.queueCurrentBatchId === 'string' ? raw.queueCurrentBatchId : undefined,
+    queueCurrentBatchTitle:
+      typeof raw.queueCurrentBatchTitle === 'string' ? raw.queueCurrentBatchTitle : undefined,
+    queueProcessedCount: Number(raw.queueProcessedCount) || 0,
+    queueTotalCount: Number(raw.queueTotalCount) || 0,
+    queueCreatedSkus: Number(raw.queueCreatedSkus) || 0,
+    queueConsecutiveErrors: Number(raw.queueConsecutiveErrors) || 0,
+    queueLastError: typeof raw.queueLastError === 'string' ? raw.queueLastError : undefined,
+    queueLockUntilMs: Number(raw.queueLockUntilMs) || 0,
+    queueUpdatedAtMs: Number(raw.queueUpdatedAtMs) || 0,
+    queueStartedAtMs: Number(raw.queueStartedAtMs) || 0,
+    queueLastBatchDurationMs: Number(raw.queueLastBatchDurationMs) || 0,
+    queueAvgBatchDurationMs: Number(raw.queueAvgBatchDurationMs) || 0,
     createdAtIso: String(raw.createdAtIso || new Date().toISOString()),
     updatedAtIso: String(raw.updatedAtIso || raw.createdAtIso || new Date().toISOString()),
   };
@@ -221,6 +248,7 @@ export async function loadCatalogBrands(): Promise<BrandCatalogOption[]> {
           id: d.id,
           name: String(data.name || '').trim(),
           slug: String(data.slug || d.id),
+          logoUrl: typeof data.logoUrl === 'string' && data.logoUrl.trim() ? data.logoUrl.trim() : undefined,
           departmentIds: Array.isArray(data.departmentIds)
             ? data.departmentIds.map(String)
             : [],
@@ -287,6 +315,7 @@ export function expandTemplateAcrossBrands(
   brandsInput: Array<{
     brandId?: string;
     name: string;
+    logoUrl?: string;
     description?: string;
     estimatedTotal?: number;
   }>,
@@ -331,7 +360,7 @@ export function expandTemplateAcrossBrands(
               title: bt.title,
               description: bt.description || '',
               keywords: cleanKeywords,
-              targetCount: Math.min(Math.max(Math.round(Number(bt.targetCount) || 20), 10), 30),
+              targetCount: Math.min(Math.max(Math.round(Number(bt.targetCount) || 30), 10), 30),
               generatedCount: 0,
               status: 'pending',
               pipelineIds: [],
@@ -376,6 +405,7 @@ export function expandTemplateAcrossBrands(
     result.push({
       brandId,
       name: cleanName,
+      ...(rawBrand.logoUrl?.trim() ? { logoUrl: rawBrand.logoUrl.trim() } : {}),
       description: rawBrand.description?.trim() || `Linha completa ${cleanName} para a categoria.`,
       estimatedTotal: brandEstimated,
       subcategories: clonedSubs,
@@ -398,6 +428,7 @@ export function flattenPlanBatches(plan: AiCategoryPlan): FlattenedPlanBatch[] {
               planId: plan.id,
               brandId: brand.brandId,
               brandName: brand.name,
+              brandLogoUrl: brand.logoUrl,
               subcategoryId: sub.subcategoryId,
               subcategoryName: sub.name,
               subcollectionId: coll.subcollectionId,
@@ -530,7 +561,7 @@ export function getTemplateSubcategoriesFromPlan(
           title: b.title,
           description: b.description || '',
           keywords: Array.isArray(b.keywords) ? b.keywords : [],
-          targetCount: b.targetCount || 20,
+          targetCount: b.targetCount || 30,
           generatedCount: 0,
           status: 'pending',
           pipelineIds: [],
@@ -556,7 +587,7 @@ export function getTemplateSubcategoriesFromPlan(
               title: `Catálogo Inicial — ${plan.categoryName}`,
               description: 'Seleção inicial de SKUs comerciais',
               keywords: [plan.categoryName],
-              targetCount: 20,
+              targetCount: 30,
               generatedCount: 0,
               status: 'pending',
               pipelineIds: [],
@@ -570,7 +601,7 @@ export function getTemplateSubcategoriesFromPlan(
 
 export async function extendPlanWithBrandsInCode(
   plan: AiCategoryPlan,
-  newBrandsInput: Array<{ brandId?: string; name: string; description?: string }>
+  newBrandsInput: Array<{ brandId?: string; name: string; logoUrl?: string; description?: string }>
 ): Promise<{ addedBrandsCount: number; updatedPlan: AiCategoryPlan }> {
   const ref = doc(db, PLANS_COLLECTION, plan.id);
   const freshSnap = await getDoc(ref);
@@ -655,7 +686,7 @@ export async function addManualSubcategoryToBrand(
     : plan;
 
   const stamp = Date.now().toString(36);
-  const count = Math.min(Math.max(Math.round(params.targetCount || 20), 10), 30);
+  const count = Math.min(Math.max(Math.round(params.targetCount || 30), 10), 30);
   const subName = params.name.trim();
   const collName = params.initialSubcollectionName.trim() || `${subName} — Padrão`;
   const targetBatchTitle = params.batchTitle?.trim() || `${collName} (Lote 1)`;
@@ -725,7 +756,7 @@ export async function addManualSubcollectionToSubcategory(
     : plan;
 
   const stamp = Date.now().toString(36);
-  const count = Math.min(Math.max(Math.round(params.targetCount || 20), 10), 30);
+  const count = Math.min(Math.max(Math.round(params.targetCount || 30), 10), 30);
   const collName = params.name.trim();
   const targetBatchTitle = params.batchTitle?.trim() || `${collName} (Lote 1)`;
 
@@ -783,7 +814,7 @@ export async function updateBatchTargetCount(
   batchId: string,
   nextCount: number
 ): Promise<AiCategoryPlan> {
-  const clamped = Math.min(Math.max(Math.round(nextCount) || 20, 10), 30);
+  const clamped = Math.min(Math.max(Math.round(nextCount) || 30, 10), 30);
   return mutatePlanBatch(plan, batchId, (b) => ({
     ...b,
     targetCount: clamped,
@@ -888,9 +919,12 @@ export async function executeCategoryPlanBatch({
         manufacturer: String(item.manufacturer || resolvedBrand || 'INCOMTEC').trim(),
         description: String(item.description || '').trim(),
         price: Number(item.price) || 0,
-        priceUsd: Number(item.priceUsd) || 0,
+        costPrice: Number(item.costPrice) || 0,
+        costPriceUsd: Number(item.costPriceUsd || item.priceUsd) || 0,
+        priceUsd: Number(item.costPriceUsd || item.priceUsd) || 0,
         currency: 'BRL',
         imageUrl: String(item.imageUrl || '').trim(),
+        isFallbackImage: Boolean(item.isFallbackImage),
         datasheetUrl: String(item.datasheetUrl || '').trim(),
         source: 'gemini',
         engineMode: 'ai',

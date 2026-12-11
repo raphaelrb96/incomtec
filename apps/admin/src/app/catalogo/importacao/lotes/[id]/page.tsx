@@ -1,17 +1,20 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AdminShell } from '@/components/AdminShell';
+import { useAuth } from '@/contexts/AuthContext';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { BatchExecutionCard } from '@/components/catalog/lotes/BatchExecutionCard';
 import { BatchSkusDrawer } from '@/components/catalog/lotes/BatchSkusDrawer';
+import { ServerQueuePanel } from '@/components/catalog/lotes/ServerQueuePanel';
 import {
   ExtendPlanDrawer,
   type ExtendScope,
 } from '@/components/catalog/lotes/ExtendPlanDrawer';
 import {
+  Activity,
   ArrowLeft,
   ChevronDown,
   ChevronRight,
@@ -29,6 +32,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -60,21 +64,16 @@ import {
   type PlanModelOption,
 } from '@/lib/catalog/categoryPlansService';
 import { computeBatchBreakdown, type AiCategoryPlan } from '@/types/ai/categoryPlan';
+import { BrandAvatar } from '@/components/catalog/lotes/BrandAvatar';
 import { cn } from '@/lib/utils';
 
 type BatchFilterStatus = 'all' | 'pending' | 'done' | 'error';
 type ViewMode = 'guided' | 'list';
 
-interface QueueProgressState {
-  processed: number;
-  total: number;
-  createdSkus: number;
-  currentBatchTitle: string;
-}
-
 function BatchPlanDetailContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { firebaseUser } = useAuth();
   const planId = useMemo(
     () => decodeURIComponent(String(params?.id || '')).trim(),
     [params]
@@ -100,9 +99,7 @@ function BatchPlanDetailContent() {
   const [notesExpanded, setNotesExpanded] = useState(false);
 
   const [executingBatchId, setExecutingBatchId] = useState<string | null>(null);
-  const [queueProgress, setQueueProgress] = useState<QueueProgressState | null>(null);
-  const [pauseRequested, setPauseRequested] = useState(false);
-  const stopQueueRef = useRef(false);
+  const [queueActionLoading, setQueueActionLoading] = useState(false);
 
   const [inspectedBatchId, setInspectedBatchId] = useState<string | null>(null);
   const [extendModal, setExtendModal] = useState<{
@@ -368,8 +365,42 @@ function BatchPlanDetailContent() {
     });
   };
 
+  const isQueueRunning = plan?.queueState === 'running';
+  const showServerQueuePanel =
+    plan?.queueState === 'running' ||
+    plan?.queueState === 'paused' ||
+    Boolean(plan?.queueLastError);
+
+  const currentGeneratingBatch = useMemo(() => {
+    if (!plan) return null;
+    if (plan.queueCurrentBatchId) {
+      const byId = flattenedBatches.find((b) => b.batch.batchId === plan.queueCurrentBatchId);
+      if (byId) return byId;
+    }
+    return flattenedBatches.find((b) => b.batch.status === 'generating') || null;
+  }, [plan, flattenedBatches]);
+
+  const upcomingQueueBatches = useMemo(() => {
+    const scopeBrand =
+      isQueueRunning || plan?.queueState === 'paused'
+        ? plan?.queueBrandId || 'all'
+        : selectedBrandId;
+    return flattenedBatches.filter(
+      (b) =>
+        (scopeBrand === 'all' || b.brandId === scopeBrand) && b.batch.status === 'pending'
+    );
+  }, [flattenedBatches, isQueueRunning, plan?.queueState, plan?.queueBrandId, selectedBrandId]);
+
+  const queuePositionByBatchId = useMemo(() => {
+    const map = new Map<string, number>();
+    upcomingQueueBatches.forEach((b, idx) => {
+      map.set(b.batch.batchId, idx + 1);
+    });
+    return map;
+  }, [upcomingQueueBatches]);
+
   const handleGenerateSingle = async (item: FlattenedPlanBatch) => {
-    if (!plan || executingBatchId || queueProgress) return;
+    if (!plan || executingBatchId || isQueueRunning || queueActionLoading) return;
 
     setExecutingBatchId(item.batch.batchId);
     try {
@@ -406,7 +437,12 @@ function BatchPlanDetailContent() {
   };
 
   const handleRunPendingQueue = async () => {
-    if (!plan || executingBatchId || queueProgress) return;
+    if (!plan || executingBatchId || isQueueRunning || queueActionLoading) return;
+    if (!firebaseUser) {
+      toast.error('Sessão expirada. Faça login novamente para iniciar a fila no servidor.');
+      return;
+    }
+
     const queue = flattenedBatches.filter(
       (b) =>
         (selectedBrandId === 'all' || b.brandId === selectedBrandId) &&
@@ -417,91 +453,63 @@ function BatchPlanDetailContent() {
       return;
     }
 
-    stopQueueRef.current = false;
-    setPauseRequested(false);
-    let workingPlan = plan;
-    const workingMpns = new Set(existingMpns);
-    let processed = 0;
-    let totalCreated = 0;
-
-    setQueueProgress({
-      processed: 0,
-      total: queue.length,
-      createdSkus: 0,
-      currentBatchTitle: queue[0].batch.title,
-    });
-
+    setQueueActionLoading(true);
     try {
-      for (const item of queue) {
-        if (stopQueueRef.current) break;
-
-        setExecutingBatchId(item.batch.batchId);
-        setQueueProgress({
-          processed,
-          total: queue.length,
-          createdSkus: totalCreated,
-          currentBatchTitle: item.brandName
-            ? `${item.brandName} › ${item.batch.title}`
-            : item.batch.title,
-        });
-
-        const res = await executeCategoryPlanBatch({
-          plan: workingPlan,
-          brandName: item.brandName,
-          subcategoryName: item.subcategoryName,
-          subcollectionName: item.subcollectionName,
-          batch: item.batch,
+      const idToken = await firebaseUser.getIdToken();
+      const res = await fetch('/api/catalogo/ai-plan-queue-start', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          planId: plan.id,
+          action: 'start',
+          brandId: selectedBrandId,
           model: selectedModel,
-          existingMpns: workingMpns,
-        });
-
-        workingPlan = res.updatedPlan;
-        processed += 1;
-
-        if (res.ok) {
-          totalCreated += res.createdCount;
-          if (res.createdMpns.length > 0) {
-            setExistingMpns((prev) => {
-              const next = new Set(prev);
-              res.createdMpns.forEach((m) => next.add(m));
-              return next;
-            });
-          }
-        } else {
-          toast.warning(`Lote "${item.batch.title}" falhou: ${res.errorMessage || 'erro'}`);
-        }
-
-        setQueueProgress({
-          processed,
-          total: queue.length,
-          createdSkus: totalCreated,
-          currentBatchTitle: item.batch.title,
-        });
-
-        if (stopQueueRef.current) break;
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Falha ao iniciar fila no servidor.');
       }
 
-      if (stopQueueRef.current) {
-        toast.info(
-          `Fila pausada após ${processed} de ${queue.length} lotes (${totalCreated} novos SKUs).`
-        );
-      } else {
-        toast.success(
-          `Fila finalizada: ${processed} lotes executados e ${totalCreated} SKUs enviados para Rascunhos Pendentes!`
-        );
-      }
+      toast.success(
+        `Fila iniciada no servidor (${data.totalCount ?? queue.length} lotes)! Você pode fechar esta aba ou bloquear o celular.`
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao iniciar fila no servidor');
     } finally {
-      setExecutingBatchId(null);
-      setQueueProgress(null);
-      setPauseRequested(false);
-      stopQueueRef.current = false;
+      setQueueActionLoading(false);
     }
   };
 
-  const handleRequestPauseQueue = () => {
-    stopQueueRef.current = true;
-    setPauseRequested(true);
-    toast.info('A fila será pausada assim que o lote atual concluir.');
+  const handleRequestPauseQueue = async () => {
+    if (!plan || !firebaseUser || queueActionLoading) return;
+    setQueueActionLoading(true);
+    try {
+      const idToken = await firebaseUser.getIdToken();
+      const res = await fetch('/api/catalogo/ai-plan-queue-start', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          planId: plan.id,
+          action: 'pause',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Não foi possível pausar a fila.');
+      }
+      toast.info('Pausa solicitada ao servidor. O lote atual será finalizado com segurança.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao pausar fila');
+    } finally {
+      setQueueActionLoading(false);
+    }
   };
 
   const handleToggleBatchComplete = async (item: FlattenedPlanBatch) => {
@@ -615,30 +623,7 @@ function BatchPlanDetailContent() {
   const isAllDone = totalBatches > 0 && completedBatches >= totalBatches;
 
   return (
-    <AdminShell
-      title={`Lote: ${plan.categoryName}`}
-      subtitle={`${plan.departmentName} • ${planBrands.length} marcas pai`}
-      actions={
-        <div className="flex items-center gap-2">
-          <Link
-            href="/catalogo/importacao/lotes"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Voltar para Lotes</span>
-          </Link>
-          <button
-            type="button"
-            disabled={Boolean(queueProgress)}
-            onClick={() => openExtendDrawer('brands')}
-            className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-[#9b111e] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#7d0d18] disabled:opacity-50"
-          >
-            <FolderPlus className="h-3.5 w-3.5" />
-            <span>Estender Plano</span>
-          </button>
-        </div>
-      }
-    >
+    <AdminShell title={`Lote: ${plan.categoryName}`}>
       <div className="mx-auto max-w-[1480px] space-y-5 p-4 md:p-6">
         {/* TRILHA DE ROTA (BREADCRUMB LIMPO, SEM BOTÕES NO MEIO DO CAMINHO) */}
         <nav
@@ -696,7 +681,7 @@ function BatchPlanDetailContent() {
                 />
               </div>
 
-              {nextActionable && !queueProgress && (
+              {nextActionable && !isQueueRunning && (
                 <button
                   type="button"
                   disabled={Boolean(executingBatchId)}
@@ -713,27 +698,31 @@ function BatchPlanDetailContent() {
                 </button>
               )}
 
-              {queueProgress ? (
+              {isQueueRunning ? (
                 <button
                   type="button"
-                  disabled={pauseRequested}
+                  disabled={queueActionLoading}
                   onClick={handleRequestPauseQueue}
                   className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-60"
                 >
                   <PauseCircle className="h-4 w-4" />
                   <span>
-                    {pauseRequested ? 'Pausando após lote atual...' : 'Pausar após lote atual'}
+                    {queueActionLoading ? 'Pausando fila...' : 'Pausar após lote atual'}
                   </span>
                 </button>
               ) : (
                 actionableQueueCount > 0 && (
                   <button
                     type="button"
-                    disabled={Boolean(executingBatchId)}
+                    disabled={Boolean(executingBatchId) || queueActionLoading}
                     onClick={handleRunPendingQueue}
                     className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white transition hover:border-red-600/40 hover:bg-zinc-800 disabled:opacity-50"
                   >
-                    <Play className="h-3.5 w-3.5 text-[#9b111e]" />
+                    {queueActionLoading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9b111e]" />
+                    ) : (
+                      <Play className="h-3.5 w-3.5 text-[#9b111e]" />
+                    )}
                     <span>
                       Executar Fila (
                       {selectedBrandId === 'all'
@@ -757,9 +746,17 @@ function BatchPlanDetailContent() {
                 <span>Esteira ({planSkus.length})</span>
               </Link>
 
+              <Link
+                href={`/catalogo/importacao/lotes/${encodeURIComponent(plan.id)}/logs`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white"
+              >
+                <Activity className="h-3.5 w-3.5 text-[#9b111e]" />
+                <span>Logs</span>
+              </Link>
+
               <button
                 type="button"
-                disabled={deletingPlan || Boolean(queueProgress)}
+                disabled={deletingPlan || isQueueRunning}
                 onClick={handleDeleteCurrentPlan}
                 title="Excluir planejamento"
                 className="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-zinc-400 transition hover:border-red-600/40 hover:text-red-500 disabled:opacity-40"
@@ -856,7 +853,7 @@ function BatchPlanDetailContent() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  disabled={Boolean(queueProgress)}
+                  disabled={isQueueRunning}
                   onClick={() => openExtendDrawer('brands')}
                   className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-[#9b111e] px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#7d0d18] disabled:opacity-50"
                 >
@@ -865,7 +862,7 @@ function BatchPlanDetailContent() {
                 </button>
                 <button
                   type="button"
-                  disabled={Boolean(queueProgress)}
+                  disabled={isQueueRunning}
                   onClick={() => openExtendDrawer('subcategories')}
                   className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white disabled:opacity-50"
                 >
@@ -874,7 +871,7 @@ function BatchPlanDetailContent() {
                 </button>
                 <button
                   type="button"
-                  disabled={Boolean(queueProgress)}
+                  disabled={isQueueRunning}
                   onClick={() => openExtendDrawer('subcollections')}
                   className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white disabled:opacity-50"
                 >
@@ -920,6 +917,9 @@ function BatchPlanDetailContent() {
                           : 'border-zinc-800 bg-zinc-950 text-zinc-200 hover:border-red-600/40'
                       )}
                     >
+                      <span>
+                        <BrandAvatar src={brand.logoUrl} name={brand.name} sizeClass="h-4 w-4" />
+                      </span>
                       <span>{brand.name}</span>
                       <span
                         className={cn(
@@ -933,6 +933,7 @@ function BatchPlanDetailContent() {
                       >
                         {brDone}/{brBatches.length}
                       </span>
+                      {active && <X className="h-3 w-3 opacity-85" />}
                     </button>
                   );
                 })}
@@ -954,22 +955,25 @@ function BatchPlanDetailContent() {
             )}
           </div>
 
-          {/* Banner ao Vivo quando Fila Sequencial está rodando */}
-          {queueProgress && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#9b111e]/40 bg-[#9b111e]/10 px-4 py-3 text-xs text-zinc-900 dark:text-red-100">
-              <div className="flex items-center gap-2.5">
-                <Loader2 className="h-4 w-4 animate-spin text-[#9b111e] dark:text-red-400" />
-                <div>
-                  <p className="font-bold">
-                    Executando fila sequencial ({queueProgress.processed + 1} de{' '}
-                    {queueProgress.total}): {queueProgress.currentBatchTitle}
-                  </p>
-                  <p className="text-[11px] opacity-80">
-                    {queueProgress.createdSkus} novos SKUs salvos como rascunho pendente até agora.
-                  </p>
-                </div>
-              </div>
-            </div>
+          {/* Painel Avançado da Fila no Servidor (Agora -> Próximo -> Ritmo/ETA -> Ordem) */}
+          {showServerQueuePanel && (
+            <ServerQueuePanel
+              plan={plan}
+              currentBatch={currentGeneratingBatch}
+              upcomingBatches={upcomingQueueBatches}
+              actionLoading={queueActionLoading}
+              onPause={handleRequestPauseQueue}
+              onResume={handleRunPendingQueue}
+              onJumpToCurrent={
+                currentGeneratingBatch
+                  ? () => {
+                      document
+                        .getElementById(`batch-card-${currentGeneratingBatch.batch.batchId}`)
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  : undefined
+              }
+            />
           )}
 
           {/* Disclosure opcional de Notas de Mercado / Refinamento */}
@@ -1105,9 +1109,10 @@ function BatchPlanDetailContent() {
                   <button
                     type="button"
                     onClick={() => selectBrandFilter('all')}
-                    className="cursor-pointer text-[11px] font-semibold text-[#9b111e] hover:underline"
+                    className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-red-600/30 bg-[#9b111e]/10 px-2 py-1 text-[11px] font-semibold text-[#9b111e] dark:text-red-300 hover:bg-[#9b111e] hover:text-white transition"
                   >
-                    Ver tudo
+                    <X className="h-3 w-3" />
+                    <span>Fechar filtro</span>
                   </button>
                 )}
               </div>
@@ -1146,10 +1151,13 @@ function BatchPlanDetailContent() {
                             <button
                               type="button"
                               onClick={() => {
-                                setSelectedBrandId(brand.brandId);
-                                setSelectedSubcategoryId('all');
-                                setSelectedSubcollectionId('all');
+                                selectBrandFilter(isBrandOpen ? 'all' : brand.brandId);
                               }}
+                              title={
+                                isBrandOpen
+                                  ? `Fechar filtro da marca ${brand.name}`
+                                  : `Filtrar pela marca ${brand.name}`
+                              }
                               className={cn(
                                 'cursor-pointer flex flex-1 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition',
                                 isBrandOpen && selectedSubcategoryId === 'all'
@@ -1166,7 +1174,11 @@ function BatchPlanDetailContent() {
                                     isBrandOpen && 'rotate-90 text-[#9b111e]'
                                   )}
                                 />
-                                <Tag className="h-3 w-3 shrink-0 text-[#9b111e]" />
+                                <BrandAvatar
+                                  src={brand.logoUrl}
+                                  name={brand.name}
+                                  sizeClass="h-4 w-4"
+                                />
                                 <span className="truncate">{brand.name}</span>
                               </span>
                               <span
@@ -1208,7 +1220,9 @@ function BatchPlanDetailContent() {
                                       <button
                                         type="button"
                                         onClick={() => {
-                                          setSelectedSubcategoryId(sub.subcategoryId);
+                                          setSelectedSubcategoryId(
+                                            isSubSelected ? 'all' : sub.subcategoryId
+                                          );
                                           setSelectedSubcollectionId('all');
                                         }}
                                         className={cn(
@@ -1358,7 +1372,7 @@ function BatchPlanDetailContent() {
           {/* Coluna Direita / Grade Principal de Lotes */}
           <div className="min-w-0 flex-1 space-y-4">
             {/* Banner Próximo Lote Recomendado */}
-            {nextActionable && !queueProgress && statusFilter === 'all' && !searchQuery && (
+            {nextActionable && !isQueueRunning && statusFilter === 'all' && !searchQuery && (
               <div className="flex flex-col gap-3 rounded-2xl border border-red-600/30 bg-[#9b111e]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#9b111e] dark:text-red-300">
@@ -1431,7 +1445,8 @@ function BatchPlanDetailContent() {
                       item={item}
                       isHighlighted={nextActionable?.batch.batchId === item.batch.batchId}
                       isExecutingThis={executingBatchId === item.batch.batchId}
-                      isQueueBusy={Boolean(queueProgress)}
+                      isQueueBusy={isQueueRunning}
+                      queuePosition={queuePositionByBatchId.get(item.batch.batchId)}
                       pipelineSkuCount={batchSkus.length}
                       pendingReviewCount={pendingCount}
                       onGenerate={handleGenerateSingle}

@@ -17,6 +17,7 @@ import {
   expandTemplateAcrossBrands,
   normalizeBrandKey,
 } from '@/lib/catalog/categoryPlansService';
+import { syncAiBrandsToCatalog } from '@/lib/catalog/syncPlanBrandsServer';
 
 interface InteractionsResponse {
   output_text?: string;
@@ -169,13 +170,13 @@ function normalizeSubcategories(
             .filter((b) => b && typeof b.title === 'string' && b.title.trim())
             .map((batch) => {
               const bIdx = globalBatchIndex++;
-              const rawCount = Number(batch.targetCount) || 20;
+              const rawCount = Number(batch.targetCount) || 30;
               const clampedCount = Math.min(Math.max(Math.round(rawCount), 10), 30);
               const keywords = Array.isArray(batch.keywords)
                 ? batch.keywords
-                    .map((k) => String(k || '').trim())
-                    .filter(Boolean)
-                    .slice(0, 8)
+                  .map((k) => String(k || '').trim())
+                  .filter(Boolean)
+                  .slice(0, 8)
                 : [];
 
               return {
@@ -266,7 +267,9 @@ export async function POST(req: Request) {
     // Carrega marcas ativas do Firestore para reaproveitar marcas cadastradas da categoria/departamento
     const allCatalogBrands = await queryDocs<{
       name?: string;
+      logoUrl?: string;
       departmentIds?: string[];
+      departmentNames?: string[];
       categoryIds?: string[];
       isActive?: boolean;
     }>(COLLECTIONS.BRANDS || 'brands').catch(() => []);
@@ -283,11 +286,16 @@ export async function POST(req: Request) {
 
     const normalizedUserBrands = Array.isArray(selectedBrands)
       ? selectedBrands
-          .map((b) => ({
-            brandId: b?.id ? String(b.id) : undefined,
-            name: String(b?.name || '').trim(),
-          }))
-          .filter((b) => b.name)
+        .map((b) => ({
+          brandId: b?.id ? String(b.id) : undefined,
+          name: String(b?.name || '').trim(),
+          logoUrl:
+            typeof (b as { logoUrl?: string })?.logoUrl === 'string' &&
+              (b as { logoUrl?: string }).logoUrl!.trim()
+              ? (b as { logoUrl?: string }).logoUrl!.trim()
+              : undefined,
+        }))
+        .filter((b) => b.name)
       : [];
 
     const hasExplicitBrands = normalizedUserBrands.length > 0;
@@ -300,12 +308,12 @@ export async function POST(req: Request) {
       : '';
 
     const brandsInstruction = hasExplicitBrands
-      ? `Marcas escolhidas pelo operador: ${normalizedUserBrands.map((b) => b.name).join(', ')}. NÃO repita a árvore por marca no JSON.`
+      ? `Marcas escolhidas pelo operador: ${normalizedUserBrands.map((b) => b.name).join(', ')}. Liste essas marcas em "recommendedBrands" com a URL pública real do logotipo ("logoUrl"), e NÃO repita a árvore por marca no JSON.`
       : linkedCatalogBrands.length > 0
-        ? `Marcas já vinculadas no catálogo: ${referenceBrandNames.join(', ')}. Sugira em "recommendedBrands" de 4 a 8 principais fabricantes comerciais (incluindo os relevantes vinculados e líderes de mercado).`
-        : `Sugira em "recommendedBrands" de 4 a 8 principais marcas/fabricantes comerciais B2B líderes nesta categoria.`;
+        ? `Marcas já vinculadas no catálogo: ${referenceBrandNames.join(', ')}. Sugira em "recommendedBrands" de 4 a 20 principais fabricantes comerciais (incluindo os relevantes vinculados e líderes de mercado), pesquisando e retornando a URL pública real do logotipo ("logoUrl") de cada marca.`
+        : `Sugira em "recommendedBrands" de 4 a 20 principais marcas/fabricantes comerciais B2B líderes nesta categoria, pesquisando e retornando a URL pública real do logotipo ("logoUrl") de cada marca.`;
 
-    // Prompt enxuto: gera APENAS a lista de marcas + 1 árvore-modelo única (replicação ocorre em código!)
+    // Prompt enxuto: gera APENAS a lista de marcas com logoUrl + 1 árvore-modelo única (replicação ocorre em código!)
     const prompt = `Você é um arquiteto de taxonomia e engenharia de catálogo B2B industrial e eletrônico (INCOMTEC).
 Sua missão é gerar a ESTRUTURA-MODELO ENXUTA para um trabalho em lote da categoria abaixo.
 IMPORTANTE PARA ECONOMIA DE TOKENS: o sistema replicará automaticamente em código as Subcategorias → Subcoleções → Lotes para dentro de cada Marca pai. Portanto, retorne a árvore-modelo apenas UMA VEZ, sem duplicá-la por fabricante.
@@ -316,8 +324,8 @@ IMPORTANTE PARA ECONOMIA DE TOKENS: o sistema replicará automaticamente em cód
 
 REGRAS ESTRITAS:
 1. Estime o potencial comercial da categoria ("estimatedTotalProducts", ex: 350, 2500, 12000).
-2. Liste de 4 a 8 marcas em "recommendedBrands" (ex: fabricantes líderes reais do segmento).
-3. Crie de 4 a 6 SUBCATEGORIAS técnicas ("subcategories").
+2. Liste de 8 a 20 marcas em "recommendedBrands" (ex: fabricantes líderes reais do segmento: ${departmentName} - ${categoryName}). O maximo de marcas que conseguir mapear. Para CADA marca, pesquise na web e inclua "logoUrl" com uma URL pública HTTPS válida da imagem/logotipo oficial da marca (Wikimedia Commons, site oficial ou CDN pública).
+3. Crie de 8 a 26 SUBCATEGORIAS técnicas ("subcategories").
 4. Dentro de CADA subcategoria, crie de 2 a 3 SUBCOLEÇÕES específicas ("subcollections").
 5. Dentro de CADA subcoleção, crie de 1 a 2 LOTES ("batches"), com "targetCount" entre 10 e 30 SKUs e "keywords" técnicas sem repetir marcas específicas.
 6. Todo texto deve estar em português técnico (PT-BR).
@@ -328,7 +336,12 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
   "estimatedTotalProducts": 4500,
   "marketNotes": "Resumo técnico de 1 a 2 frases sobre mercado e fabricantes desta categoria.",
   "recommendedBrands": [
-    { "name": "Siemens", "description": "Linha industrial de alta confiabilidade", "estimatedTotal": 900 }
+    {
+      "name": "Siemens",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Siemens-logo.svg",
+      "description": "Linha industrial de alta confiabilidade",
+      "estimatedTotal": 900
+    }
   ],
   "subcategories": [
     {
@@ -344,7 +357,7 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
               "title": "Título específico do lote (ex: Conectores XLR 3 Pinos Macho Cabo)",
               "description": "Critério técnico de seleção dos SKUs",
               "keywords": ["XLR 3 pinos", "Macho", "Linha Cabo", "IP67"],
-              "targetCount": 20
+              "targetCount": 30
             }
           ]
         }
@@ -363,6 +376,7 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
         body: JSON.stringify({
           model: modelName,
           input: prompt,
+          tools: [{ type: 'google_search' }],
         }),
       }
     );
@@ -401,9 +415,23 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       activeCatalogBrands.map((b) => [normalizeBrandKey(String(b.name)), b])
     );
 
+    const aiBrandLogoLookup = new Map<string, string>();
+    const aiBrandsRaw = Array.isArray(payload.recommendedBrands) ? payload.recommendedBrands : [];
+    for (const item of aiBrandsRaw) {
+      if (item && typeof item === 'object' && typeof (item as { name?: string }).name === 'string') {
+        const obj = item as { name: string; logoUrl?: string };
+        const key = normalizeBrandKey(obj.name);
+        const logo = typeof obj.logoUrl === 'string' ? obj.logoUrl.trim() : '';
+        if (key && /^https?:\/\//i.test(logo)) {
+          aiBrandLogoLookup.set(key, logo);
+        }
+      }
+    }
+
     const brandsToInstantiate: Array<{
       brandId?: string;
       name: string;
+      logoUrl?: string;
       description?: string;
       estimatedTotal?: number;
     }> = [];
@@ -412,6 +440,7 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
     const pushBrandCandidate = (cand: {
       brandId?: string;
       name: string;
+      logoUrl?: string;
       description?: string;
       estimatedTotal?: number;
     }) => {
@@ -419,9 +448,14 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       if (!key || seenKeys.has(key)) return;
       seenKeys.add(key);
       const matchedCatalog = catalogLookupByName.get(key);
+      const catalogLogo =
+        typeof matchedCatalog?.logoUrl === 'string' && matchedCatalog.logoUrl.trim()
+          ? matchedCatalog.logoUrl.trim()
+          : undefined;
       brandsToInstantiate.push({
         brandId: cand.brandId || matchedCatalog?.id,
         name: matchedCatalog?.name?.trim() || cand.name.trim(),
+        logoUrl: cand.logoUrl || catalogLogo || aiBrandLogoLookup.get(key),
         description: cand.description,
         estimatedTotal: cand.estimatedTotal,
       });
@@ -430,16 +464,28 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
     if (hasExplicitBrands) {
       normalizedUserBrands.forEach((b) => pushBrandCandidate(b));
     } else {
-      linkedCatalogBrands.forEach((b) => pushBrandCandidate({ brandId: b.id, name: String(b.name) }));
-      const aiBrands = Array.isArray(payload.recommendedBrands) ? payload.recommendedBrands : [];
-      aiBrands.forEach((item) => {
+      linkedCatalogBrands.forEach((b) =>
+        pushBrandCandidate({
+          brandId: b.id,
+          name: String(b.name),
+          logoUrl: typeof b.logoUrl === 'string' ? b.logoUrl.trim() : undefined,
+        })
+      );
+      aiBrandsRaw.forEach((item) => {
         if (typeof item === 'string') {
           pushBrandCandidate({ name: item });
-        } else if (item && typeof item.name === 'string') {
+        } else if (item && typeof (item as { name?: string }).name === 'string') {
+          const obj = item as {
+            name: string;
+            logoUrl?: string;
+            description?: string;
+            estimatedTotal?: number;
+          };
           pushBrandCandidate({
-            name: item.name,
-            description: item.description,
-            estimatedTotal: Number(item.estimatedTotal) || undefined,
+            name: obj.name,
+            logoUrl: typeof obj.logoUrl === 'string' ? obj.logoUrl.trim() : undefined,
+            description: obj.description,
+            estimatedTotal: Number(obj.estimatedTotal) || undefined,
           });
         }
       });
@@ -449,8 +495,17 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       pushBrandCandidate({ name: 'Fabricantes Líderes (Geral)' });
     }
 
+    // Salva automaticamente marcas inéditas (com logoUrl pública) no catálogo COLLECTIONS.BRANDS
+    const syncedBrands = await syncAiBrandsToCatalog({
+      candidates: brandsToInstantiate,
+      departmentId,
+      departmentName,
+      categoryId,
+      preloadedBrands: allCatalogBrands,
+    });
+
     // Replicação estrutural em código: Marca pai → Subcategorias → Subcoleções → Lotes
-    const brands = expandTemplateAcrossBrands(brandsToInstantiate, templateSubcategories);
+    const brands = expandTemplateAcrossBrands(syncedBrands, templateSubcategories);
     const metrics = computePlanMetrics([], brands);
     const estimatedTotalProducts = Math.max(
       Number(payload.estimatedTotalProducts) || 0,

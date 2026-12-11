@@ -63,9 +63,19 @@ export function BatchSkusDrawer({
   );
 
   const filteredSkus = useMemo(() => {
-    if (filterMode === 'pending') return skus.filter((s) => !s.isAnalyzed);
-    if (filterMode === 'analyzed') return skus.filter((s) => Boolean(s.isAnalyzed));
-    return skus;
+    const list =
+      filterMode === 'pending'
+        ? skus.filter((s) => !s.isAnalyzed)
+        : filterMode === 'analyzed'
+          ? skus.filter((s) => Boolean(s.isAnalyzed))
+          : skus;
+
+    return [...list].sort((a, b) => {
+      const aHasImg = Boolean(a.imageUrl && a.imageUrl.trim()) ? 1 : 0;
+      const bHasImg = Boolean(b.imageUrl && b.imageUrl.trim()) ? 1 : 0;
+      if (aHasImg !== bHasImg) return bHasImg - aHasImg;
+      return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+    });
   }, [skus, filterMode]);
 
   const handleToggle = async (item: BatchPipelineItem) => {

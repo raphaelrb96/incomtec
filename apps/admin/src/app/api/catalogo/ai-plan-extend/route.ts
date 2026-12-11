@@ -21,6 +21,7 @@ import {
   normalizeBrandKey,
   normalizePlanDoc,
 } from '@/lib/catalog/categoryPlansService';
+import { syncAiBrandsToCatalog } from '@/lib/catalog/syncPlanBrandsServer';
 
 type ExtendScope = 'brands' | 'subcategories' | 'subcollections';
 
@@ -45,7 +46,7 @@ interface InteractionsResponse {
 }
 
 interface RawExtendPayload {
-  brands?: Array<{ name?: string; description?: string; estimatedTotal?: number }>;
+  brands?: Array<{ name?: string; logoUrl?: string; description?: string; estimatedTotal?: number }>;
   subcategories?: Array<{
     name?: string;
     description?: string;
@@ -229,7 +230,7 @@ export async function POST(req: Request) {
     if (scope === 'brands') {
       const existingBrandNames = (plan.brands || []).map((b) => b.name).join(', ') || 'nenhuma';
       prompt = `Você é um arquiteto de catálogo B2B industrial/eletrônico (INCOMTEC).
-Sugira ${safeCount} NOVAS MARCAS comerciais reais que complementem o trabalho em lote:
+Sugira ${safeCount} NOVAS MARCAS comerciais reais que complementem o trabalho em lote e pesquise a URL pública real da imagem/logotipo ("logoUrl") de cada uma:
 - Departamento: ${plan.departmentName}
 - Categoria: ${plan.categoryName}
 - Marcas já presentes (NÃO repetir): ${existingBrandNames}
@@ -237,7 +238,7 @@ ${promptHint.trim() ? `- Diretriz adicional: ${promptHint.trim()}\n` : ''}
 Retorne EXCLUSIVAMENTE JSON puro:
 {
   "brands": [
-    { "name": "Nome da Marca", "description": "Foco comercial da marca na categoria", "estimatedTotal": 300 }
+    { "name": "Nome da Marca", "logoUrl": "https://...", "description": "Foco comercial da marca na categoria", "estimatedTotal": 300 }
   ]
 }`;
     } else if (scope === 'subcategories') {
@@ -310,6 +311,7 @@ Retorne EXCLUSIVAMENTE JSON puro:
         body: JSON.stringify({
           model: modelName,
           input: prompt,
+          ...(scope === 'brands' ? { tools: [{ type: 'google_search' }] } : {}),
         }),
       }
     );
@@ -355,14 +357,24 @@ Retorne EXCLUSIVAMENTE JSON puro:
         })
         .map((b) => ({
           name: b.name!.trim(),
+          logoUrl:
+            typeof b.logoUrl === 'string' && /^https?:\/\//i.test(b.logoUrl.trim())
+              ? b.logoUrl.trim()
+              : undefined,
           description: b.description?.trim(),
           estimatedTotal: Number(b.estimatedTotal) || undefined,
         }));
 
       if (freshBrandInputs.length > 0) {
+        const synced = await syncAiBrandsToCatalog({
+          candidates: freshBrandInputs,
+          departmentId: plan.departmentId,
+          departmentName: plan.departmentName,
+          categoryId: plan.categoryId,
+        });
         const template = getTemplateSubcategoriesFromPlan(plan);
         const instantiated = expandTemplateAcrossBrands(
-          freshBrandInputs,
+          synced,
           template,
           Date.now() % 10000
         );
