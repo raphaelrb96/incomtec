@@ -14,24 +14,23 @@ import {
   type ExtendScope,
 } from '@/components/catalog/lotes/ExtendPlanDrawer';
 import {
-  Activity,
+  QueueExecutionDrawer,
+  type StartCustomQueueParams,
+} from '@/components/catalog/lotes/QueueExecutionDrawer';
+import {
   ArrowLeft,
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  FolderPlus,
   FolderTree,
   LayoutGrid,
   List,
   Loader2,
-  Package,
-  PauseCircle,
-  Play,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Tag,
-  Trash2,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -100,6 +99,7 @@ function BatchPlanDetailContent() {
 
   const [executingBatchId, setExecutingBatchId] = useState<string | null>(null);
   const [queueActionLoading, setQueueActionLoading] = useState(false);
+  const [queueModalOpen, setQueueModalOpen] = useState(false);
 
   const [inspectedBatchId, setInspectedBatchId] = useState<string | null>(null);
   const [extendModal, setExtendModal] = useState<{
@@ -386,15 +386,27 @@ function BatchPlanDetailContent() {
   }, [plan, flattenedBatches]);
 
   const upcomingQueueBatches = useMemo(() => {
-    const scopeBrand =
-      isQueueRunning || plan?.queueState === 'paused'
-        ? plan?.queueBrandId || 'all'
-        : selectedBrandId;
+    const useServerScope = isQueueRunning || plan?.queueState === 'paused';
+    const scopeBrand = useServerScope ? plan?.queueBrandId || 'all' : selectedBrandId;
+    const scopeSub = useServerScope
+      ? plan?.queueSubcategoryId || 'all'
+      : selectedSubcategoryId;
+
     return flattenedBatches.filter(
       (b) =>
-        (scopeBrand === 'all' || b.brandId === scopeBrand) && b.batch.status === 'pending'
+        (scopeBrand === 'all' || b.brandId === scopeBrand) &&
+        (scopeSub === 'all' || b.subcategoryId === scopeSub) &&
+        b.batch.status === 'pending'
     );
-  }, [flattenedBatches, isQueueRunning, plan?.queueState, plan?.queueBrandId, selectedBrandId]);
+  }, [
+    flattenedBatches,
+    isQueueRunning,
+    plan?.queueState,
+    plan?.queueBrandId,
+    plan?.queueSubcategoryId,
+    selectedBrandId,
+    selectedSubcategoryId,
+  ]);
 
   const queuePositionByBatchId = useMemo(() => {
     const map = new Map<string, number>();
@@ -441,16 +453,22 @@ function BatchPlanDetailContent() {
     }
   };
 
-  const handleRunPendingQueue = async () => {
+  const handleRunPendingQueue = async (custom?: StartCustomQueueParams) => {
     if (!plan || executingBatchId || isQueueRunning || queueActionLoading) return;
     if (!firebaseUser) {
       toast.error('Sessão expirada. Faça login novamente para iniciar a fila no servidor.');
       return;
     }
 
+    const scope = custom?.scope || (plan.queueScope || (selectedBrandId !== 'all' ? 'brand' : 'all'));
+    const targetBrandId = custom?.brandId || (scope === 'brand' ? selectedBrandId : 'all');
+    const targetSubcategoryId =
+      custom?.subcategoryId || (scope === 'subcategory' ? selectedSubcategoryId : 'all');
+
     const queue = flattenedBatches.filter(
       (b) =>
-        (selectedBrandId === 'all' || b.brandId === selectedBrandId) &&
+        (targetBrandId === 'all' || b.brandId === targetBrandId) &&
+        (targetSubcategoryId === 'all' || b.subcategoryId === targetSubcategoryId) &&
         (b.batch.status === 'pending' || b.batch.status === 'error')
     );
     if (queue.length === 0) {
@@ -470,7 +488,9 @@ function BatchPlanDetailContent() {
         body: JSON.stringify({
           planId: plan.id,
           action: 'start',
-          brandId: selectedBrandId,
+          scope,
+          brandId: targetBrandId,
+          subcategoryId: targetSubcategoryId,
           model: selectedModel,
         }),
       });
@@ -673,100 +693,28 @@ function BatchPlanDetailContent() {
               </h1>
             </div>
 
-            {/* Direita: Modelo + Ações de Execução + Extensão */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <div className="w-52">
-                <SelectDropdown
-                  value={selectedModel}
-                  options={modelOptions}
-                  onChange={setSelectedModel}
-                  searchable
-                  placeholder="Modelo Gemini..."
-                  buttonClassName="w-full"
-                />
-              </div>
-
-              {nextActionable && !isQueueRunning && (
-                <button
-                  type="button"
-                  disabled={Boolean(executingBatchId)}
-                  onClick={() => handleGenerateSingle(nextActionable)}
-                  title={`Executar próximo: ${nextActionable.batch.title}`}
-                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-[#9b111e] px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-[#7d0d18] disabled:opacity-50"
-                >
-                  {executingBatchId === nextActionable.batch.batchId ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  <span>Executar Próximo Lote</span>
-                </button>
-              )}
-
-              {isQueueRunning ? (
-                <button
-                  type="button"
-                  disabled={queueActionLoading}
-                  onClick={handleRequestPauseQueue}
-                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-60"
-                >
-                  <PauseCircle className="h-4 w-4" />
-                  <span>
-                    {queueActionLoading ? 'Pausando fila...' : 'Pausar após lote atual'}
-                  </span>
-                </button>
-              ) : (
-                actionableQueueCount > 0 && (
-                  <button
-                    type="button"
-                    disabled={Boolean(executingBatchId) || queueActionLoading}
-                    onClick={handleRunPendingQueue}
-                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white transition hover:border-red-600/40 hover:bg-zinc-800 disabled:opacity-50"
-                  >
-                    {queueActionLoading ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9b111e]" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5 text-[#9b111e]" />
-                    )}
-                    <span>
-                      Executar Fila (
-                      {selectedBrandId === 'all'
-                        ? actionableQueueCount
-                        : flattenedBatches.filter(
-                            (b) =>
-                              b.brandId === selectedBrandId &&
-                              (b.batch.status === 'pending' || b.batch.status === 'error')
-                          ).length}
-                      )
-                    </span>
-                  </button>
-                )
-              )}
-
-              <Link
-                href="/catalogo/importacao"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white"
-              >
-                <Package className="h-3.5 w-3.5" />
-                <span>Esteira ({planSkus.length})</span>
-              </Link>
-
-              <Link
-                href={`/catalogo/importacao/lotes/${encodeURIComponent(plan.id)}/logs`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white"
-              >
-                <Activity className="h-3.5 w-3.5 text-[#9b111e]" />
-                <span>Logs</span>
-              </Link>
-
+            {/* Direita: Botão Único que abre a Central de Fila & Execução */}
+            <div className="flex items-center shrink-0">
               <button
                 type="button"
-                disabled={deletingPlan || isQueueRunning}
-                onClick={handleDeleteCurrentPlan}
-                title="Excluir planejamento"
-                className="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-zinc-400 transition hover:border-red-600/40 hover:text-red-500 disabled:opacity-40"
+                onClick={() => setQueueModalOpen(true)}
+                className={cn(
+                  'cursor-pointer inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition shadow-sm',
+                  isQueueRunning
+                    ? 'bg-[#9b111e] ring-2 ring-[#9b111e]/35 hover:bg-[#7d0d18]'
+                    : 'bg-[#9b111e] hover:bg-[#7d0d18]'
+                )}
               >
-                <Trash2 className="h-4 w-4" />
+                {isQueueRunning ? (
+                  <span className="h-2 w-2 animate-ping rounded-full bg-white" />
+                ) : (
+                  <SlidersHorizontal className="h-4 w-4" />
+                )}
+                <span>
+                  {isQueueRunning
+                    ? 'Fila Ativa · Gerenciar'
+                    : `Execução & Fila${actionableQueueCount > 0 ? ` (${actionableQueueCount})` : ''}`}
+                </span>
               </button>
             </div>
           </div>
@@ -1477,6 +1425,28 @@ function BatchPlanDetailContent() {
         onToggleAnalyzed={handleToggleSkuAnalyzed}
         onDeleteSku={handleDeleteSku}
         onRegenerateBatch={handleGenerateSingle}
+      />
+
+      {/* Drawer: Central de Fila & Execução Personalizada */}
+      <QueueExecutionDrawer
+        open={queueModalOpen}
+        onClose={() => setQueueModalOpen(false)}
+        plan={plan}
+        flattenedBatches={flattenedBatches}
+        nextActionable={nextActionable}
+        pipelineCount={planSkus.length}
+        selectedModel={selectedModel}
+        modelOptions={modelOptions}
+        onChangeModel={setSelectedModel}
+        initialBrandId={selectedBrandId}
+        initialSubcategoryId={selectedSubcategoryId}
+        executingBatchId={executingBatchId}
+        queueActionLoading={queueActionLoading}
+        deletingPlan={deletingPlan}
+        onRunNextBatch={handleGenerateSingle}
+        onStartQueue={(params) => void handleRunPendingQueue(params)}
+        onPauseQueue={() => void handleRequestPauseQueue()}
+        onDeletePlan={() => void handleDeleteCurrentPlan()}
       />
 
       {/* Drawer: Estender Planejamento (Marcas, Subcategorias, Subcoleções) */}
