@@ -67,6 +67,8 @@ import { FilterSelect } from '@/components/ui/FilterSelect';
 
 type ViewContainer = 'search' | 'drafts' | 'all';
 type PipelineStage = 'captured' | 'enriching' | 'review' | 'published';
+type PipelineTabStatus = 'pending' | 'analyzed' | 'published' | 'available';
+type ProductWorkflowStatus = 'draft' | 'quote_only' | 'published' | 'available';
 
 const MANUAL_OPTIONS = [
   { value: 'mouser', label: 'Mouser Electronics', description: 'Part Numbers & Datasheets B2B' },
@@ -137,13 +139,34 @@ interface PipelineProduct {
   engineMode: EngineMode;
   pipelineStage: PipelineStage;
   isAnalyzed?: boolean;
-  status: 'draft' | 'published' | 'quote_only';
+  status: ProductWorkflowStatus;
+  inStock?: boolean;
   departmentId: string;
   departmentName: string;
   categoryId: string;
   categoryName: string;
+  sectionType?: string;
   specs: Record<string, string>;
   updatedAtMs: number;
+}
+
+function classifyPipelineItem(item: PipelineProduct): PipelineTabStatus {
+  if (item.status === 'available' || (item.status === 'published' && item.inStock)) {
+    return 'available';
+  }
+  if (item.status === 'published') {
+    return 'published';
+  }
+  if (item.status === 'quote_only' || (item.status === 'draft' && Boolean(item.isAnalyzed))) {
+    return 'analyzed';
+  }
+  return 'pending';
+}
+
+function hasCompletePrices(costPrice?: number, costPriceUsd?: number, salePrice?: number): boolean {
+  const hasCost = (Number(costPrice) || 0) > 0 || (Number(costPriceUsd) || 0) > 0;
+  const hasSale = (Number(salePrice) || 0) > 0;
+  return hasCost && hasSale;
 }
 
 function normalizeText(val: string): string {
@@ -157,7 +180,7 @@ function toSlug(val: string): string {
 export default function CatalogoImportacaoPage() {
   const router = useRouter();
   const [viewContainer, setViewContainer] = useState<ViewContainer>('search');
-  const [draftFilterTab, setDraftFilterTab] = useState<'pending' | 'analyzed'>('pending');
+  const [draftFilterTab, setDraftFilterTab] = useState<PipelineTabStatus>('pending');
   const [query, setQuery] = useState('');
   const [engineMode, setEngineMode] = useState<EngineMode>('ai');
   const [source, setSource] = useState<ImportSource>('gemini');
@@ -222,21 +245,20 @@ export default function CatalogoImportacaoPage() {
   const [editSpecs, setEditSpecs] = useState<Array<{ key: string; value: string }>>([]);
   const [brokenImageIds, setBrokenImageIds] = useState<Record<string, boolean>>({});
   const [savingEdit, setSavingEdit] = useState(false);
-  const [bulkStatus, setBulkStatus] = useState<'draft' | 'published' | 'quote_only'>('draft');
-  const [bulkStage, setBulkStage] = useState<PipelineStage | ''>('');
+  const [bulkStatus, setBulkStatus] = useState<ProductWorkflowStatus>('draft');
+  const [bulkSectionType, setBulkSectionType] = useState('');
+  const [bulkDepartmentId, setBulkDepartmentId] = useState('');
   const [bulkCategoryId, setBulkCategoryId] = useState('');
   const [bulkMarkupPct, setBulkMarkupPct] = useState('0');
   const [bulkAttrKey, setBulkAttrKey] = useState('');
   const [bulkAttrValue, setBulkAttrValue] = useState('');
   const [bulkSaving, setBulkSaving] = useState(false);
 
-  // Filtros do container Grade (exibe todos os itens filtrados)
+  // Filtros da esteira (Seção, Departamento e Categoria)
   const [gridSearch, setGridSearch] = useState('');
+  const [gridSectionFilter, setGridSectionFilter] = useState('all');
   const [gridDeptFilter, setGridDeptFilter] = useState('all');
   const [gridCatFilter, setGridCatFilter] = useState('all');
-  const [gridStageFilter, setGridStageFilter] = useState<'all' | PipelineStage>('all');
-  const [gridStatusFilter, setGridStatusFilter] = useState<'all' | 'draft' | 'published' | 'quote_only'>('all');
-  const [gridTypeFilter, setGridTypeFilter] = useState('all');
 
   useEffect(() => {
     const unsubCat = categoriesRepo.subscribe(
@@ -305,11 +327,13 @@ export default function CatalogoImportacaoPage() {
           engineMode: (data.engineMode as EngineMode) || 'manual',
           pipelineStage: (data.pipelineStage as PipelineStage) || 'captured',
           isAnalyzed: Boolean(data.isAnalyzed),
-          status: (data.status as 'draft' | 'published' | 'quote_only') || 'draft',
+          status: (data.status as ProductWorkflowStatus) || 'draft',
+          inStock: Boolean(data.inStock),
           departmentId: String(data.departmentId || ''),
           departmentName: String(data.departmentName || 'Geral'),
           categoryId: String(data.categoryId || ''),
           categoryName: String(data.categoryName || 'Sem categoria'),
+          sectionType: data.sectionType ? String(data.sectionType) : undefined,
           specs: (data.specs as Record<string, string>) || {},
           updatedAtMs: ts ? ts.toMillis() : Date.now(),
         };
@@ -684,7 +708,11 @@ export default function CatalogoImportacaoPage() {
     setBulkSaving(true);
     try {
       const forcedCat = bulkCategoryId ? categories.find((c) => c.id === bulkCategoryId) : null;
+      const forcedDept = bulkDepartmentId
+        ? departments.find((d) => d.id === bulkDepartmentId)
+        : null;
       const markup = Number(bulkMarkupPct) || 0;
+      let downgradedToQuoteCount = 0;
 
       for (const id of selectedIds) {
         const item = pipelineItems.find((p) => p.id === id);
@@ -700,28 +728,62 @@ export default function CatalogoImportacaoPage() {
             ? Number((item.price * (1 + markup / 100)).toFixed(2))
             : item.price ?? null;
 
-        const nextStage = bulkStage || (bulkStatus === 'published' ? 'published' : item.pipelineStage);
+        // Regra de negócio: só produto com preço de custo e de venda pode ir para loja oficial / disponível
+        const wantsStorefront = bulkStatus === 'published' || bulkStatus === 'available';
+        const priceOk = hasCompletePrices(
+          item.costPrice,
+          item.costPriceUsd ?? item.priceUsd,
+          nextPrice ?? undefined
+        );
 
-        await updateDoc(doc(db, 'import_pipeline', id), {
-          status: bulkStatus,
-          pipelineStage: nextStage,
-          ...(forcedCat
-            ? {
+        let effectiveStatus: ProductWorkflowStatus = bulkStatus;
+        if (wantsStorefront && !priceOk) {
+          effectiveStatus = 'quote_only';
+          downgradedToQuoteCount += 1;
+        }
+
+        const nextAnalyzed = effectiveStatus !== 'draft';
+        const nextStage: PipelineStage =
+          effectiveStatus === 'published' || effectiveStatus === 'available'
+            ? 'published'
+            : effectiveStatus === 'quote_only'
+              ? 'review'
+              : 'captured';
+        const nextInStock = effectiveStatus === 'available';
+
+        const taxonomyPatch = forcedCat
+          ? {
               departmentId: forcedCat.departmentId,
               departmentName: forcedCat.departmentName,
               categoryId: forcedCat.id,
               categoryName: forcedCat.name,
+              ...(forcedCat.sectionType ? { sectionType: forcedCat.sectionType } : {}),
             }
-            : {}),
+          : forcedDept
+            ? {
+                departmentId: forcedDept.id,
+                departmentName: forcedDept.name,
+                ...(forcedDept.sectionType ? { sectionType: forcedDept.sectionType } : {}),
+              }
+            : bulkSectionType
+              ? { sectionType: bulkSectionType }
+              : {};
+
+        await updateDoc(doc(db, 'import_pipeline', id), {
+          status: effectiveStatus,
+          isAnalyzed: nextAnalyzed,
+          pipelineStage: nextStage,
+          inStock: nextInStock,
+          ...taxonomyPatch,
           specs: nextSpecs,
           price: nextPrice,
           updatedAt: serverTimestamp(),
         });
 
-        // Se publicado, grava também na coleção oficial `products`
-        if (bulkStatus === 'published' || nextStage === 'published') {
+        // Se publicado ou disponível em estoque (com preço completo), grava também na coleção oficial `products`
+        if (effectiveStatus === 'published' || effectiveStatus === 'available') {
           const finalCatId = forcedCat?.id || item.categoryId;
-          const finalDeptId = forcedCat?.departmentId || item.departmentId;
+          const finalDeptId = forcedCat?.departmentId || forcedDept?.id || item.departmentId;
           await addDoc(collection(db, 'products'), {
             name: item.title,
             slug: toSlug(`${item.mpn}-${item.title}`).slice(0, 80),
@@ -730,15 +792,21 @@ export default function CatalogoImportacaoPage() {
             manufacturer: item.manufacturer,
             description: item.description,
             price: nextPrice,
+            ...(typeof item.costPrice === 'number' ? { costPrice: item.costPrice } : {}),
+            ...(typeof item.costPriceUsd === 'number'
+              ? { costPriceUsd: item.costPriceUsd }
+              : {}),
             currency: item.currency || 'BRL',
             imageUrl: item.imageUrl || null,
             datasheetUrl: item.datasheetUrl || null,
             departmentId: finalDeptId,
-            departmentName: forcedCat?.departmentName || item.departmentName,
+            departmentName:
+              forcedCat?.departmentName || forcedDept?.name || item.departmentName,
             categoryId: finalCatId,
             categoryName: forcedCat?.name || item.categoryName,
             specs: nextSpecs,
             status: 'published',
+            inStock: nextInStock,
             isActive: true,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -752,6 +820,11 @@ export default function CatalogoImportacaoPage() {
         }
       }
 
+      if (downgradedToQuoteCount > 0) {
+        toast.warning(
+          `${downgradedToQuoteCount} item(ns) sem preço completo (custo + venda) ficaram como Analisado (Somente Cotação).`
+        );
+      }
       toast.success(`${selectedIds.length} produto(s) atualizado(s) em massa!`);
       setBulkDrawerOpen(false);
       setBulkAttrKey('');
@@ -777,24 +850,53 @@ export default function CatalogoImportacaoPage() {
     }
   };
 
-  // Opções únicas para os filtros da Grade + listagem completa ordenada
+  const resolveItemSectionType = (item: PipelineProduct): string => {
+    if (item.sectionType) return item.sectionType;
+    const matchedCat = categories.find((c) => c.id === item.categoryId);
+    if (matchedCat?.sectionType) return matchedCat.sectionType;
+    const matchedDept = departments.find((d) => d.id === item.departmentId);
+    return matchedDept?.sectionType || '';
+  };
+
+  // Opções únicas para os filtros de Seção, Departamento e Categoria
   const gridFilterOptions = useMemo(() => {
-    const departments = Array.from(
-      new Set(pipelineItems.map((i) => i.departmentName).filter(Boolean))
+    const deptNames = Array.from(
+      new Set(
+        pipelineItems
+          .filter((i) => {
+            if (gridSectionFilter === 'all') return true;
+            const sec =
+              i.sectionType ||
+              categories.find((c) => c.id === i.categoryId)?.sectionType ||
+              departments.find((d) => d.id === i.departmentId)?.sectionType ||
+              '';
+            return sec === gridSectionFilter;
+          })
+          .map((i) => i.departmentName)
+          .filter(Boolean)
+      )
     ).sort();
     const categoryNames = Array.from(
       new Set(
         pipelineItems
-          .filter((i) => gridDeptFilter === 'all' || i.departmentName === gridDeptFilter)
+          .filter((i) => {
+            if (gridDeptFilter !== 'all' && i.departmentName !== gridDeptFilter) return false;
+            if (gridSectionFilter !== 'all') {
+              const sec =
+                i.sectionType ||
+                categories.find((c) => c.id === i.categoryId)?.sectionType ||
+                departments.find((d) => d.id === i.departmentId)?.sectionType ||
+                '';
+              if (sec !== gridSectionFilter) return false;
+            }
+            return true;
+          })
           .map((i) => i.categoryName)
           .filter(Boolean)
       )
     ).sort();
-    const sources = Array.from(
-      new Set(pipelineItems.map((i) => i.source).filter(Boolean))
-    ).sort();
-    return { departments, categoryNames, sources };
-  }, [pipelineItems, gridDeptFilter]);
+    return { departments: deptNames, categoryNames };
+  }, [pipelineItems, gridSectionFilter, gridDeptFilter, categories, departments]);
 
   const draftCount = useMemo(
     () => pipelineItems.filter((p) => p.status === 'draft').length,
@@ -805,12 +907,13 @@ export default function CatalogoImportacaoPage() {
     try {
       await updateDoc(doc(db, 'import_pipeline', item.id), {
         isAnalyzed: nextAnalyzed,
+        status: nextAnalyzed ? 'quote_only' : 'draft',
         pipelineStage: nextAnalyzed ? 'review' : 'captured',
         updatedAt: serverTimestamp(),
       });
       toast.success(
         nextAnalyzed
-          ? `"${item.title}" movido para Analisados.`
+          ? `"${item.title}" movido para Analisados (Cotação).`
           : `"${item.title}" movido para Pendentes.`
       );
     } catch {
@@ -822,14 +925,16 @@ export default function CatalogoImportacaoPage() {
     const q = normalizeText(gridSearch);
     return [...pipelineItems]
       .filter((item) => {
-        if (viewContainer === 'drafts' && item.status !== 'draft') return false;
+        if (gridSectionFilter !== 'all') {
+          const sec =
+            item.sectionType ||
+            categories.find((c) => c.id === item.categoryId)?.sectionType ||
+            departments.find((d) => d.id === item.departmentId)?.sectionType ||
+            '';
+          if (sec !== gridSectionFilter) return false;
+        }
         if (gridDeptFilter !== 'all' && item.departmentName !== gridDeptFilter) return false;
         if (gridCatFilter !== 'all' && item.categoryName !== gridCatFilter) return false;
-        if (gridStageFilter !== 'all' && item.pipelineStage !== gridStageFilter) return false;
-        if (viewContainer === 'all' && gridStatusFilter !== 'all' && item.status !== gridStatusFilter) {
-          return false;
-        }
-        if (gridTypeFilter !== 'all' && item.source !== gridTypeFilter) return false;
         if (q) {
           const hay = normalizeText(`${item.title} ${item.mpn} ${item.manufacturer}`);
           if (!hay.includes(q)) return false;
@@ -844,29 +949,47 @@ export default function CatalogoImportacaoPage() {
       });
   }, [
     pipelineItems,
-    viewContainer,
     gridSearch,
+    gridSectionFilter,
     gridDeptFilter,
     gridCatFilter,
-    gridStageFilter,
-    gridStatusFilter,
-    gridTypeFilter,
+    categories,
+    departments,
   ]);
 
   const draftPendingItems = useMemo(
-    () => sortedGridItems.filter((i) => !i.isAnalyzed),
+    () => sortedGridItems.filter((i) => classifyPipelineItem(i) === 'pending'),
     [sortedGridItems]
   );
   const draftAnalyzedItems = useMemo(
-    () => sortedGridItems.filter((i) => Boolean(i.isAnalyzed)),
+    () => sortedGridItems.filter((i) => classifyPipelineItem(i) === 'analyzed'),
+    [sortedGridItems]
+  );
+  const draftPublishedItems = useMemo(
+    () => sortedGridItems.filter((i) => classifyPipelineItem(i) === 'published'),
+    [sortedGridItems]
+  );
+  const draftAvailableItems = useMemo(
+    () => sortedGridItems.filter((i) => classifyPipelineItem(i) === 'available'),
     [sortedGridItems]
   );
   const displayedListItems = useMemo(() => {
     if (viewContainer === 'drafts') {
-      return draftFilterTab === 'pending' ? draftPendingItems : draftAnalyzedItems;
+      if (draftFilterTab === 'pending') return draftPendingItems;
+      if (draftFilterTab === 'analyzed') return draftAnalyzedItems;
+      if (draftFilterTab === 'published') return draftPublishedItems;
+      return draftAvailableItems;
     }
     return sortedGridItems;
-  }, [viewContainer, draftFilterTab, draftPendingItems, draftAnalyzedItems, sortedGridItems]);
+  }, [
+    viewContainer,
+    draftFilterTab,
+    draftPendingItems,
+    draftAnalyzedItems,
+    draftPublishedItems,
+    draftAvailableItems,
+    sortedGridItems,
+  ]);
 
   const openEditDrawer = (item: PipelineProduct) => {
     setEditingItem(item);
@@ -904,12 +1027,13 @@ export default function CatalogoImportacaoPage() {
     const hasImgUrl = Boolean(item.imageUrl) && !isBlankPlaceholderUrl && !brokenImageIds[item.id];
     const isUsingFallback = Boolean(item.isFallbackImage);
     const hasOwnPhoto = hasImgUrl && !isUsingFallback;
+    const tabClass = classifyPipelineItem(item);
     const statusLabel =
-      item.status === 'published'
-        ? 'Publicado'
-        : item.status === 'quote_only'
-          ? 'Sob Cotação'
-          : item.isAnalyzed
+      tabClass === 'available'
+        ? 'Disponível'
+        : tabClass === 'published'
+          ? 'Publicado'
+          : tabClass === 'analyzed'
             ? 'Analisado'
             : 'Pendente';
 
@@ -963,12 +1087,12 @@ export default function CatalogoImportacaoPage() {
             <span
               className={cn(
                 'text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0',
-                item.status === 'published'
-                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                  : item.status === 'quote_only'
-                    ? 'bg-red-600/15 border-red-600/30 text-red-300'
-                    : item.isAnalyzed
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                tabClass === 'available'
+                  ? 'bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-300'
+                  : tabClass === 'published'
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                    : tabClass === 'analyzed'
+                      ? 'bg-[#9b111e]/15 border-red-600/30 text-zinc-900 dark:text-red-300'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-400'
               )}
             >
@@ -1564,7 +1688,7 @@ export default function CatalogoImportacaoPage() {
                   </span>
 
                   {viewContainer === 'drafts' && (
-                    <div className="inline-flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+                    <div className="inline-flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
                       <button
                         type="button"
                         onClick={() => {
@@ -1590,46 +1714,103 @@ export default function CatalogoImportacaoPage() {
                         className={cn(
                           'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                           draftFilterTab === 'analyzed'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[#9b111e] text-white'
                             : 'text-zinc-400 hover:text-zinc-100'
                         )}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Analisados ({draftAnalyzedItems.length})
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftFilterTab('published');
+                          setSelectedIds([]);
+                        }}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                          draftFilterTab === 'published'
+                            ? 'bg-emerald-600 text-white'
+                            : 'text-zinc-400 hover:text-zinc-100'
+                        )}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Publicados ({draftPublishedItems.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftFilterTab('available');
+                          setSelectedIds([]);
+                        }}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                          draftFilterTab === 'available'
+                            ? 'bg-sky-600 text-white'
+                            : 'text-zinc-400 hover:text-zinc-100'
+                        )}
+                      >
+                        <Package className="w-3.5 h-3.5" />
+                        Disponíveis ({draftAvailableItems.length})
+                      </button>
                     </div>
                   )}
                 </div>
                 {(gridSearch ||
+                  gridSectionFilter !== 'all' ||
                   gridDeptFilter !== 'all' ||
-                  gridCatFilter !== 'all' ||
-                  gridStageFilter !== 'all' ||
-                  gridStatusFilter !== 'all' ||
-                  gridTypeFilter !== 'all') && (
+                  gridCatFilter !== 'all') && (
                     <button
                       type="button"
                       onClick={() => {
                         setGridSearch('');
+                        setGridSectionFilter('all');
                         setGridDeptFilter('all');
                         setGridCatFilter('all');
-                        setGridStageFilter('all');
-                        setGridStatusFilter('all');
-                        setGridTypeFilter('all');
                       }}
-                      className="text-[11px] font-medium text-red-400 hover:text-red-300 transition-colors"
+                      className="cursor-pointer text-[11px] font-medium text-red-400 hover:text-red-300 transition-colors"
                     >
                       Limpar filtros
                     </button>
                   )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+              {viewContainer === 'drafts' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-2.5 text-[11px] text-zinc-400">
+                  <div>
+                    <strong className="text-zinc-200">Pendentes:</strong> rascunhos aguardando análise.
+                  </div>
+                  <div>
+                    <strong className="text-zinc-200">Analisados:</strong> sem preço completo (custo + venda), disponíveis somente para cotação.
+                  </div>
+                  <div>
+                    <strong className="text-emerald-400">Publicados:</strong> disponíveis para cotação e na loja oficial com preço de custo e venda.
+                  </div>
+                  <div>
+                    <strong className="text-sky-400">Disponíveis:</strong> cotação + loja oficial com preço + estoque próprio ou de fornecedor.
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                 <input
                   type="text"
                   value={gridSearch}
                   onChange={(e) => setGridSearch(e.target.value)}
                   placeholder="Buscar título, MPN ou marca..."
                   className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
+                />
+
+                <FilterSelect
+                  value={gridSectionFilter}
+                  onChange={(val) => {
+                    setGridSectionFilter(val);
+                    setGridDeptFilter('all');
+                    setGridCatFilter('all');
+                  }}
+                  allLabel="Todas as Seções"
+                  sectionLabel="Seção"
+                  options={sectionOptions}
                 />
 
                 <FilterSelect
@@ -1654,43 +1835,6 @@ export default function CatalogoImportacaoPage() {
                   options={gridFilterOptions.categoryNames.map((cat) => ({
                     value: cat,
                     label: cat,
-                  }))}
-                />
-
-                <FilterSelect
-                  value={gridStageFilter}
-                  onChange={(val) => setGridStageFilter(val as 'all' | PipelineStage)}
-                  allLabel="Todas as Posições (Kanban)"
-                  sectionLabel="Etapa do Kanban"
-                  options={KANBAN_COLUMNS.map((col) => ({
-                    value: col.id,
-                    label: col.label,
-                    description: col.subtitle,
-                  }))}
-                />
-
-                <FilterSelect
-                  value={gridStatusFilter}
-                  onChange={(val) =>
-                    setGridStatusFilter(val as 'all' | 'draft' | 'published' | 'quote_only')
-                  }
-                  allLabel="Todos os Status"
-                  sectionLabel="Status do Produto"
-                  options={[
-                    { value: 'draft', label: 'Rascunho', dotColor: '#71717a' },
-                    { value: 'published', label: 'Publicado', dotColor: '#10b981' },
-                    { value: 'quote_only', label: 'Sob Cotação', dotColor: '#9b111e' },
-                  ]}
-                />
-
-                <FilterSelect
-                  value={gridTypeFilter}
-                  onChange={setGridTypeFilter}
-                  allLabel="Todos os Tipos / APIs"
-                  sectionLabel="Origem / Motor"
-                  options={gridFilterOptions.sources.map((src) => ({
-                    value: src,
-                    label: src,
                   }))}
                 />
 
@@ -2104,49 +2248,97 @@ export default function CatalogoImportacaoPage() {
       >
         <div className="space-y-4 text-xs">
           <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Status de Publicação</label>
+            <label className="font-semibold text-zinc-300 block">
+              Etapa / Status do Produto
+            </label>
             <SelectDropdown
               value={bulkStatus}
-              onChange={(v) => setBulkStatus(v as 'draft' | 'published' | 'quote_only')}
+              onChange={(v) => setBulkStatus(v as ProductWorkflowStatus)}
               className="w-full"
               buttonClassName="w-full min-w-0 normal-case font-medium"
               options={[
-                { value: 'draft', label: 'Rascunho (Pipeline)' },
-                { value: 'published', label: 'Publicar na Loja Oficial' },
-                { value: 'quote_only', label: 'Somente Cotação' },
+                { value: 'draft', label: 'Rascunho (Pendente)' },
+                { value: 'quote_only', label: 'Analisado (Somente em Cotação)' },
+                { value: 'published', label: 'Publicado na Loja Oficial' },
+                { value: 'available', label: 'Disponível em Estoque (Próprio/Fornecedor)' },
               ]}
             />
+            {(bulkStatus === 'published' || bulkStatus === 'available') && (
+              <p className="text-[11px] text-amber-400/90 leading-relaxed">
+                Regra: só produtos com preço de custo e venda completos são publicados na loja
+                oficial; itens sem os dois preços ficam automaticamente como Somente Cotação.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Mover para Etapa do Kanban (opcional)</label>
+            <label className="font-semibold text-zinc-300 block">Seção (opcional)</label>
             <SelectDropdown
-              value={bulkStage}
-              onChange={(v) => setBulkStage(v as PipelineStage | '')}
+              value={bulkSectionType}
+              searchable
+              placeholder="Manter seção atual"
+              onChange={(val) => {
+                setBulkSectionType(val);
+                setBulkDepartmentId('');
+                setBulkCategoryId('');
+              }}
               className="w-full"
               buttonClassName="w-full min-w-0 normal-case font-medium"
               options={[
-                { value: '', label: 'Manter etapa atual' },
-                ...KANBAN_COLUMNS.map((c) => ({ value: c.id, label: c.label })),
+                { value: '', label: 'Manter seção atual' },
+                ...sectionOptions,
               ]}
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Forçar Categoria</label>
+            <label className="font-semibold text-zinc-300 block">Departamento (opcional)</label>
+            <SelectDropdown
+              value={bulkDepartmentId}
+              searchable
+              placeholder="Manter departamento atual"
+              onChange={(val) => {
+                setBulkDepartmentId(val);
+                setBulkCategoryId('');
+              }}
+              className="w-full"
+              buttonClassName="w-full min-w-0 normal-case font-medium"
+              options={[
+                { value: '', label: 'Manter departamento atual' },
+                ...departments
+                  .filter((d) => !bulkSectionType || d.sectionType === bulkSectionType)
+                  .map((d) => ({ value: d.id, label: d.name })),
+              ]}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="font-semibold text-zinc-300 block">Categoria (opcional)</label>
             <SelectDropdown
               value={bulkCategoryId}
               searchable
               placeholder="Manter categoria atual"
-              onChange={setBulkCategoryId}
+              onChange={(catId) => {
+                setBulkCategoryId(catId);
+                if (catId && !bulkDepartmentId) {
+                  const cat = categories.find((c) => c.id === catId);
+                  if (cat?.departmentId) setBulkDepartmentId(cat.departmentId);
+                }
+              }}
               className="w-full"
               buttonClassName="w-full min-w-0 normal-case font-medium"
               options={[
                 { value: '', label: 'Manter categoria atual' },
-                ...categories.map((c) => ({
-                  value: c.id,
-                  label: `${c.departmentName} › ${c.name}`,
-                })),
+                ...categories
+                  .filter(
+                    (c) =>
+                      (!bulkSectionType || c.sectionType === bulkSectionType) &&
+                      (!bulkDepartmentId || c.departmentId === bulkDepartmentId)
+                  )
+                  .map((c) => ({
+                    value: c.id,
+                    label: bulkDepartmentId ? c.name : `${c.departmentName} › ${c.name}`,
+                  })),
               ]}
             />
           </div>

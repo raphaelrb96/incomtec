@@ -9,6 +9,7 @@ import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { BatchExecutionCard } from '@/components/catalog/lotes/BatchExecutionCard';
 import { BatchSkusDrawer } from '@/components/catalog/lotes/BatchSkusDrawer';
 import { ServerQueuePanel } from '@/components/catalog/lotes/ServerQueuePanel';
+import { CategoryExpansionPanel } from '@/components/catalog/lotes/CategoryExpansionPanel';
 import {
   ExtendPlanDrawer,
   type ExtendScope,
@@ -264,13 +265,13 @@ function BatchPlanDetailContent() {
       plan
         ? computeBatchBreakdown(plan.subcategories || [], plan.brands)
         : {
-            totalBatches: 0,
-            pendingBatches: 0,
-            generatingBatches: 0,
-            generatedBatches: 0,
-            completedBatches: 0,
-            errorBatches: 0,
-          },
+          totalBatches: 0,
+          pendingBatches: 0,
+          generatingBatches: 0,
+          generatedBatches: 0,
+          completedBatches: 0,
+          errorBatches: 0,
+        },
     [plan]
   );
 
@@ -920,10 +921,10 @@ function BatchPlanDetailContent() {
               onJumpToCurrent={
                 currentGeneratingBatch
                   ? () => {
-                      document
-                        .getElementById(`batch-card-${currentGeneratingBatch.batch.batchId}`)
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
+                    document
+                      .getElementById(`batch-card-${currentGeneratingBatch.batch.batchId}`)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }
                   : undefined
               }
             />
@@ -969,7 +970,16 @@ function BatchPlanDetailContent() {
           )}
         </section>
 
-        {/* ZONA B: CONTROLES, FILTROS & MODO DE VISUALIZAÇÃO */}
+        {/* OPÇÃO 1: PREENCHIMENTO AMPLO DA CATEGORIA (EXPANSÃO POR SUBCATEGORIA · MENOR VOLUME) */}
+        <CategoryExpansionPanel
+          plan={plan}
+          planSkus={planSkus}
+          selectedModel={selectedModel}
+          getAuthToken={async () => (firebaseUser ? firebaseUser.getIdToken() : null)}
+          disabled={isQueueRunning || Boolean(executingBatchId)}
+        />
+
+        {/* OPÇÃO 2 / ZONA B: EXECUÇÃO DETALHADA POR LOTES (CONTROLES, FILTROS & MODO DE VISUALIZAÇÃO) */}
         <div className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center rounded-xl border border-zinc-800 bg-zinc-900 p-1 text-xs font-semibold">
@@ -1059,15 +1069,15 @@ function BatchPlanDetailContent() {
                 {(selectedBrandId !== 'all' ||
                   selectedSubcategoryId !== 'all' ||
                   selectedSubcollectionId !== 'all') && (
-                  <button
-                    type="button"
-                    onClick={() => selectBrandFilter('all')}
-                    className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-red-600/30 bg-[#9b111e]/10 px-2 py-1 text-[11px] font-semibold text-[#9b111e] dark:text-red-300 hover:bg-[#9b111e] hover:text-white transition"
-                  >
-                    <X className="h-3 w-3" />
-                    <span>Fechar filtro</span>
-                  </button>
-                )}
+                    <button
+                      type="button"
+                      onClick={() => selectBrandFilter('all')}
+                      className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-red-600/30 bg-[#9b111e]/10 px-2 py-1 text-[11px] font-semibold text-[#9b111e] dark:text-red-300 hover:bg-[#9b111e] hover:text-white transition"
+                    >
+                      <X className="h-3 w-3" />
+                      <span>Fechar filtro</span>
+                    </button>
+                  )}
               </div>
 
               <div className="space-y-1.5 max-h-[65vh] overflow-y-auto pr-1">
@@ -1090,235 +1100,234 @@ function BatchPlanDetailContent() {
                 {/* ÁRVORE EM 4 NÍVEIS (MARCA → SUBCATEGORIA → SUBCOLEÇÃO) */}
                 {hasBrandTree
                   ? planBrands.map((brand) => {
-                      const brandBatches = brand.subcategories.flatMap((s) =>
-                        s.subcollections.flatMap((c) => c.batches)
-                      );
-                      const brandDone = brandBatches.filter(
-                        (b) => b.status === 'generated' || b.status === 'completed'
-                      ).length;
-                      const isBrandOpen = selectedBrandId === brand.brandId;
+                    const brandBatches = brand.subcategories.flatMap((s) =>
+                      s.subcollections.flatMap((c) => c.batches)
+                    );
+                    const brandDone = brandBatches.filter(
+                      (b) => b.status === 'generated' || b.status === 'completed'
+                    ).length;
+                    const isBrandOpen = selectedBrandId === brand.brandId;
 
-                      return (
-                        <div key={brand.brandId} className="space-y-1">
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                selectBrandFilter(isBrandOpen ? 'all' : brand.brandId);
-                              }}
-                              title={
-                                isBrandOpen
-                                  ? `Fechar filtro da marca ${brand.name}`
-                                  : `Filtrar pela marca ${brand.name}`
-                              }
-                              className={cn(
-                                'cursor-pointer flex flex-1 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition',
-                                isBrandOpen && selectedSubcategoryId === 'all'
-                                  ? 'border-red-600/40 bg-[#9b111e]/10 text-zinc-900 dark:text-white'
-                                  : isBrandOpen
-                                    ? 'border-zinc-700 bg-zinc-900 text-white'
-                                    : 'border-zinc-800/70 bg-zinc-900/40 text-zinc-200 hover:border-zinc-700'
-                              )}
-                            >
-                              <span className="flex items-center gap-1.5 truncate">
-                                <ChevronRight
-                                  className={cn(
-                                    'h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform',
-                                    isBrandOpen && 'rotate-90 text-[#9b111e]'
-                                  )}
-                                />
-                                <BrandAvatar
-                                  src={brand.logoUrl}
-                                  name={brand.name}
-                                  sizeClass="h-4 w-4"
-                                />
-                                <span className="truncate">{brand.name}</span>
-                              </span>
-                              <span
-                                className={cn(
-                                  'shrink-0 font-mono text-[10px] tabular-nums',
-                                  brandDone === brandBatches.length && brandBatches.length > 0
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-zinc-400'
-                                )}
-                              >
-                                {brandDone}/{brandBatches.length}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => openExtendDrawer('subcategories', brand.brandId)}
-                              title={`Adicionar subcategoria em ${brand.name}`}
-                              className="cursor-pointer rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-zinc-400 transition hover:border-red-600/40 hover:text-white"
-                            >
-                              <Plus className="h-3 w-3" />
-                            </button>
-                          </div>
-
-                          {/* Subcategorias dentro da Marca selecionada */}
-                          {isBrandOpen && (
-                            <div className="ml-3 space-y-1 border-l border-zinc-800 pl-2.5 py-0.5">
-                              {brand.subcategories.map((sub) => {
-                                const subBatches = sub.subcollections.flatMap((c) => c.batches);
-                                const subDone = subBatches.filter(
-                                  (b) => b.status === 'generated' || b.status === 'completed'
-                                ).length;
-                                const isSubSelected =
-                                  selectedSubcategoryId === sub.subcategoryId;
-
-                                return (
-                                  <div key={sub.subcategoryId} className="space-y-1">
-                                    <div className="flex items-center gap-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setSelectedSubcategoryId(
-                                            isSubSelected ? 'all' : sub.subcategoryId
-                                          );
-                                          setSelectedSubcollectionId('all');
-                                        }}
-                                        className={cn(
-                                          'cursor-pointer flex flex-1 min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-semibold transition',
-                                          isSubSelected && selectedSubcollectionId === 'all'
-                                            ? 'bg-[#9b111e] text-white font-bold'
-                                            : isSubSelected
-                                              ? 'bg-zinc-900 text-white'
-                                              : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
-                                        )}
-                                      >
-                                        <span className="truncate">{sub.name}</span>
-                                        <span className="shrink-0 font-mono text-[10px] opacity-80">
-                                          {subDone}/{subBatches.length}
-                                        </span>
-                                      </button>
-
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          openExtendDrawer(
-                                            'subcollections',
-                                            brand.brandId,
-                                            sub.subcategoryId
-                                          )
-                                        }
-                                        title={`Adicionar subcoleção em ${sub.name}`}
-                                        className="cursor-pointer rounded-md p-1 text-zinc-500 hover:bg-zinc-900 hover:text-white"
-                                      >
-                                        <Plus className="h-3 w-3" />
-                                      </button>
-                                    </div>
-
-                                    {/* Subcoleções aninhadas */}
-                                    {isSubSelected && sub.subcollections.length > 0 && (
-                                      <div className="ml-2.5 space-y-0.5 border-l border-zinc-800 pl-2">
-                                        {sub.subcollections.map((coll) => {
-                                          const collDone = coll.batches.filter(
-                                            (b) =>
-                                              b.status === 'generated' || b.status === 'completed'
-                                          ).length;
-                                          const isCollActive =
-                                            selectedSubcollectionId === coll.subcollectionId;
-
-                                          return (
-                                            <button
-                                              key={coll.subcollectionId}
-                                              type="button"
-                                              onClick={() =>
-                                                setSelectedSubcollectionId(
-                                                  isCollActive ? 'all' : coll.subcollectionId
-                                                )
-                                              }
-                                              className={cn(
-                                                'cursor-pointer flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[10px] font-medium transition',
-                                                isCollActive
-                                                  ? 'bg-red-600/20 text-zinc-900 dark:text-red-200 font-bold border border-red-600/40'
-                                                  : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
-                                              )}
-                                            >
-                                              <span className="truncate">{coll.name}</span>
-                                              <span className="shrink-0 font-mono opacity-80">
-                                                {collDone}/{coll.batches.length}
-                                              </span>
-                                            </button>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  : /* MODO LEGADO (SEM MARCAS PAI) */
-                    plan.subcategories.map((sub) => {
-                      const subBatches = sub.subcollections.flatMap((c) => c.batches);
-                      const subDone = subBatches.filter(
-                        (b) => b.status === 'generated' || b.status === 'completed'
-                      ).length;
-                      const isSubSelected = selectedSubcategoryId === sub.subcategoryId;
-
-                      return (
-                        <div key={sub.subcategoryId} className="space-y-1">
+                    return (
+                      <div key={brand.brandId} className="space-y-1">
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => {
-                              setSelectedSubcategoryId(sub.subcategoryId);
-                              setSelectedSubcollectionId('all');
+                              selectBrandFilter(isBrandOpen ? 'all' : brand.brandId);
                             }}
+                            title={
+                              isBrandOpen
+                                ? `Fechar filtro da marca ${brand.name}`
+                                : `Filtrar pela marca ${brand.name}`
+                            }
                             className={cn(
-                              'cursor-pointer flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition',
-                              isSubSelected && selectedSubcollectionId === 'all'
+                              'cursor-pointer flex flex-1 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition',
+                              isBrandOpen && selectedSubcategoryId === 'all'
                                 ? 'border-red-600/40 bg-[#9b111e]/10 text-zinc-900 dark:text-white'
-                                : 'border-zinc-800/70 bg-zinc-900/40 text-zinc-300 hover:border-zinc-700'
+                                : isBrandOpen
+                                  ? 'border-zinc-700 bg-zinc-900 text-white'
+                                  : 'border-zinc-800/70 bg-zinc-900/40 text-zinc-200 hover:border-zinc-700'
                             )}
                           >
-                            <span className="truncate">{sub.name}</span>
-                            <span className="shrink-0 font-mono text-[10px] tabular-nums">
-                              {subDone}/{subBatches.length}
+                            <span className="flex items-center gap-1.5 truncate">
+                              <ChevronRight
+                                className={cn(
+                                  'h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform',
+                                  isBrandOpen && 'rotate-90 text-[#9b111e]'
+                                )}
+                              />
+                              <BrandAvatar
+                                src={brand.logoUrl}
+                                name={brand.name}
+                                sizeClass="h-4 w-4"
+                              />
+                              <span className="truncate">{brand.name}</span>
+                            </span>
+                            <span
+                              className={cn(
+                                'shrink-0 font-mono text-[10px] tabular-nums',
+                                brandDone === brandBatches.length && brandBatches.length > 0
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-zinc-400'
+                              )}
+                            >
+                              {brandDone}/{brandBatches.length}
                             </span>
                           </button>
-                          {isSubSelected && sub.subcollections.length > 0 && (
-                            <div className="ml-3 space-y-1 border-l border-zinc-800 pl-2.5 py-0.5">
-                              {sub.subcollections.map((coll) => {
-                                const collDone = coll.batches.filter(
-                                  (b) => b.status === 'generated' || b.status === 'completed'
-                                ).length;
-                                const isCollActive =
-                                  selectedSubcollectionId === coll.subcollectionId;
 
-                                return (
-                                  <button
-                                    key={coll.subcollectionId}
-                                    type="button"
-                                    onClick={() =>
-                                      setSelectedSubcollectionId(
-                                        isCollActive ? 'all' : coll.subcollectionId
-                                      )
-                                    }
-                                    className={cn(
-                                      'cursor-pointer flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition',
-                                      isCollActive
-                                        ? 'bg-[#9b111e] text-white font-bold'
-                                        : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
-                                    )}
-                                  >
-                                    <span className="truncate">{coll.name}</span>
-                                    <span className="shrink-0 font-mono text-[10px] opacity-85">
-                                      {collDone}/{coll.batches.length}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => openExtendDrawer('subcategories', brand.brandId)}
+                            title={`Adicionar subcategoria em ${brand.name}`}
+                            className="cursor-pointer rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-zinc-400 transition hover:border-red-600/40 hover:text-white"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
                         </div>
-                      );
-                    })}
-              </div>
+
+                        {/* Subcategorias dentro da Marca selecionada */}
+                        {isBrandOpen && (
+                          <div className="ml-3 space-y-1 border-l border-zinc-800 pl-2.5 py-0.5">
+                            {brand.subcategories.map((sub) => {
+                              const subBatches = sub.subcollections.flatMap((c) => c.batches);
+                              const subDone = subBatches.filter(
+                                (b) => b.status === 'generated' || b.status === 'completed'
+                              ).length;
+                              const isSubSelected =
+                                selectedSubcategoryId === sub.subcategoryId;
+
+                              return (
+                                <div key={sub.subcategoryId} className="space-y-1">
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedSubcategoryId(
+                                          isSubSelected ? 'all' : sub.subcategoryId
+                                        );
+                                        setSelectedSubcollectionId('all');
+                                      }}
+                                      className={cn(
+                                        'cursor-pointer flex flex-1 min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-semibold transition',
+                                        isSubSelected && selectedSubcollectionId === 'all'
+                                          ? 'bg-[#9b111e] text-white font-bold'
+                                          : isSubSelected
+                                            ? 'bg-zinc-900 text-white'
+                                            : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                                      )}
+                                    >
+                                      <span className="truncate">{sub.name}</span>
+                                      <span className="shrink-0 font-mono text-[10px] opacity-80">
+                                        {subDone}/{subBatches.length}
+                                      </span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openExtendDrawer(
+                                          'subcollections',
+                                          brand.brandId,
+                                          sub.subcategoryId
+                                        )
+                                      }
+                                      title={`Adicionar subcoleção em ${sub.name}`}
+                                      className="cursor-pointer rounded-md p-1 text-zinc-500 hover:bg-zinc-900 hover:text-white"
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                    </button>
+                                  </div>
+
+                                  {/* Subcoleções aninhadas */}
+                                  {isSubSelected && sub.subcollections.length > 0 && (
+                                    <div className="ml-2.5 space-y-0.5 border-l border-zinc-800 pl-2">
+                                      {sub.subcollections.map((coll) => {
+                                        const collDone = coll.batches.filter(
+                                          (b) =>
+                                            b.status === 'generated' || b.status === 'completed'
+                                        ).length;
+                                        const isCollActive =
+                                          selectedSubcollectionId === coll.subcollectionId;
+
+                                        return (
+                                          <button
+                                            key={coll.subcollectionId}
+                                            type="button"
+                                            onClick={() =>
+                                              setSelectedSubcollectionId(
+                                                isCollActive ? 'all' : coll.subcollectionId
+                                              )
+                                            }
+                                            className={cn(
+                                              'cursor-pointer flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[10px] font-medium transition',
+                                              isCollActive
+                                                ? 'bg-red-600/20 text-zinc-900 dark:text-red-200 font-bold border border-red-600/40'
+                                                : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
+                                            )}
+                                          >
+                                            <span className="truncate">{coll.name}</span>
+                                            <span className="shrink-0 font-mono opacity-80">
+                                              {collDone}/{coll.batches.length}
+                                            </span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                  : /* MODO LEGADO (SEM MARCAS PAI) */
+                  plan.subcategories.map((sub) => {
+                    const subBatches = sub.subcollections.flatMap((c) => c.batches);
+                    const subDone = subBatches.filter(
+                      (b) => b.status === 'generated' || b.status === 'completed'
+                    ).length;
+                    const isSubSelected = selectedSubcategoryId === sub.subcategoryId;
+
+                    return (
+                      <div key={sub.subcategoryId} className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSubcategoryId(sub.subcategoryId);
+                            setSelectedSubcollectionId('all');
+                          }}
+                          className={cn(
+                            'cursor-pointer flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition',
+                            isSubSelected && selectedSubcollectionId === 'all'
+                              ? 'border-red-600/40 bg-[#9b111e]/10 text-zinc-900 dark:text-white'
+                              : 'border-zinc-800/70 bg-zinc-900/40 text-zinc-300 hover:border-zinc-700'
+                          )}
+                        >
+                          <span className="truncate">{sub.name}</span>
+                          <span className="shrink-0 font-mono text-[10px] tabular-nums">
+                            {subDone}/{subBatches.length}
+                          </span>
+                        </button>
+                        {isSubSelected && sub.subcollections.length > 0 && (
+                          <div className="ml-3 space-y-1 border-l border-zinc-800 pl-2.5 py-0.5">
+                            {sub.subcollections.map((coll) => {
+                              const collDone = coll.batches.filter(
+                                (b) => b.status === 'generated' || b.status === 'completed'
+                              ).length;
+                              const isCollActive =
+                                selectedSubcollectionId === coll.subcollectionId;
+
+                              return (
+                                <button
+                                  key={coll.subcollectionId}
+                                  type="button"
+                                  onClick={() =>
+                                    setSelectedSubcollectionId(
+                                      isCollActive ? 'all' : coll.subcollectionId
+                                    )
+                                  }
+                                  className={cn(
+                                    'cursor-pointer flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition',
+                                    isCollActive
+                                      ? 'bg-[#9b111e] text-white font-bold'
+                                      : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
+                                  )}
+                                >
+                                  <span className="truncate">{coll.name}</span>
+                                  <span className="shrink-0 font-mono text-[10px] opacity-85">
+                                    {collDone}/{coll.batches.length}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}              </div>
             </aside>
           )}
 

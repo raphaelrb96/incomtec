@@ -16,6 +16,7 @@ export interface GeneratedProductItem {
   imageUrl?: string;
   isFallbackImage?: boolean;
   datasheetUrl?: string;
+  matchedSubcollection?: string;
   specs: Record<string, string>;
 }
 
@@ -48,6 +49,7 @@ export interface BulkGenerateInput {
   batchTitle?: string;
   keywords?: string[];
   attributeTemplates?: Array<{ code: string; name: string; unit?: string }>;
+  availableSubcollections?: string[];
   count?: number;
   existingMpns?: string[];
   model?: string;
@@ -188,6 +190,7 @@ export async function generateBulkProductsWithAi(
     batchTitle = '',
     keywords = [],
     attributeTemplates = [],
+    availableSubcollections = [],
     count = 15,
     existingMpns = [],
     model: requestedModel,
@@ -227,6 +230,22 @@ export async function generateBulkProductsWithAi(
       .filter(Boolean)
       .join('\n');
 
+    const cleanSubcollections = Array.from(
+      new Set(
+        availableSubcollections
+          .map((s) => (typeof s === 'string' ? s.trim() : ''))
+          .filter(Boolean)
+      )
+    );
+    const subcollectionsRule =
+      cleanSubcollections.length > 0
+        ? `\n9. ENCAIXE EM SUBCOLEÇÕES MAPEADAS: classifique cada produto em "matchedSubcollection" escolhendo EXATAMENTE um dos nomes abaixo onde o produto melhor se encaixa:\n   ${cleanSubcollections.map((s) => `"${s}"`).join(', ')}`
+        : '';
+    const subcollectionJsonField =
+      cleanSubcollections.length > 0
+        ? `\n      "matchedSubcollection": "${cleanSubcollections[0]}",`
+        : '';
+
     const manufacturerRule = cleanBrandName
       ? `1. Use APENAS Part Numbers (MPN) reais e produtos comerciais da marca/fabricante "${cleanBrandName}" compatíveis com a subcategoria e subcoleção solicitadas.`
       : `1. Use APENAS Part Numbers (MPN) e marcas/fabricantes reais líderes de mercado (ex: Siemens, Schneider Electric, WEG, Omron, Sick, Mean Well, Phoenix Contact, Amphenol, Neutrik, Molex, TE Connectivity).`;
@@ -240,12 +259,16 @@ Regras obrigatórias:
 ${manufacturerRule}
 2. QUANTIDADE OBRIGATÓRIA: o array JSON "products" DEVE conter EXATAMENTE ${safeCount} itens distintos (MPNs diferentes). Não retorne menos que ${safeCount} itens.
 3. Título ("title") e descrição ("description") em português técnico (PT-BR).
-4. Informe o preço de custo médio estimado em Dólar ("costPriceUsd") e em Real ("costPrice"), além do preço de venda sugerido em Real ("price").
+4. PREÇO DE CUSTO E PREÇO DE VENDA ESTIMADOS (REGRA ESTRITA: VENDA > CUSTO):
+   - Sabemos que os valores são estimados/presumidos, portanto seja o mais realista possível com base na pesquisa de mercado atual.
+   - "costPriceUsd": Menor preço de custo unitário realista encontrado no distribuidor/mercado internacional em Dólar (número decimal > 0, ex: 12.50).
+   - "costPrice": Menor preço de custo estimado realista no Brasil em Reais (número decimal > 0, ex: 75.00).
+   - "price": Preço de venda B2B sugerido em Reais (número decimal). REGRA INVIOLÁVEL: "price" DEVE SER SEMPRE MAIOR QUE "costPrice" (nunca menor nem igual), aplicando margem comercial B2B realista (ex: 25% a 45% acima do custo — buscando o maior preço de venda realista de mercado sobre o menor custo realista).
 5. Pesquise e inclua a URL pública real da imagem do produto ("imageUrl") e do datasheet ("datasheetUrl") quando disponíveis.
 6. OBRIGATÓRIO: inclua na raiz do JSON o campo "fallbackImageUrl" com uma URL pública real de imagem representativa da categoria/solicitação (${categoryName} / ${departmentName}) para servir de fallback caso alguma foto individual falhe.
 7. Preencha "specs" com TODOS os atributos abaixo e especificações técnicas extras importantes:
 ${attrDesc}
-8. NÃO repita nenhum destes MPNs: ${avoidList || 'nenhum'}.
+8. NÃO repita nenhum destes MPNs: ${avoidList || 'nenhum'}.${subcollectionsRule}
 
 CONTRATO OBRIGATÓRIO DE SAÍDA:
 Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, sem texto antes ou depois) no formato:
@@ -255,10 +278,11 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
     {
       "title": "...",
       "mpn": "...",
-      "manufacturer": "...",
+      "manufacturer": "...",${subcollectionJsonField}
       "description": "...",
-      "priceUsd": 12.50,
-      "price": 72.50,
+      "costPriceUsd": 12.50,
+      "costPrice": 75.00,
+      "price": 105.00,
       "imageUrl": "https://...",
       "datasheetUrl": "https://...",
       "specs": { "chave": "valor" }
@@ -325,18 +349,31 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
           : typeof p.priceUsd === 'number' && p.priceUsd > 0
             ? p.priceUsd
             : undefined;
-      const rawCostBrl =
+      let rawCostBrl =
         typeof p.costPrice === 'number' && p.costPrice > 0
           ? p.costPrice
           : rawUsd
             ? Number((rawUsd * 6.0).toFixed(2))
             : undefined;
-      const rawSaleBrl =
+      let rawSaleBrl =
         typeof p.price === 'number' && p.price > 0
           ? p.price
           : rawCostBrl
             ? Number((rawCostBrl * 1.35).toFixed(2))
             : undefined;
+
+      // Garantia matemática: preço de venda nunca pode ser menor ou igual ao preço de custo
+      if (rawCostBrl !== undefined && rawSaleBrl !== undefined && rawSaleBrl <= rawCostBrl) {
+        if (
+          rawUsd !== undefined &&
+          Math.abs(rawSaleBrl - rawUsd * 6.0) < Math.abs(rawCostBrl - rawUsd * 6.0)
+        ) {
+          [rawCostBrl, rawSaleBrl] = [rawSaleBrl, rawCostBrl];
+        }
+        if (rawSaleBrl <= rawCostBrl) {
+          rawSaleBrl = Number((rawCostBrl * 1.35).toFixed(2));
+        }
+      }
       const cleanSpecs: Record<string, string> = {};
       if (p.specs && typeof p.specs === 'object') {
         for (const [k, v] of Object.entries(p.specs)) {
