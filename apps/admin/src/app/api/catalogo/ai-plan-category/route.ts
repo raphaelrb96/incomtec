@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { createDocData, queryDocs } from '@/lib/firestore/db';
 import { COLLECTIONS } from '@/lib/firestore/collections';
 import { recordAiUsage } from '@/lib/ai-telemetry/logger';
@@ -6,10 +8,12 @@ import {
   fetchAiIntegrationsConfig,
   resolveDefaultAiModel,
 } from '@/lib/ai-telemetry/modelResolver';
+import { generateBulkProductsWithAi } from '@/lib/catalog/aiBulkGenerateServer';
 import {
   computePlanMetrics,
   type AiCategoryPlan,
   type CategoryPlanBatch,
+  type CategoryPlanBrand,
   type CategoryPlanSubcategory,
   type CategoryPlanSubcollection,
 } from '@/types/ai/categoryPlan';
@@ -238,6 +242,7 @@ export async function POST(req: Request) {
       selectedBrands = [],
       model: requestedModel,
       persist = true,
+      autoStrategicFill = false,
     } = body as {
       departmentId?: string;
       departmentName?: string;
@@ -247,6 +252,7 @@ export async function POST(req: Request) {
       selectedBrands?: Array<{ id?: string; name: string }>;
       model?: string;
       persist?: boolean;
+      autoStrategicFill?: boolean;
     };
 
     const integrations = await fetchAiIntegrationsConfig();
@@ -555,12 +561,252 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       },
     });
 
+    let finalBrands: CategoryPlanBrand[] = brands;
+    let finalMetrics = metrics;
+    let strategicFillResult:
+      | { createdCount: number; fittedSubcollections: string[]; error?: string }
+      | undefined;
+
+    // Preenchimento estratégico automático desativado na geração do planejamento
+    const disableAutoStrategicFill = true;
+    if (!disableAutoStrategicFill && autoStrategicFill && persist && createdId && brands.length > 0) {
+      try {
+        const adminDb = getAdminDb();
+        const planRef = adminDb
+          .collection(COLLECTIONS.AI_CATEGORY_PLANS || 'ai_category_plans')
+          .doc(createdId);
+
+        const normText = (v?: string) =>
+          String(v || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase();
+
+        const candidates: Array<{
+          brandName: string;
+          subcategoryName: string;
+          subcollectionName: string;
+          batch: CategoryPlanBatch;
+        }> = [];
+
+        for (const br of brands) {
+          for (const sub of br.subcategories || []) {
+            for (const coll of sub.subcollections || []) {
+              for (const bt of coll.batches || []) {
+                candidates.push({
+                  brandName: br.name,
+                  subcategoryName: sub.name,
+                  subcollectionName: coll.name,
+                  batch: bt,
+                });
+              }
+            }
+          }
+        }
+
+        const availableSubcollections = Array.from(
+          new Set(candidates.map((c) => c.subcollectionName).filter(Boolean))
+        ).slice(0, 16);
+        const topBrandNames = syncedBrands.map((b) => b.name).filter(Boolean).slice(0, 8);
+        const topSubNames = templateSubcategories.map((s) => s.name).filter(Boolean).slice(0, 8);
+
+        const existingMpns = new Set<string>();
+        const [prodSnap, pipeSnap] = await Promise.all([
+          adminDb.collection('products').select('mpn', 'sku').get(),
+          adminDb.collection('import_pipeline').select('mpn').get(),
+        ]);
+        prodSnap.forEach((d) => {
+          const m = String(d.get('mpn') || d.get('sku') || '').trim().toLowerCase();
+          if (m) existingMpns.add(m);
+        });
+        pipeSnap.forEach((d) => {
+          const m = String(d.get('mpn') || '').trim().toLowerCase();
+          if (m) existingMpns.add(m);
+        });
+
+        const products = await generateBulkProductsWithAi({
+          departmentName,
+          categoryName,
+          subcategoryName: topSubNames.join(', '),
+          subcollectionName: 'Best Sellers (Preenchimento Estratégico Inicial)',
+          batchTitle: `Best Sellers · ${categoryName}`,
+          keywords: [
+            'best sellers líderes de mercado',
+            'alto potencial de venda B2B industrial',
+            categoryName,
+            ...topSubNames,
+            ...topBrandNames,
+          ],
+          availableSubcollections,
+          count: 100,
+          requireRealImage: true,
+          existingMpns: Array.from(existingMpns).slice(-250),
+          model: modelName,
+        });
+
+        const writeBatch = adminDb.batch();
+        const addedIdsByBatchId = new Map<string, string[]>();
+        const fittedSubcollectionsSet = new Set<string>();
+        const batchUseCount = new Map<string, number>();
+        const createdAtMs = Date.now();
+        let createdCount = 0;
+
+        for (const item of products) {
+          if (!item.imageUrl || item.isFallbackImage) continue;
+          const mpn = String(item.mpn || '').trim();
+          const normMpn = mpn.toLowerCase();
+          if (!mpn || existingMpns.has(normMpn)) continue;
+          existingMpns.add(normMpn);
+
+          const mfgNorm = normText(item.manufacturer);
+          const scNorm = normText(item.matchedSubcollection);
+
+          let matched = candidates[0];
+          let bestScore = -1;
+          for (const cand of candidates) {
+            let score = 0;
+            const cSc = normText(cand.subcollectionName);
+            const cBr = normText(cand.brandName);
+            if (scNorm) {
+              if (cSc === scNorm) score += 100;
+              else if (cSc.includes(scNorm) || scNorm.includes(cSc)) score += 60;
+            }
+            if (mfgNorm && cBr) {
+              if (cBr === mfgNorm || cBr.includes(mfgNorm) || mfgNorm.includes(cBr)) {
+                score += 50;
+              }
+            }
+            // Distribui melhor evitando concentrar todos no mesmo lote
+            score -= (batchUseCount.get(cand.batch.batchId) || 0) * 15;
+            if (score > bestScore) {
+              bestScore = score;
+              matched = cand;
+            }
+          }
+
+          if (!matched) continue;
+          batchUseCount.set(
+            matched.batch.batchId,
+            (batchUseCount.get(matched.batch.batchId) || 0) + 1
+          );
+
+          const docRef = adminDb.collection('import_pipeline').doc();
+          createdCount += 1;
+          fittedSubcollectionsSet.add(matched.subcollectionName);
+
+          const list = addedIdsByBatchId.get(matched.batch.batchId) || [];
+          list.push(docRef.id);
+          addedIdsByBatchId.set(matched.batch.batchId, list);
+
+          writeBatch.set(docRef, {
+            title: String(item.title || mpn).trim(),
+            mpn,
+            manufacturer: String(item.manufacturer || matched.brandName || 'INCOMTEC').trim(),
+            description: String(item.description || '').trim(),
+            price: Number(item.price) || 0,
+            ...(typeof item.costPrice === 'number' ? { costPrice: item.costPrice } : {}),
+            ...(typeof item.costPriceUsd === 'number'
+              ? { costPriceUsd: item.costPriceUsd }
+              : {}),
+            priceUsd: Number(item.priceUsd) || 0,
+            currency: 'BRL',
+            imageUrl: String(item.imageUrl || '').trim(),
+            ...(typeof item.isFallbackImage === 'boolean'
+              ? { isFallbackImage: item.isFallbackImage }
+              : {}),
+            datasheetUrl: String(item.datasheetUrl || '').trim(),
+            source: 'gemini',
+            engineMode: 'ai',
+            pipelineStage: 'captured',
+            isAnalyzed: false,
+            status: 'draft',
+            departmentId,
+            departmentName,
+            categoryId,
+            categoryName,
+            specs: item.specs && typeof item.specs === 'object' ? item.specs : {},
+            planId: createdId,
+            planBrand: matched.brandName,
+            planSubcategory: matched.subcategoryName,
+            planSubcollection: matched.subcollectionName,
+            planBatchId: matched.batch.batchId,
+            planBatchTitle: matched.batch.title,
+            expansionMode: 'initial_strategic_fill',
+            createdAtMs,
+            updatedAtMs: createdAtMs,
+            createdAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+
+        if (createdCount > 0) {
+          const fillIso = new Date().toISOString();
+          finalBrands = brands.map((br) => ({
+            ...br,
+            subcategories: (br.subcategories || []).map((sub) => ({
+              ...sub,
+              subcollections: (sub.subcollections || []).map((coll) => ({
+                ...coll,
+                batches: (coll.batches || []).map((bt) => {
+                  const added = addedIdsByBatchId.get(bt.batchId);
+                  if (!added || added.length === 0) return bt;
+                  const mergedIds = Array.from(new Set([...(bt.pipelineIds || []), ...added]));
+                  return {
+                    ...bt,
+                    pipelineIds: mergedIds,
+                    generatedCount: Math.max(bt.generatedCount || 0, mergedIds.length),
+                    status: 'generated' as const,
+                    lastGeneratedAt: fillIso,
+                  };
+                }),
+              })),
+            })),
+          }));
+
+          finalMetrics = computePlanMetrics([], finalBrands);
+          writeBatch.update(planRef, {
+            brands: finalBrands,
+            totalSubcategories: finalMetrics.totalSubcategories,
+            totalSubcollections: finalMetrics.totalSubcollections,
+            totalBatches: finalMetrics.totalBatches,
+            completedBatches: finalMetrics.completedBatches,
+            plannedProductsCount: finalMetrics.plannedProductsCount,
+            totalGeneratedProducts: finalMetrics.totalGeneratedProducts,
+            status: finalMetrics.status,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          await writeBatch.commit();
+        }
+
+        strategicFillResult = {
+          createdCount,
+          fittedSubcollections: Array.from(fittedSubcollectionsSet),
+        };
+      } catch (fillErr) {
+        strategicFillResult = {
+          createdCount: 0,
+          fittedSubcollections: [],
+          error:
+            fillErr instanceof Error
+              ? fillErr.message
+              : 'Falha parcial no preenchimento estratégico inicial.',
+        };
+      }
+    }
+
     const fullPlan: AiCategoryPlan = {
       id: createdId,
       ...planData,
+      ...finalMetrics,
+      brands: finalBrands,
     };
 
-    return NextResponse.json({ id: createdId, plan: fullPlan });
+    return NextResponse.json({
+      id: createdId,
+      plan: fullPlan,
+      ...(strategicFillResult ? { strategicFill: strategicFillResult } : {}),
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro ao gerar planejamento de categoria';
     await recordAiUsage({

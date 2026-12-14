@@ -108,6 +108,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
         { label: 'Marcas', href: '/marcas', icon: Award },
         { label: 'Departamentos e Categorias', href: '/catalogo/categorias', icon: Layers },
         { label: 'Importação de Produtos', href: '/catalogo/importacao', icon: Download },
+        // { label: 'Universo 3D', href: '/catalogo/universo-3d', icon: Sparkles, badge: '3D', badgeTone: 'rose' },
         {
           label: 'Estoque',
           href: '/estoque',

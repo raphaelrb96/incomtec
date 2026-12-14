@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AdminShell } from '@/components/AdminShell';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { SideDrawer } from '@/components/ui/SideDrawer';
@@ -34,6 +34,7 @@ import {
   Package,
   RotateCcw,
   FolderTree,
+  ArrowLeft,
   ArrowRight,
   Image as ImageIcon,
   ImageOff,
@@ -65,9 +66,9 @@ import type {
 import { cn } from '@/lib/utils';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 
-type ViewContainer = 'search' | 'drafts' | 'all';
+type ViewContainer = 'onboarding' | 'busca' | 'produtos';
 type PipelineStage = 'captured' | 'enriching' | 'review' | 'published';
-type PipelineTabStatus = 'pending' | 'analyzed' | 'published' | 'available';
+type PipelineTabStatus = 'pending' | 'analyzed' | 'published' | 'available' | 'all';
 type ProductWorkflowStatus = 'draft' | 'quote_only' | 'published' | 'available';
 
 const MANUAL_OPTIONS = [
@@ -177,10 +178,19 @@ function toSlug(val: string): string {
   return normalizeText(val).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
-export default function CatalogoImportacaoPage() {
+function CatalogoImportacaoContent() {
   const router = useRouter();
-  const [viewContainer, setViewContainer] = useState<ViewContainer>('search');
+  const searchParams = useSearchParams();
+  const rawViewParam = searchParams.get('view');
+  const viewContainer: ViewContainer =
+    rawViewParam === 'busca' || rawViewParam === 'search'
+      ? 'busca'
+      : rawViewParam === 'produtos' || rawViewParam === 'drafts' || rawViewParam === 'all'
+        ? 'produtos'
+        : 'onboarding';
+
   const [draftFilterTab, setDraftFilterTab] = useState<PipelineTabStatus>('pending');
+  const [autoStrategicFill, setAutoStrategicFill] = useState<boolean>(false);
   const [query, setQuery] = useState('');
   const [engineMode, setEngineMode] = useState<EngineMode>('ai');
   const [source, setSource] = useState<ImportSource>('gemini');
@@ -503,10 +513,14 @@ export default function CatalogoImportacaoPage() {
     });
   }, [categories, departments, autoDepartmentId, autoSectionType]);
 
-  // Limpa seleção ao trocar de container
+  // Limpa seleção e navega entre onboarding e containers imersivos via URL
   const handleSwitchContainer = (next: ViewContainer) => {
     setSelectedIds([]);
-    setViewContainer(next);
+    if (next === 'onboarding') {
+      router.push('/catalogo/importacao');
+    } else {
+      router.push(`/catalogo/importacao?view=${next}`);
+    }
   };
 
   const handleEngineSwitch = (mode: EngineMode) => {
@@ -629,7 +643,7 @@ export default function CatalogoImportacaoPage() {
       toast.success(`${chosen.length} produto(s) salvo(s) em Rascunhos (Pendentes)!`);
       setSelectedIds([]);
       setDraftFilterTab('pending');
-      setViewContainer('drafts');
+      router.push('/catalogo/importacao?view=produtos');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao salvar no pipeline');
     } finally {
@@ -680,13 +694,21 @@ export default function CatalogoImportacaoPage() {
           refinementPrompt: query.trim(),
           model: aiModel,
           persist: true,
+          // autoStrategicFill desativado na geração do planejamento
+          autoStrategicFill: false,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erro ao criar planejamento granular com IA');
 
+      const strategicCount = Number(data.strategicFill?.createdCount) || 0;
+      const strategicSubcolls = Array.isArray(data.strategicFill?.fittedSubcollections)
+        ? data.strategicFill.fittedSubcollections.length
+        : 0;
       toast.success(
-        `Planejamento criado: ${data.plan?.totalSubcategories ?? 0} subcategorias, ${data.plan?.totalSubcollections ?? 0} subcoleções e ${data.plan?.totalBatches ?? 0} lotes!`
+        strategicCount > 0
+          ? `Planejamento criado + ${strategicCount} best sellers já encaixados em ${strategicSubcolls} subcoleção(ões)!`
+          : `Planejamento criado: ${data.plan?.totalSubcategories ?? 0} subcategorias, ${data.plan?.totalSubcollections ?? 0} subcoleções e ${data.plan?.totalBatches ?? 0} lotes!`
       );
       setQuery('');
       router.push(
@@ -974,15 +996,12 @@ export default function CatalogoImportacaoPage() {
     [sortedGridItems]
   );
   const displayedListItems = useMemo(() => {
-    if (viewContainer === 'drafts') {
-      if (draftFilterTab === 'pending') return draftPendingItems;
-      if (draftFilterTab === 'analyzed') return draftAnalyzedItems;
-      if (draftFilterTab === 'published') return draftPublishedItems;
-      return draftAvailableItems;
-    }
+    if (draftFilterTab === 'pending') return draftPendingItems;
+    if (draftFilterTab === 'analyzed') return draftAnalyzedItems;
+    if (draftFilterTab === 'published') return draftPublishedItems;
+    if (draftFilterTab === 'available') return draftAvailableItems;
     return sortedGridItems;
   }, [
-    viewContainer,
     draftFilterTab,
     draftPendingItems,
     draftAnalyzedItems,
@@ -1265,114 +1284,161 @@ export default function CatalogoImportacaoPage() {
     );
   };
 
-  return (
-    <AdminShell
-      title="Importação de Produtos"
-      subtitle="Busque via APIs, planilha CSV ou IA, revise rascunhos e publique no catálogo"
-      actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setCsvDeptId(autoDepartmentId || '');
-              setCsvCatId(autoCategoryId || '');
-              setCsvFile(null);
-              setCsvPreviewCount(0);
-              setCsvModalOpen(true);
-            }}
-            className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-800 bg-zinc-900 hover:border-red-600/40 hover:bg-zinc-800 text-zinc-200 hover:text-white text-xs font-semibold transition"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Importar Planilha (CSV)
-          </button>
-          <Link
-            href="/catalogo/importacao/lotes"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-semibold transition"
-          >
-            <FolderTree className="w-3.5 h-3.5" />
-            Trabalhos em Lote
-          </Link>
-        </div>
-      }
-    >
-      <div className="space-y-4">
-        {/* Barra Superior: Switch de Abas (Busca / Rascunhos / Todos) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-3">
-          <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
-            <button
-              type="button"
-              onClick={() => handleSwitchContainer('search')}
-              className={cn(
-                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                viewContainer === 'search'
-                  ? 'bg-[#9b111e] text-white'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              )}
-            >
-              <Search className="w-3.5 h-3.5" />
-              Busca
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchContainer('drafts')}
-              className={cn(
-                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                viewContainer === 'drafts'
-                  ? 'bg-[#9b111e] text-white'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              )}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              Rascunhos ({draftCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchContainer('all')}
-              className={cn(
-                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                viewContainer === 'all'
-                  ? 'bg-[#9b111e] text-white'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              )}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Todos ({pipelineItems.length})
-            </button>
-          </div>
+  const shellTitle =
+    viewContainer === 'busca'
+      ? 'Busca & Planejamento'
+      : viewContainer === 'produtos'
+        ? 'Produtos & SKUs'
+        : 'Importação de Produtos';
 
-          <Link
-            href="/integracoes"
-            className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-red-400 transition-colors px-3 py-1.5"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            Configurar APIs
-          </Link>
-        </div>
+  return (
+    <AdminShell title={shellTitle}>
+      <div className="space-y-4">
+        {/* MINI ONBOARDING IMERSIVO (3 PORTAIS) */}
+        {viewContainer === 'onboarding' && (
+          <div className="mx-auto max-w-5xl py-6 md:py-12 space-y-8">
+            <div className="text-center space-y-2.5 max-w-2xl mx-auto">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-600/30 bg-[#9b111e]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#9b111e] dark:text-red-300">
+                <Sparkles className="w-3.5 h-3.5" />
+                Central de Importação INCOMTEC
+              </span>
+              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+                Escolha o seu ambiente de trabalho
+              </h1>
+              <p className="text-xs md:text-sm text-zinc-400 leading-relaxed">
+                Cada opção abre uma tela imersiva e focada apenas no essencial para você buscar,
+                revisar SKUs ou conduzir trabalhos em lote sem poluição visual.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Portal 1: Busca & Planejamento */}
+              <button
+                type="button"
+                onClick={() => handleSwitchContainer('busca')}
+                className="group cursor-pointer text-left rounded-2xl border border-zinc-800 bg-zinc-950 p-6 transition-all duration-200 hover:border-[#9b111e] hover:bg-zinc-900/60 hover:-translate-y-0.5 flex flex-col justify-between gap-6"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-600/35 bg-[#9b111e]/15 text-[#9b111e] transition-transform duration-200 group-hover:scale-105">
+                      <Search className="w-5 h-5" />
+                    </div>
+                    <span className="rounded-full border border-red-600/30 bg-[#9b111e]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9b111e] dark:text-red-300">
+                      IA + Raw Text
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2 className="text-base font-extrabold text-white group-hover:text-red-400 transition-colors">
+                      Busca & Planejamento
+                    </h2>
+                    <p className="text-xs text-zinc-400 leading-relaxed">
+                      Inicie novos planejamentos por categoria com IA (já com best sellers) ou
+                      importe produtos via texto estruturado (Importação Manual).
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-zinc-800/80 pt-3.5 text-xs font-bold text-[#9b111e] dark:text-red-300">
+                  <span>Abrir tela de Busca</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
+
+              {/* Portal 2: Produtos & SKUs */}
+              <button
+                type="button"
+                onClick={() => handleSwitchContainer('produtos')}
+                className="group cursor-pointer text-left rounded-2xl border border-zinc-800 bg-zinc-950 p-6 transition-all duration-200 hover:border-[#9b111e] hover:bg-zinc-900/60 hover:-translate-y-0.5 flex flex-col justify-between gap-6"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-100 transition-transform duration-200 group-hover:scale-105 group-hover:border-red-600/40 group-hover:text-[#9b111e]">
+                      <Package className="w-5 h-5" />
+                    </div>
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 font-mono text-[10px] font-bold text-zinc-300 tabular-nums">
+                      {pipelineItems.length} SKUs
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2 className="text-base font-extrabold text-white group-hover:text-red-400 transition-colors">
+                      Produtos & SKUs
+                    </h2>
+                    <p className="text-xs text-zinc-400 leading-relaxed">
+                      Gerencie toda a esteira em 5 abas diretas: Pendentes, Analisados, Publicados,
+                      Disponíveis e Todos, com edição em massa.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-zinc-800/80 pt-3.5 text-xs font-bold text-zinc-200 group-hover:text-[#9b111e] dark:group-hover:text-red-300">
+                  <span>
+                    {draftPendingItems.length > 0
+                      ? `${draftPendingItems.length} pendente(s) p/ revisão`
+                      : 'Abrir esteira de SKUs'}
+                  </span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
+
+              {/* Portal 3: Trabalhos em Lote */}
+              <Link
+                href="/catalogo/importacao/lotes"
+                className="group text-left rounded-2xl border border-zinc-800 bg-zinc-950 p-6 transition-all duration-200 hover:border-[#9b111e] hover:bg-zinc-900/60 hover:-translate-y-0.5 flex flex-col justify-between gap-6"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-100 transition-transform duration-200 group-hover:scale-105 group-hover:border-red-600/40 group-hover:text-[#9b111e]">
+                      <FolderTree className="w-5 h-5" />
+                    </div>
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 font-mono text-[10px] font-bold text-zinc-300 tabular-nums">
+                      {batchPlanSummary.activePlans} ativo{batchPlanSummary.activePlans === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2 className="text-base font-extrabold text-white group-hover:text-red-400 transition-colors">
+                      Trabalhos de Importação
+                    </h2>
+                    <p className="text-xs text-zinc-400 leading-relaxed">
+                      Acesse a central de planejamentos em lote por Marca, Subcategoria e
+                      Subcoleção, filas automáticas no servidor e importação estratégica.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-zinc-800/80 pt-3.5 text-xs font-bold text-zinc-200 group-hover:text-[#9b111e] dark:group-hover:text-red-300">
+                  <span>
+                    {batchPlanSummary.pendingBatches > 0
+                      ? `${batchPlanSummary.pendingBatches} lote(s) pendente(s)`
+                      : 'Abrir Trabalhos em Lote'}
+                  </span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Barra Flutuante de Ações em Massa */}
-        {selectedIds.length > 0 && (
+        {selectedIds.length > 0 && viewContainer !== 'onboarding' && (
           <div className="shrink-0 mb-4 flex flex-wrap items-center justify-between gap-3 bg-red-600/10 border border-red-600/30 rounded-2xl px-4 py-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-red-300">
               <CheckSquare className="w-4 h-4" />
               {selectedIds.length} produto(s) selecionado(s)
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {viewContainer === 'search' ? (
+              {viewContainer === 'busca' ? (
                 <button
                   type="button"
                   disabled={savingToPipeline}
                   onClick={handleSaveSearchToPipeline}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
+                  className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
                 >
                   {savingToPipeline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  Salvar no Pipeline ({engineMode === 'ai' ? 'Etapa 3: Revisão' : 'Etapa 1: Capturados'})
+                  Salvar na Esteira (Rascunho Pendente)
                 </button>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={() => setBulkDrawerOpen(true)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors"
+                    className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors"
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
                     Editar Atributos / Publicar em Massa
@@ -1380,7 +1446,7 @@ export default function CatalogoImportacaoPage() {
                   <button
                     type="button"
                     onClick={handleDeleteSelected}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold transition-colors"
+                    className="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Remover
@@ -1390,7 +1456,7 @@ export default function CatalogoImportacaoPage() {
               <button
                 type="button"
                 onClick={() => setSelectedIds([])}
-                className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium"
+                className="cursor-pointer px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium"
               >
                 Limpar
               </button>
@@ -1398,12 +1464,57 @@ export default function CatalogoImportacaoPage() {
           </div>
         )}
 
-        {/* CONTAINER 1: BUSCA UNIFICADA (MANUAL OU AUTOMATIZADO COM IA ATIVA) */}
-        {viewContainer === 'search' && (
-          <div className="space-y-5">
+        {/* CONTAINER IMERSIVO 1: BUSCA & PLANEJAMENTO */}
+        {viewContainer === 'busca' && (
+          <div className="mx-auto max-w-5xl space-y-5">
+            {/* Barra Imersiva Superior da Busca */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-950 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchContainer('onboarding')}
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-red-600/40 hover:text-white"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Voltar</span>
+                </button>
+                <div className="h-4 w-px bg-zinc-800" />
+                <div>
+                  <h2 className="text-sm font-extrabold text-white">Busca & Planejamento com IA</h2>
+                  <p className="text-[11px] text-zinc-400">
+                    Defina o recorte do catálogo para planejar lotes ou use a Importação Manual por texto bruto.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCsvDeptId(autoDepartmentId || '');
+                    setCsvCatId(autoCategoryId || '');
+                    setCsvFile(null);
+                    setCsvPreviewCount(0);
+                    setCsvModalOpen(true);
+                  }}
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-red-600/40 hover:bg-zinc-800 hover:text-white"
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#9b111e]" />
+                  <span>Importação Manual</span>
+                </button>
+                <Link
+                  href="/integracoes"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800/80 px-3 py-2 text-xs font-medium text-zinc-400 transition hover:border-zinc-700 hover:text-red-400"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>APIs</span>
+                </Link>
+              </div>
+            </div>
+
             <form
               onSubmit={handleSearch}
-              className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-4"
+              className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 {/* Switch Automático (Padrão) vs Manual (Desativado Temporariamente) */}
@@ -1552,6 +1663,58 @@ export default function CatalogoImportacaoPage() {
                   </div>
                 )}
 
+                {/* Switch: Preenchimento Estratégico Inicial (Ocultado) */}
+                {false && engineMode === 'ai' && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-600/30 bg-[#9b111e]/10 px-4 py-3">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-3.5 h-3.5 text-[#9b111e] shrink-0" />
+                        <span className="text-xs font-bold text-zinc-900 dark:text-white">
+                          Importação Estratégica Inicial (Best Sellers)
+                        </span>
+                        <span className="rounded-full bg-[#9b111e] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                          Automático
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-zinc-600 dark:text-zinc-300 leading-snug">
+                        Ao criar o planejamento, já busca os principais produtos líderes de venda
+                        da categoria e encaixa automaticamente na marca, subcategoria e subcoleção
+                        corretas.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchContainer('produtos')}
+                        className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-red-600/50 hover:text-white transition"
+                        title="Abrir a lista de produtos e SKUs gerados"
+                      >
+                        <Package className="w-3.5 h-3.5 text-red-400" />
+                        Ver Lista de Produtos
+                      </button>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={autoStrategicFill}
+                        onClick={() => setAutoStrategicFill((v) => !v)}
+                        className={cn(
+                          'cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors',
+                          autoStrategicFill
+                            ? 'border-[#9b111e] bg-[#9b111e]'
+                            : 'border-zinc-700 bg-zinc-800'
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
+                            autoStrategicFill ? 'translate-x-5' : 'translate-x-1'
+                          )}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Linha de Refinamento + Modelo */}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
@@ -1605,7 +1768,9 @@ export default function CatalogoImportacaoPage() {
                     )}
                     {engineMode === 'ai'
                       ? autoGenerating
-                        ? 'Planejando...'
+                        ? autoStrategicFill
+                          ? 'Planejando + Best Sellers...'
+                          : 'Planejando...'
                         : 'Iniciar Planejamento'
                       : 'Buscar'}
                   </button>
@@ -1674,87 +1839,104 @@ export default function CatalogoImportacaoPage() {
           </div>
         )}
 
-        {/* CONTAINER 2 & 3: RASCUNHOS E TODOS OS PRODUTOS */}
-        {(viewContainer === 'drafts' || viewContainer === 'all') && (
+        {/* CONTAINER IMERSIVO 2: PRODUTOS & SKUs (5 ABAS DIRETAS, SEM TÍTULO/BOTÕES DE LOTE) */}
+        {viewContainer === 'produtos' && (
           <div className="space-y-4">
-            {/* Subcontainer de Filtros */}
+            {/* Subcontainer de Abas (5 Abas) & Filtros */}
             <div className="relative z-30 bg-zinc-950 border border-zinc-800/90 rounded-2xl p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-xs font-semibold text-zinc-200">
-                    {viewContainer === 'drafts'
-                      ? `Rascunhos (${displayedListItems.length} de ${draftCount})`
-                      : `Todos os Produtos (${displayedListItems.length} de ${pipelineItems.length})`}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchContainer('onboarding')}
+                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-red-600/40 hover:text-white"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Voltar</span>
+                  </button>
 
-                  {viewContainer === 'drafts' && (
-                    <div className="inline-flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDraftFilterTab('pending');
-                          setSelectedIds([]);
-                        }}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                          draftFilterTab === 'pending'
-                            ? 'bg-[#9b111e] text-white'
-                            : 'text-zinc-400 hover:text-zinc-100'
-                        )}
-                      >
-                        <Clock className="w-3.5 h-3.5" />
-                        Pendentes ({draftPendingItems.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDraftFilterTab('analyzed');
-                          setSelectedIds([]);
-                        }}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                          draftFilterTab === 'analyzed'
-                            ? 'bg-[#9b111e] text-white'
-                            : 'text-zinc-400 hover:text-zinc-100'
-                        )}
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Analisados ({draftAnalyzedItems.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDraftFilterTab('published');
-                          setSelectedIds([]);
-                        }}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                          draftFilterTab === 'published'
-                            ? 'bg-emerald-600 text-white'
-                            : 'text-zinc-400 hover:text-zinc-100'
-                        )}
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Publicados ({draftPublishedItems.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDraftFilterTab('available');
-                          setSelectedIds([]);
-                        }}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
-                          draftFilterTab === 'available'
-                            ? 'bg-sky-600 text-white'
-                            : 'text-zinc-400 hover:text-zinc-100'
-                        )}
-                      >
-                        <Package className="w-3.5 h-3.5" />
-                        Disponíveis ({draftAvailableItems.length})
-                      </button>
-                    </div>
-                  )}
+                  <div className="inline-flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftFilterTab('pending');
+                        setSelectedIds([]);
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                        draftFilterTab === 'pending'
+                          ? 'bg-[#9b111e] text-white'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      )}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      Pendentes ({draftPendingItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftFilterTab('analyzed');
+                        setSelectedIds([]);
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                        draftFilterTab === 'analyzed'
+                          ? 'bg-[#9b111e] text-white'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      )}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Analisados ({draftAnalyzedItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftFilterTab('published');
+                        setSelectedIds([]);
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                        draftFilterTab === 'published'
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      )}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Publicados ({draftPublishedItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftFilterTab('available');
+                        setSelectedIds([]);
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                        draftFilterTab === 'available'
+                          ? 'bg-sky-600 text-white'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      )}
+                    >
+                      <Package className="w-3.5 h-3.5" />
+                      Disponíveis ({draftAvailableItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftFilterTab('all');
+                        setSelectedIds([]);
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                        draftFilterTab === 'all'
+                          ? 'bg-[#9b111e] text-white'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      )}
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                      Todos ({sortedGridItems.length})
+                    </button>
+                  </div>
                 </div>
                 {(gridSearch ||
                   gridSectionFilter !== 'all' ||
@@ -1775,22 +1957,20 @@ export default function CatalogoImportacaoPage() {
                   )}
               </div>
 
-              {viewContainer === 'drafts' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-2.5 text-[11px] text-zinc-400">
-                  <div>
-                    <strong className="text-zinc-200">Pendentes:</strong> rascunhos aguardando análise.
-                  </div>
-                  <div>
-                    <strong className="text-zinc-200">Analisados:</strong> sem preço completo (custo + venda), disponíveis somente para cotação.
-                  </div>
-                  <div>
-                    <strong className="text-emerald-400">Publicados:</strong> disponíveis para cotação e na loja oficial com preço de custo e venda.
-                  </div>
-                  <div>
-                    <strong className="text-sky-400">Disponíveis:</strong> cotação + loja oficial com preço + estoque próprio ou de fornecedor.
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-2.5 text-[11px] text-zinc-400">
+                <div>
+                  <strong className="text-zinc-200">Pendentes:</strong> rascunhos aguardando análise.
                 </div>
-              )}
+                <div>
+                  <strong className="text-zinc-200">Analisados:</strong> sem preço completo (custo + venda), disponíveis somente para cotação.
+                </div>
+                <div>
+                  <strong className="text-emerald-400">Publicados:</strong> disponíveis para cotação e na loja oficial com preço de custo e venda.
+                </div>
+                <div>
+                  <strong className="text-sky-400">Disponíveis:</strong> cotação + loja oficial com preço + estoque próprio ou de fornecedor.
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                 <input
@@ -1881,11 +2061,15 @@ export default function CatalogoImportacaoPage() {
 
             {displayedListItems.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 py-12 px-4 text-center text-xs text-zinc-500">
-                {viewContainer === 'drafts'
-                  ? draftFilterTab === 'pending'
-                    ? 'Nenhum rascunho pendente encontrado.'
-                    : 'Nenhum rascunho analisado ainda. Marque itens pendentes com o botão de check para movê-los para cá.'
-                  : 'Nenhum produto encontrado para os filtros aplicados.'}
+                {draftFilterTab === 'pending'
+                  ? 'Nenhum rascunho pendente encontrado.'
+                  : draftFilterTab === 'analyzed'
+                    ? 'Nenhum item analisado para cotação ainda.'
+                    : draftFilterTab === 'published'
+                      ? 'Nenhum produto publicado na loja oficial ainda.'
+                      : draftFilterTab === 'available'
+                        ? 'Nenhum produto disponível em estoque ainda.'
+                        : 'Nenhum produto encontrado para os filtros aplicados.'}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
@@ -1894,49 +2078,6 @@ export default function CatalogoImportacaoPage() {
             )}
           </div>
         )}
-
-        {/* Container Final: Acesso à Lista de Trabalhos em Lote */}
-        <div className="rounded-2xl border border-red-600/35 bg-zinc-950 p-4 transition-all">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-red-600/10 border border-red-600/35 flex items-center justify-center shrink-0">
-                <FolderTree className="w-5 h-5 text-red-400" />
-              </div>
-              <div className="space-y-1 min-w-0">
-                <h2 className="text-sm font-bold text-white">Trabalhos em Lote em Aberto</h2>
-                <p className="text-xs text-zinc-400 leading-relaxed max-w-3xl">
-                  Acesse a lista completa de planejamentos já iniciados para acompanhar o progresso
-                  de cada categoria e continuar a execução dos lotes de 10 a 30 SKUs de onde parou.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 font-semibold">
-                  <strong className="text-red-400">{batchPlanSummary.activePlans}</strong> em aberto
-                </span>
-                <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 font-semibold">
-                  <strong className="text-white">{batchPlanSummary.pendingBatches}</strong> lote(s)
-                  pendente(s)
-                </span>
-                {batchPlanSummary.generatedSkus > 0 && (
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold">
-                    {batchPlanSummary.generatedSkus} SKUs
-                  </span>
-                )}
-              </div>
-
-              <Link
-                href="/catalogo/importacao/lotes"
-                className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-800 bg-zinc-900 hover:border-red-600/40 hover:bg-zinc-800 text-zinc-200 hover:text-white text-xs font-bold transition"
-              >
-                <span>Ver Trabalhos em Lote</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
       </div>
 
       <SpreadsheetImportDrawer
@@ -2573,5 +2714,22 @@ export default function CatalogoImportacaoPage() {
         onClose={() => setFullscreenImg(null)}
       />
     </AdminShell>
+  );
+}
+
+export default function CatalogoImportacaoPage() {
+  return (
+    <Suspense
+      fallback={
+        <AdminShell title="Importação de Produtos">
+          <div className="flex min-h-[50vh] items-center justify-center gap-2 text-xs text-zinc-400">
+            <Loader2 className="h-4 w-4 animate-spin text-[#9b111e]" />
+            <span>Carregando central de importação...</span>
+          </div>
+        </AdminShell>
+      }
+    >
+      <CatalogoImportacaoContent />
+    </Suspense>
   );
 }

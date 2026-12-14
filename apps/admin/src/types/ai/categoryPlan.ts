@@ -113,6 +113,13 @@ export interface AiCategoryPlan {
   queueCreatedSkus?: number;
   queueConsecutiveErrors?: number;
   queueLastError?: string;
+  // Controle persistente da Importação Estratégica (Requisição Única)
+  strategicExpansionState?: 'idle' | 'running' | 'done' | 'error';
+  strategicExpansionModel?: string;
+  strategicExpansionStartedAtMs?: number;
+  strategicExpansionFinishedAtMs?: number;
+  strategicExpansionLastCount?: number;
+  strategicExpansionError?: string;
   queueLockUntilMs?: number;
   queueUpdatedAtMs?: number;
   queueStartedAtMs?: number;

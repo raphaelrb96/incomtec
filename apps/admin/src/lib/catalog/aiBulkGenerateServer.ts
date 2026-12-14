@@ -51,6 +51,7 @@ export interface BulkGenerateInput {
   attributeTemplates?: Array<{ code: string; name: string; unit?: string }>;
   availableSubcollections?: string[];
   count?: number;
+  requireRealImage?: boolean;
   existingMpns?: string[];
   model?: string;
 }
@@ -138,35 +139,51 @@ function extractProductsJson(data: InteractionsResponse): {
 async function isValidPublicImage(url?: string): Promise<string | undefined> {
   const clean = (url || '').trim();
   if (!clean.startsWith('http')) return undefined;
-  if (/spacer\.gif|1x1\.gif|blank\.gif/i.test(clean)) return undefined;
+  if (/spacer\.gif|1x1\.gif|blank\.gif|placeholder|no-image|no_image/i.test(clean)) {
+    return undefined;
+  }
+  const hasImageExt = /\.(jpe?g|png|webp|avif|svg)(\?.*)?$/i.test(clean);
+  const headers = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+  };
   try {
     const headCheck = await fetch(clean, {
       method: 'HEAD',
-      signal: AbortSignal.timeout(2500),
+      headers,
+      signal: AbortSignal.timeout(3500),
     });
     const headCt = (headCheck.headers.get('content-type') || '').toLowerCase();
     const headLen = Number(headCheck.headers.get('content-length') || '0');
     if (headCheck.ok && headCt.startsWith('image/')) {
-      if (headCt === 'image/gif' || (headLen > 0 && headLen < 3000)) return undefined;
+      if (headCt === 'image/gif' || (headLen > 0 && headLen < 1500)) return undefined;
       return clean;
     }
+    if (headCheck.status === 404 || headCheck.status === 410) return undefined;
 
-    if (headCheck.status === 403 || headCheck.status === 405) {
+    if (headCheck.status === 403 || headCheck.status === 405 || !headCheck.ok) {
       const getCheck = await fetch(clean, {
         method: 'GET',
-        headers: { Range: 'bytes=0-3500' },
-        signal: AbortSignal.timeout(2500),
+        headers: { ...headers, Range: 'bytes=0-3500' },
+        signal: AbortSignal.timeout(3500),
       });
       const getCt = (getCheck.headers.get('content-type') || '').toLowerCase();
       if ((getCheck.ok || getCheck.status === 206) && getCt.startsWith('image/')) {
         if (getCt === 'image/gif') return undefined;
         const buf = await getCheck.arrayBuffer();
-        if (buf.byteLength < 1024) return undefined;
+        if (buf.byteLength < 800) return undefined;
+        return clean;
+      }
+      if (getCheck.status === 404 || getCheck.status === 410) return undefined;
+      // Muitos CDNs (Mouser, Zebra, Cloudflare) bloqueiam fetch server-side (403) mas carregam no <img> do navegador
+      if (getCheck.status === 403 && hasImageExt) {
         return clean;
       }
     }
   } catch {
-    // URL inacessível
+    // Se deu timeout de rede server-side mas a URL tem extensão de imagem explícita, preserva para o navegador
+    if (hasImageExt) return clean;
   }
   return undefined;
 }
@@ -192,6 +209,7 @@ export async function generateBulkProductsWithAi(
     attributeTemplates = [],
     availableSubcollections = [],
     count = 15,
+    requireRealImage = true,
     existingMpns = [],
     model: requestedModel,
   } = input;
@@ -212,7 +230,7 @@ export async function generateBulkProductsWithAi(
       throw new Error('Chave GEMINI_API_KEY não configurada.');
     }
 
-    const safeCount = Math.min(Math.max(Number(count) || 10, 1), 30);
+    const safeCount = Math.min(Math.max(Number(count) || 10, 1), 100);
     const attrDesc = attributeTemplates.length
       ? attributeTemplates
           .map((a) => `- ${a.code} (${a.name}${a.unit ? `, unidade: ${a.unit}` : ''})`)
@@ -250,14 +268,22 @@ export async function generateBulkProductsWithAi(
       ? `1. Use APENAS Part Numbers (MPN) reais e produtos comerciais da marca/fabricante "${cleanBrandName}" compatíveis com a subcategoria e subcoleção solicitadas.`
       : `1. Use APENAS Part Numbers (MPN) e marcas/fabricantes reais líderes de mercado (ex: Siemens, Schneider Electric, WEG, Omron, Sick, Mean Well, Phoenix Contact, Amphenol, Neutrik, Molex, TE Connectivity).`;
 
+    const quantityIntro = requireRealImage
+      ? `entre 20 e 40 produtos REAIS e comerciais de mercado (o máximo que você conseguir dentro dessa faixa, todos obrigatoriamente com imagem real)`
+      : `EXATAMENTE ${safeCount} produtos REAIS e comerciais de mercado`;
+
+    const quantityRule = requireRealImage
+      ? `2. QUANTIDADE E IMAGENS OBRIGATÓRIAS: o array JSON "products" DEVE conter entre 20 e 40 itens distintos (MPNs diferentes) — retorne o máximo que conseguir dentro dessa faixa. Inclua APENAS produtos que possuam URL pública real de imagem ("imageUrl"); não invente nem inclua produtos sem imagem real.`
+      : `2. QUANTIDADE OBRIGATÓRIA: o array JSON "products" DEVE conter EXATAMENTE ${safeCount} itens distintos (MPNs diferentes). Não retorne menos que ${safeCount} itens.`;
+
     const prompt = `Você é um engenheiro especialista em catálogo B2B industrial e eletrônico (INCOMTEC).
-Pesquise na web e gere uma lista com EXATAMENTE ${safeCount} produtos REAIS e comerciais de mercado para:
+Pesquise na web e gere uma lista com ${quantityIntro} para:
 - Departamento: ${departmentName}
 - Categoria: ${categoryName}${granularLines ? `\n${granularLines}` : ''}
 
 Regras obrigatórias:
 ${manufacturerRule}
-2. QUANTIDADE OBRIGATÓRIA: o array JSON "products" DEVE conter EXATAMENTE ${safeCount} itens distintos (MPNs diferentes). Não retorne menos que ${safeCount} itens.
+${quantityRule}
 3. Título ("title") e descrição ("description") em português técnico (PT-BR).
 4. PREÇO DE CUSTO E PREÇO DE VENDA ESTIMADOS (REGRA ESTRITA: VENDA > CUSTO):
    - Sabemos que os valores são estimados/presumidos, portanto seja o mais realista possível com base na pesquisa de mercado atual.
@@ -390,10 +416,14 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
         ...(rawCostBrl !== undefined ? { costPrice: Number(rawCostBrl.toFixed(2)) } : {}),
         ...(rawSaleBrl !== undefined ? { price: Number(rawSaleBrl.toFixed(2)) } : {}),
         specs: cleanSpecs,
-        imageUrl: productChecks[idx] || resolvedFallback,
+        imageUrl: productChecks[idx] || (requireRealImage ? undefined : resolvedFallback),
         isFallbackImage: !productChecks[idx],
       };
     });
+
+    const filteredProducts = requireRealImage
+      ? validatedProducts.filter((p) => Boolean(p.imageUrl) && !p.isFallbackImage)
+      : validatedProducts;
 
     try {
       await recordAiUsage({
@@ -414,7 +444,7 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       console.error('[aiBulkGenerateServer] Falha não-bloqueante ao gravar telemetria:', telemetryErr);
     }
 
-    return validatedProducts;
+    return filteredProducts;
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro ao gerar lote com IA';
     try {

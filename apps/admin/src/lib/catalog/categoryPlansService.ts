@@ -242,6 +242,23 @@ export function normalizePlanDoc(id: string, raw: Record<string, unknown>): AiCa
     queueStartedAtMs: Number(raw.queueStartedAtMs) || 0,
     queueLastBatchDurationMs: Number(raw.queueLastBatchDurationMs) || 0,
     queueAvgBatchDurationMs: Number(raw.queueAvgBatchDurationMs) || 0,
+    strategicExpansionState:
+      raw.strategicExpansionState === 'running' ||
+      raw.strategicExpansionState === 'done' ||
+      raw.strategicExpansionState === 'error'
+        ? raw.strategicExpansionState
+        : 'idle',
+    strategicExpansionModel:
+      typeof raw.strategicExpansionModel === 'string'
+        ? raw.strategicExpansionModel
+        : undefined,
+    strategicExpansionStartedAtMs: Number(raw.strategicExpansionStartedAtMs) || 0,
+    strategicExpansionFinishedAtMs: Number(raw.strategicExpansionFinishedAtMs) || 0,
+    strategicExpansionLastCount: Number(raw.strategicExpansionLastCount) || 0,
+    strategicExpansionError:
+      typeof raw.strategicExpansionError === 'string'
+        ? raw.strategicExpansionError
+        : undefined,
     createdAtIso: String(raw.createdAtIso || new Date().toISOString()),
     updatedAtIso: String(raw.updatedAtIso || raw.createdAtIso || new Date().toISOString()),
   };

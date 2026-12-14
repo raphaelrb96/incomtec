@@ -27,6 +27,7 @@ import {
   LayoutGrid,
   List,
   Loader2,
+  Package,
   Plus,
   Search,
   SlidersHorizontal,
@@ -44,6 +45,7 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { COLLECTIONS } from '@/lib/firestore/collections';
@@ -101,6 +103,12 @@ function BatchPlanDetailContent() {
   const [executingBatchId, setExecutingBatchId] = useState<string | null>(null);
   const [queueActionLoading, setQueueActionLoading] = useState(false);
   const [queueModalOpen, setQueueModalOpen] = useState(false);
+  const [inspectAllResults, setInspectAllResults] = useState(false);
+  const [customInspectTarget, setCustomInspectTarget] = useState<{
+    title: string;
+    subtitle?: string;
+    skus: BatchPipelineItem[];
+  } | null>(null);
 
   const [inspectedBatchId, setInspectedBatchId] = useState<string | null>(null);
   const [extendModal, setExtendModal] = useState<{
@@ -579,6 +587,37 @@ function BatchPlanDetailContent() {
     toast.success(`Rascunho "${sku.mpn}" removido da esteira.`);
   };
 
+  const handleBulkToggleSkusAnalyzed = async (
+    items: BatchPipelineItem[],
+    analyzed: boolean
+  ) => {
+    const batch = writeBatch(db);
+    const now = Date.now();
+    for (const item of items) {
+      batch.update(doc(db, 'import_pipeline', item.id), {
+        isAnalyzed: analyzed,
+        pipelineStage: analyzed ? 'review' : 'captured',
+        updatedAtMs: now,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    toast.success(
+      analyzed
+        ? `${items.length} SKU(s) marcado(s) como analisado(s).`
+        : `${items.length} SKU(s) retornado(s) para pendente.`
+    );
+  };
+
+  const handleBulkDeleteSkus = async (items: BatchPipelineItem[]) => {
+    const batch = writeBatch(db);
+    for (const item of items) {
+      batch.delete(doc(db, 'import_pipeline', item.id));
+    }
+    await batch.commit();
+    toast.success(`${items.length} rascunho(s) removido(s) da esteira.`);
+  };
+
   const handleDeleteCurrentPlan = async () => {
     if (!plan) return;
     const confirmed = window.confirm(
@@ -694,8 +733,17 @@ function BatchPlanDetailContent() {
               </h1>
             </div>
 
-            {/* Direita: Botão Único que abre a Central de Fila & Execução */}
-            <div className="flex items-center shrink-0">
+            {/* Direita: Ver Resultados + Central de Fila & Execução */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setInspectAllResults(true)}
+                className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900/90 px-4 py-2.5 text-xs font-bold text-zinc-200 transition shadow-sm hover:border-zinc-500 hover:bg-zinc-800 hover:text-white"
+                title="Ver os produtos gerados por este trabalho na esteira"
+              >
+                <Package className="h-4 w-4 text-zinc-400" />
+                <span>Ver Resultados ({planSkus.length})</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setQueueModalOpen(true)}
@@ -788,126 +836,128 @@ function BatchPlanDetailContent() {
             </div>
           </div>
 
-          {/* Lista Separada e Interativa de Marcas + Ação de Extensão */}
-          <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-3.5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Tag className="h-4 w-4 text-[#9b111e]" />
-                <div>
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">
-                    Marcas Pai do Planejamento ({planBrands.length})
-                  </h2>
-                  <p className="text-[11px] text-zinc-400">
-                    Cada marca agrupa toda a árvore de subcategorias e subcoleções. Clique para
-                    filtrar ou estenda o plano abaixo.
-                  </p>
+          {/* Lista Separada e Interativa de Marcas + Ação de Extensão (Ocultado) */}
+          {false && (
+            <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Tag className="h-4 w-4 text-[#9b111e]" />
+                  <div>
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-white">
+                      Marcas Pai do Planejamento ({planBrands.length})
+                    </h2>
+                    <p className="text-[11px] text-zinc-400">
+                      Cada marca agrupa toda a árvore de subcategorias e subcoleções. Clique para
+                      filtrar ou estenda o plano abaixo.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isQueueRunning}
+                    onClick={() => openExtendDrawer('brands')}
+                    className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-[#9b111e] px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#7d0d18] disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>+ Marca</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isQueueRunning}
+                    onClick={() => openExtendDrawer('subcategories')}
+                    className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>+ Subcategoria</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isQueueRunning}
+                    onClick={() => openExtendDrawer('subcollections')}
+                    className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>+ Subcoleção</span>
+                  </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={isQueueRunning}
-                  onClick={() => openExtendDrawer('brands')}
-                  className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-[#9b111e] px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#7d0d18] disabled:opacity-50"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>+ Marca</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isQueueRunning}
-                  onClick={() => openExtendDrawer('subcategories')}
-                  className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white disabled:opacity-50"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>+ Subcategoria</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isQueueRunning}
-                  onClick={() => openExtendDrawer('subcollections')}
-                  className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white disabled:opacity-50"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>+ Subcoleção</span>
-                </button>
-              </div>
-            </div>
+              {planBrands.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => selectBrandFilter('all')}
+                    className={cn(
+                      'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition',
+                      selectedBrandId === 'all'
+                        ? 'border-[#9b111e] bg-[#9b111e] text-white'
+                        : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
+                    )}
+                  >
+                    Todas ({planBrands.length})
+                  </button>
 
-            {planBrands.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => selectBrandFilter('all')}
-                  className={cn(
-                    'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition',
-                    selectedBrandId === 'all'
-                      ? 'border-[#9b111e] bg-[#9b111e] text-white'
-                      : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
-                  )}
-                >
-                  Todas ({planBrands.length})
-                </button>
+                  {planBrands.map((brand) => {
+                    const brBatches = brand.subcategories.flatMap((s) =>
+                      s.subcollections.flatMap((c) => c.batches)
+                    );
+                    const brDone = brBatches.filter(
+                      (b) => b.status === 'generated' || b.status === 'completed'
+                    ).length;
+                    const active = selectedBrandId === brand.brandId;
 
-                {planBrands.map((brand) => {
-                  const brBatches = brand.subcategories.flatMap((s) =>
-                    s.subcollections.flatMap((c) => c.batches)
-                  );
-                  const brDone = brBatches.filter(
-                    (b) => b.status === 'generated' || b.status === 'completed'
-                  ).length;
-                  const active = selectedBrandId === brand.brandId;
-
-                  return (
-                    <button
-                      key={brand.brandId}
-                      type="button"
-                      onClick={() => selectBrandFilter(active ? 'all' : brand.brandId)}
-                      className={cn(
-                        'cursor-pointer inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition',
-                        active
-                          ? 'border-[#9b111e] bg-[#9b111e] text-white'
-                          : 'border-zinc-800 bg-zinc-950 text-zinc-200 hover:border-red-600/40'
-                      )}
-                    >
-                      <span>
-                        <BrandAvatar src={brand.logoUrl} name={brand.name} sizeClass="h-4 w-4" />
-                      </span>
-                      <span>{brand.name}</span>
-                      <span
+                    return (
+                      <button
+                        key={brand.brandId}
+                        type="button"
+                        onClick={() => selectBrandFilter(active ? 'all' : brand.brandId)}
                         className={cn(
-                          'rounded-md px-1.5 py-0.5 font-mono text-[10px]',
+                          'cursor-pointer inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition',
                           active
-                            ? 'bg-white/20 text-white'
-                            : brDone === brBatches.length && brBatches.length > 0
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-zinc-900 text-zinc-400'
+                            ? 'border-[#9b111e] bg-[#9b111e] text-white'
+                            : 'border-zinc-800 bg-zinc-950 text-zinc-200 hover:border-red-600/40'
                         )}
                       >
-                        {brDone}/{brBatches.length}
-                      </span>
-                      {active && <X className="h-3 w-3 opacity-85" />}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-red-600/35 bg-[#9b111e]/10 px-3.5 py-2.5 text-xs text-zinc-900 dark:text-red-200">
-                <span>
-                  Este plano foi criado antes da estrutura por Marcas Pai. Clique ao lado para
-                  adicionar marcas e replicar suas subcategorias automaticamente (0 tokens).
-                </span>
-                <button
-                  type="button"
-                  onClick={() => openExtendDrawer('brands')}
-                  className="cursor-pointer rounded-lg bg-[#9b111e] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#7d0d18]"
-                >
-                  Estruturar por Marcas Agora
-                </button>
-              </div>
-            )}
-          </div>
+                        <span>
+                          <BrandAvatar src={brand.logoUrl} name={brand.name} sizeClass="h-4 w-4" />
+                        </span>
+                        <span>{brand.name}</span>
+                        <span
+                          className={cn(
+                            'rounded-md px-1.5 py-0.5 font-mono text-[10px]',
+                            active
+                              ? 'bg-white/20 text-white'
+                              : brDone === brBatches.length && brBatches.length > 0
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-zinc-900 text-zinc-400'
+                          )}
+                        >
+                          {brDone}/{brBatches.length}
+                        </span>
+                        {active && <X className="h-3 w-3 opacity-85" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-red-600/35 bg-[#9b111e]/10 px-3.5 py-2.5 text-xs text-zinc-900 dark:text-red-200">
+                  <span>
+                    Este plano foi criado antes da estrutura por Marcas Pai. Clique ao lado para
+                    adicionar marcas e replicar suas subcategorias automaticamente (0 tokens).
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openExtendDrawer('brands')}
+                    className="cursor-pointer rounded-lg bg-[#9b111e] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#7d0d18]"
+                  >
+                    Estruturar por Marcas Agora
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Painel Avançado da Fila no Servidor (Agora -> Próximo -> Ritmo/ETA -> Ordem) */}
           {showServerQueuePanel && (
@@ -930,8 +980,8 @@ function BatchPlanDetailContent() {
             />
           )}
 
-          {/* Disclosure opcional de Notas de Mercado / Refinamento */}
-          {(plan.marketNotes || plan.refinementPrompt) && (
+          {/* Disclosure opcional de Notas de Mercado / Refinamento (Ocultado) */}
+          {false && (plan?.marketNotes || plan?.refinementPrompt) && (
             <div>
               <button
                 type="button"
@@ -948,20 +998,20 @@ function BatchPlanDetailContent() {
 
               {notesExpanded && (
                 <div className="mt-2 grid grid-cols-1 gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5 text-xs text-zinc-300 md:grid-cols-2">
-                  {plan.marketNotes && (
+                  {plan?.marketNotes && (
                     <div>
                       <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                         Análise de Mercado da IA
                       </p>
-                      <p className="leading-relaxed">{plan.marketNotes}</p>
+                      <p className="leading-relaxed">{plan?.marketNotes}</p>
                     </div>
                   )}
-                  {plan.refinementPrompt && (
+                  {plan?.refinementPrompt && (
                     <div>
                       <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                         Refinamento Solicitado
                       </p>
-                      <p className="leading-relaxed">{plan.refinementPrompt}</p>
+                      <p className="leading-relaxed">{plan?.refinementPrompt}</p>
                     </div>
                   )}
                 </div>
@@ -975,6 +1025,9 @@ function BatchPlanDetailContent() {
           plan={plan}
           planSkus={planSkus}
           selectedModel={selectedModel}
+          modelOptions={modelOptions}
+          onChangeModel={setSelectedModel}
+          onInspectSkus={(target) => setCustomInspectTarget(target)}
           getAuthToken={async () => (firebaseUser ? firebaseUser.getIdToken() : null)}
           disabled={isQueueRunning || Boolean(executingBatchId)}
         />
@@ -1424,15 +1477,37 @@ function BatchPlanDetailContent() {
         </div>
       </div>
 
-      {/* Drawer: Inspeção de SKUs Gerados */}
+      {/* Drawer Unificado: Inspeção de SKUs Gerados (Grid, Expansão Estratégica & Resultados Gerais) */}
       <BatchSkusDrawer
-        open={Boolean(inspectedBatchId)}
-        onClose={() => setInspectedBatchId(null)}
+        open={Boolean(inspectedBatchId || inspectAllResults || customInspectTarget)}
+        onClose={() => {
+          setInspectedBatchId(null);
+          setInspectAllResults(false);
+          setCustomInspectTarget(null);
+        }}
         plan={plan}
         batchContext={inspectedBatchContext}
-        skus={inspectedSkus}
+        customTitle={
+          inspectAllResults
+            ? `Resultados Gerais · ${plan.categoryName}`
+            : customInspectTarget?.title
+        }
+        customSubtitle={
+          inspectAllResults
+            ? `${planSkus.length} SKU(s) gerados na esteira`
+            : customInspectTarget?.subtitle
+        }
+        skus={
+          inspectAllResults
+            ? planSkus
+            : customInspectTarget
+              ? customInspectTarget.skus
+              : inspectedSkus
+        }
         onToggleAnalyzed={handleToggleSkuAnalyzed}
         onDeleteSku={handleDeleteSku}
+        onBulkToggleAnalyzed={handleBulkToggleSkusAnalyzed}
+        onBulkDeleteSkus={handleBulkDeleteSkus}
         onRegenerateBatch={handleGenerateSingle}
       />
 

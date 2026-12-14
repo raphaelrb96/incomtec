@@ -128,6 +128,7 @@ function findBestCandidate(
 }
 
 export async function POST(req: Request) {
+  let strategicPlanRef: FirebaseFirestore.DocumentReference | null = null;
   try {
     const uid = await verifyBearerUser(req);
     if (!uid) {
@@ -139,19 +140,29 @@ export async function POST(req: Request) {
 
     const body = (await req.json()) as {
       planId?: string;
+      mode?: 'single' | 'strategic_category';
       subcategoryName?: string;
+      subcategoryNames?: string[];
       brandName?: string;
       count?: number;
       model?: string;
     };
 
     const planId = String(body.planId || '').trim();
-    const subcategoryName = String(body.subcategoryName || '').trim();
+    const isStrategicCategory =
+      body.mode === 'strategic_category' ||
+      (Array.isArray(body.subcategoryNames) && body.subcategoryNames.length > 0);
+    const subcategoryNamesList = Array.isArray(body.subcategoryNames)
+      ? body.subcategoryNames.map((s) => String(s || '').trim()).filter(Boolean)
+      : [];
+    const subcategoryName = String(body.subcategoryName || subcategoryNamesList[0] || '').trim();
     const brandName = String(body.brandName || '').trim();
-    const count = Math.min(Math.max(Number(body.count) || 3, 1), 10);
+    const count = isStrategicCategory
+      ? 40
+      : Math.min(Math.max(Number(body.count) || 3, 1), 10);
     const model = String(body.model || 'gemini-3.5-flash-lite').trim();
 
-    if (!planId || !subcategoryName) {
+    if (!planId || (!subcategoryName && subcategoryNamesList.length === 0)) {
       return NextResponse.json(
         { error: 'planId e subcategoryName são obrigatórios.' },
         { status: 400 }
@@ -185,11 +196,10 @@ export async function POST(req: Request) {
       ? (planData.subcategories as CategoryPlanSubcategory[])
       : [];
 
-    const candidates = collectSubcategoryCandidates(
-      rawBrands,
-      rawSubcategories,
-      subcategoryName,
-      brandName
+    const targetSubs =
+      subcategoryNamesList.length > 0 ? subcategoryNamesList : [subcategoryName];
+    const candidates = targetSubs.flatMap((sub) =>
+      collectSubcategoryCandidates(rawBrands, rawSubcategories, sub, brandName)
     );
     const availableSubcollections = Array.from(
       new Set(candidates.map((c) => c.subcollectionName).filter(Boolean))
@@ -214,27 +224,43 @@ export async function POST(req: Request) {
       if (mpn) existingMpns.add(mpn);
     });
 
+    if (isStrategicCategory) {
+      strategicPlanRef = planRef;
+      await planRef.update({
+        strategicExpansionState: 'running',
+        strategicExpansionModel: model,
+        strategicExpansionStartedAtMs: Date.now(),
+        strategicExpansionError: '',
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+
     const keywords = [
       categoryName,
-      subcategoryName,
-      'principais produtos líderes de mercado',
+      'best sellers líderes de mercado',
       'maior giro B2B industrial',
-      ...(brandName ? [brandName] : planBrandNames.slice(0, 6)),
+      ...(brandName ? [brandName] : planBrandNames.slice(0, 8)),
     ].filter(Boolean);
 
     const products = await generateBulkProductsWithAi({
       departmentName,
       categoryName,
       brandName: brandName || undefined,
-      subcategoryName,
-      subcollectionName:
-        availableSubcollections.length > 0
+      subcategoryName: isStrategicCategory
+        ? `Qualquer uma das subcategorias da categoria ${categoryName}: ${targetSubs.slice(0, 12).join(', ')}`
+        : targetSubs.join(', '),
+      subcollectionName: isStrategicCategory
+        ? 'Best Sellers (Importação Estratégica · 20 a 40 produtos com imagem real)'
+        : availableSubcollections.length > 0
           ? `Encaixe Raso (${availableSubcollections.slice(0, 5).join(', ')})`
           : 'Top Produtos (Expansão em Largura)',
-      batchTitle: `Top ${count} · ${subcategoryName}`,
+      batchTitle: isStrategicCategory
+        ? `Best Sellers · ${categoryName}`
+        : `Top ${count} · ${subcategoryName}`,
       keywords,
-      availableSubcollections,
+      availableSubcollections: availableSubcollections.slice(0, 20),
       count,
+      requireRealImage: true,
       existingMpns: Array.from(existingMpns).slice(-250),
       model,
     });
@@ -266,6 +292,7 @@ export async function POST(req: Request) {
         item.matchedSubcollection
       );
 
+      const resolvedSubcategory = matched?.subcategoryName || targetSubs[0] || subcategoryName;
       const resolvedSubcollection =
         matched?.subcollectionName ||
         item.matchedSubcollection?.trim() ||
@@ -274,7 +301,10 @@ export async function POST(req: Request) {
         matched?.brandName || brandName || String(item.manufacturer || '').trim() || undefined;
       const resolvedBatchId = matched?.batch.batchId;
       const resolvedBatchTitle =
-        matched?.batch.title || `Top ${count} · ${subcategoryName}`;
+        matched?.batch.title ||
+        (isStrategicCategory
+          ? `Best Sellers · ${categoryName}`
+          : `Top ${count} · ${resolvedSubcategory}`);
 
       fittedSubcollectionsSet.add(resolvedSubcollection);
 
@@ -314,7 +344,7 @@ export async function POST(req: Request) {
         specs: item.specs && typeof item.specs === 'object' ? item.specs : {},
         planId,
         ...(resolvedBrand ? { planBrand: resolvedBrand } : {}),
-        planSubcategory: subcategoryName,
+        planSubcategory: resolvedSubcategory,
         planSubcollection: resolvedSubcollection,
         ...(resolvedBatchId ? { planBatchId: resolvedBatchId } : {}),
         planBatchTitle: resolvedBatchTitle,
@@ -378,10 +408,24 @@ export async function POST(req: Request) {
         plannedProductsCount: metrics.plannedProductsCount,
         totalGeneratedProducts: metrics.totalGeneratedProducts,
         status: metrics.status,
+        ...(isStrategicCategory
+          ? {
+              strategicExpansionState: 'done',
+              strategicExpansionFinishedAtMs: Date.now(),
+              strategicExpansionLastCount: createdIds.length,
+            }
+          : {}),
         updatedAt: FieldValue.serverTimestamp(),
       });
 
       await writeBatch.commit();
+    } else if (strategicPlanRef) {
+      await strategicPlanRef.update({
+        strategicExpansionState: 'done',
+        strategicExpansionFinishedAtMs: Date.now(),
+        strategicExpansionLastCount: createdIds.length,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
     }
 
     return NextResponse.json({
@@ -395,6 +439,16 @@ export async function POST(req: Request) {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Erro ao executar expansão da categoria';
+    if (strategicPlanRef) {
+      await strategicPlanRef
+        .update({
+          strategicExpansionState: 'error',
+          strategicExpansionError: message,
+          strategicExpansionFinishedAtMs: Date.now(),
+          updatedAt: FieldValue.serverTimestamp(),
+        })
+        .catch(() => {});
+    }
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

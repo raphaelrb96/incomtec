@@ -202,21 +202,6 @@ export function QueueExecutionDrawer({
       }
     >
       <div className="space-y-5 text-xs">
-        {/* Modelo de IA */}
-        <div className="space-y-1.5">
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-            Modelo de IA para Geração dos Lotes
-          </label>
-          <SelectDropdown
-            value={selectedModel}
-            options={modelOptions}
-            onChange={onChangeModel}
-            searchable
-            placeholder="Selecionar modelo Gemini..."
-            buttonClassName="w-full"
-          />
-        </div>
-
         {/* Configuração de Fila Personalizada */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-4">
           <div className="space-y-1">
@@ -309,6 +294,21 @@ export function QueueExecutionDrawer({
             <strong className="font-mono text-white">
               {scopedActionableBatches.length} lote(s)
             </strong>
+          </div>
+
+          {/* Modelo de IA perto dos botões de execução */}
+          <div className="space-y-1.5">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Modelo de IA para Geração dos Lotes
+            </label>
+            <SelectDropdown
+              value={selectedModel}
+              options={modelOptions}
+              onChange={onChangeModel}
+              searchable
+              placeholder="Selecionar modelo Gemini..."
+              buttonClassName="w-full"
+            />
           </div>
 
           <div className="flex flex-col gap-2">
