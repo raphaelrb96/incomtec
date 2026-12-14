@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { productsRepo, categoriesRepo } from '@/lib/firestore/repository';
+import { recordProductLedgerBatch } from '@/lib/ledger/ledgerClient';
 import { subscribeBrands } from '@/lib/firestore/brandService';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { formatCurrency, cn } from '@/lib/utils';
@@ -503,10 +504,36 @@ export function ProductEditorForm({ mode, productId }: ProductEditorFormProps) {
 
     try {
       setSaving(true);
+      const previousStatus = status;
       if (mode === 'edit' && productId) {
         await productsRepo.set(productId, payload, true);
+        if (previousStatus !== nextStatus) {
+          await recordProductLedgerBatch('status_change', [
+            {
+              status: nextStatus,
+              previousStatus,
+              departmentId: payload.departmentId,
+              departmentName: payload.departmentName,
+              categoryId: payload.categoryId,
+              categoryName: payload.categoryName,
+              manufacturerId: payload.manufacturerId,
+              manufacturerName: payload.manufacturerName,
+            },
+          ]);
+        }
       } else {
         await productsRepo.create(payload);
+        await recordProductLedgerBatch('create', [
+          {
+            status: nextStatus,
+            departmentId: payload.departmentId,
+            departmentName: payload.departmentName,
+            categoryId: payload.categoryId,
+            categoryName: payload.categoryName,
+            manufacturerId: payload.manufacturerId,
+            manufacturerName: payload.manufacturerName,
+          },
+        ]);
       }
       setStatus(nextStatus);
       if (!publish && hasTaxonomyOrBrandIssue) {

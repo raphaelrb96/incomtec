@@ -1108,7 +1108,7 @@ export function BatchSkusDrawer({
                               </span>
                                 {(sku.costPriceUsd || sku.priceUsd) ? (
                                   <span className="text-[10px] text-zinc-400">
-                                    (US$ {Math.round(Number(sku.costPriceUsd || sku.priceUsd))})
+                                    (US$ {Math.round(Number(sku.costPriceUsd || sku.priceUsd)).toFixed(2)})
                                   </span>
                                 ) : null}
                             </div>

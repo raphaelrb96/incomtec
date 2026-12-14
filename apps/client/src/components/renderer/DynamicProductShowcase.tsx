@@ -124,7 +124,7 @@ export function DynamicProductShowcase() {
                               )}
                             </div>
                             <p className="text-[11px] text-slate-500 mt-0.5">
-                              ou R$ {effectivePrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} faturado
+                              ou R$ {effectivePrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} no cartão
                               {firstTier && (
                                 <>
                                   {' · '}
@@ -157,7 +157,7 @@ export function DynamicProductShowcase() {
                               moq: product.moq,
                             })
                           }
-                          style={{ backgroundColor: theme.goldPrimary, color: '#09090b' }}
+                          style={{ backgroundColor: theme.goldPrimary, color: '#ffffff' }}
                           className="flex-1 text-xs py-2.5 font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <ShoppingCart className="w-3.5 h-3.5" />

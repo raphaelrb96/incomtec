@@ -15,6 +15,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { applyLedgerDeltaClient } from '@/lib/ledger/ledgerClient';
 import type { Lead, LeadNote, Stage } from '@/types/crm';
 
 function leadsCollection(tenantId: string) {
@@ -106,6 +107,33 @@ export async function addLead(
     { merge: true }
   );
 
+  try {
+    const stageKey = String(input.status || 'new_lead');
+    const assignedUid =
+      (input as { assignedTo?: string; assignedToId?: string }).assignedTo ||
+      (input as { assignedToId?: string }).assignedToId;
+    await applyLedgerDeltaClient({
+      global: {
+        'commercial.leadsTotal': 1,
+        [`commercial.leadsByStage.${stageKey}`]: 1,
+      },
+      period: { deltas: { leadsCreated: 1 } },
+      ...(assignedUid
+        ? {
+            user: {
+              uid: String(assignedUid),
+              deltas: {
+                leadsAssigned: 1,
+                [`leadsByStage.${stageKey}`]: 1,
+              },
+            },
+          }
+        : {}),
+    });
+  } catch {
+    // não-bloqueante
+  }
+
   return ref.id;
 }
 
@@ -130,6 +158,13 @@ export async function deleteLead(tenantId: string, leadId: string): Promise<void
     },
     { merge: true }
   );
+  try {
+    await applyLedgerDeltaClient({
+      global: { 'commercial.leadsTotal': -1 },
+    });
+  } catch {
+    // não-bloqueante
+  }
 }
 
 /**

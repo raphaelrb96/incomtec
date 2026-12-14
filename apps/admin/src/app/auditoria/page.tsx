@@ -13,7 +13,9 @@ import {
 import { AdminShell } from '@/components/AdminShell';
 import { auditRepo } from '@/lib/firestore/repository';
 import type { AdminMockData } from '@/contexts/MockModeContext';
-import { orderBy } from 'firebase/firestore';
+import { orderBy, limit } from 'firebase/firestore';
+import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import { cn } from '@/lib/utils';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 
@@ -42,9 +44,11 @@ export default function AuditLogsPage() {
   const [search, setSearch] = useState('');
   const [entityFilter, setEntityFilter] = useState<string>('all');
   const [selectedDiffLog, setSelectedDiffLog] = useState<AuditEntry | null>(null);
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [logs, setLogs] = useState<AuditEntry[]>([]);
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsub = auditRepo.subscribe(
       (items) => {
         setLogs(
@@ -63,9 +67,13 @@ export default function AuditLogsPage() {
         );
       },
       () => setLogs([]),
-      orderBy('createdAt', 'desc')
+      orderBy('createdAt', 'desc'),
+      limit(100)
     );
-    return () => unsub();
+    return () => {
+      unsubLedger();
+      unsub();
+    };
   }, []);
 
   const filteredLogs = useMemo(() => {

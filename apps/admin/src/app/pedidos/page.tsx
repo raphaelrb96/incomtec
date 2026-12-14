@@ -25,6 +25,8 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useAuth } from '@/contexts/AuthContext';
 import { ordersRepo } from '@/lib/firestore/repository';
+import { applyLedgerDeltaClient, subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import { recordOrderPaymentInCashAction } from '@/app/actions/cash-entry-actions';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
@@ -79,6 +81,7 @@ export default function OrdersListPage() {
   const [statusTab, setStatusTab] = useState<string>('all');
   const [sourcingFilter, setSourcingFilter] = useState<'all' | 'supplier' | 'local'>('all');
   const [search, setSearch] = useState('');
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [orders, setOrders] = useState<OrderEntry[]>([]);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
@@ -97,12 +100,14 @@ export default function OrdersListPage() {
     if (!orderForm.companyName.trim()) return;
     try {
       const num = `PED-${Math.floor(10000 + Math.random() * 90000)}`;
+      const totalVal = Number(orderForm.grandTotal || 0);
       await ordersRepo.create({
         orderNumber: num,
         purchaseOrderNumber: orderForm.purchaseOrderNumber.trim() || `OC-${Date.now().toString().slice(-4)}`,
         companyName: orderForm.companyName.trim(),
         companyCnpj: orderForm.companyCnpj.trim() || '—',
-        grandTotal: Number(orderForm.grandTotal || 0),
+        grandTotal: totalVal,
+        total: totalVal,
         paymentMethod: orderForm.paymentMethod,
         shippingTerms: orderForm.shippingTerms,
         status: orderForm.status,
@@ -110,6 +115,19 @@ export default function OrdersListPage() {
         createdAtLabel: new Date().toLocaleDateString('pt-BR'),
         items: [],
       });
+      try {
+        await applyLedgerDeltaClient({
+          global: {
+            'commercial.ordersTotal': 1,
+            [`commercial.ordersByStatus.${orderForm.status}`]: 1,
+            'finance.revenueTotal': totalVal,
+            'finance.ordersCountForAvgTicket': 1,
+          },
+          period: { deltas: { ordersCount: 1, revenue: totalVal } },
+        });
+      } catch {
+        // não-bloqueante
+      }
       setOrderForm({
         companyName: '',
         companyCnpj: '',
@@ -129,6 +147,7 @@ export default function OrdersListPage() {
   };
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsub = ordersRepo.subscribe(
       (items) => {
         setOrders(
@@ -154,7 +173,10 @@ export default function OrdersListPage() {
       },
       () => setOrders([])
     );
-    return () => unsub();
+    return () => {
+      unsubLedger();
+      unsub();
+    };
   }, []);
 
   const handleQuickMarkPaid = async (ord: OrderEntry) => {
@@ -207,18 +229,28 @@ export default function OrdersListPage() {
   }, [orders, statusTab, sourcingFilter, search]);
 
   const stats = useMemo(() => {
-    const awaitingSupplier = orders.filter(
-      (o) => o.status === 'awaiting_supplier_po' || o.status === 'in_transit_from_supplier'
-    ).length;
-    const inSeparation = orders.filter((o) => o.status === 'in_separation').length;
-    const totalVolume = orders.reduce((acc, o) => acc + o.grandTotal, 0);
+    const com = globalLedger?.commercial;
+    const fin = globalLedger?.finance;
+    if (com && fin) {
+      const byStatus = com.ordersByStatus ?? {};
+      const awaitingSupplier =
+        Number(byStatus.awaiting_supplier_po ?? 0) +
+        Number(byStatus.in_transit_from_supplier ?? 0);
+      const inSeparation = Number(byStatus.in_separation ?? 0);
+      return {
+        totalOrders: Number(com.ordersTotal ?? 0),
+        awaitingSupplier,
+        inSeparation,
+        totalVolume: Number(fin.revenueTotal ?? 0),
+      };
+    }
     return {
-      totalOrders: orders.length,
-      awaitingSupplier,
-      inSeparation,
-      totalVolume,
+      totalOrders: 0,
+      awaitingSupplier: 0,
+      inSeparation: 0,
+      totalVolume: 0,
     };
-  }, [orders]);
+  }, [globalLedger]);
 
   return (
     <AdminShell

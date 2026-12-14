@@ -23,6 +23,13 @@ export const COLLECTIONS = {
   AI_USAGE_LOGS: 'aiUsageLogs',
   AI_PRICING_CATALOG: 'aiPricingCatalog',
   AI_CATEGORY_PLANS: 'ai_category_plans',
+  IMPORT_PIPELINE: 'import_pipeline',
+  METRICS_LEDGER: 'metrics_ledger',
+  METRICS_LEDGER_PERIODS: 'metrics_ledger_periods',
+  METRICS_LEDGER_ENTITIES: 'metrics_ledger_entities',
+  METRICS_LEDGER_USERS: 'metrics_ledger_users',
+  METRICS_LEDGER_CUSTOMERS: 'metrics_ledger_customers',
+  METRICS_LEDGER_EVENTS: 'metrics_ledger_events',
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

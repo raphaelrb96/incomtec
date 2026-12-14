@@ -19,7 +19,10 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { limit } from 'firebase/firestore';
 import { supportRepo } from '@/lib/firestore/repository';
+import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { cn } from '@/lib/utils';
 
@@ -55,6 +58,7 @@ const QUICK_MACROS = [
 ];
 
 export default function SupportHelpdeskPage() {
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -65,6 +69,7 @@ export default function SupportHelpdeskPage() {
   const [isInternalNote, setIsInternalNote] = useState(false);
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsub = supportRepo.subscribe(
       (docs) => {
         const list: SupportTicketItem[] = docs.map((t) => ({
@@ -95,9 +100,13 @@ export default function SupportHelpdeskPage() {
       () => {
         setTickets([]);
         setSelectedTicketId(null);
-      }
+      },
+      limit(50)
     );
-    return () => unsub();
+    return () => {
+      unsubLedger();
+      unsub();
+    };
   }, []);
 
   const filteredTickets = useMemo(() => {

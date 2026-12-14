@@ -26,6 +26,8 @@ import { AdminShell } from '@/components/AdminShell';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { quotesRepo, usersRepo } from '@/lib/firestore/repository';
+import { applyLedgerDeltaClient, subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -96,6 +98,7 @@ export default function QuotesPage() {
     try {
       const num = `RFQ-${Math.floor(10000 + Math.random() * 90000)}`;
       const slaHours = Number(quoteForm.slaRemainingHours || 24);
+      const estAmount = Number(quoteForm.estimatedAmount || 0);
       await quotesRepo.create({
         quoteNumber: num,
         rfqNumber: num,
@@ -104,8 +107,8 @@ export default function QuotesPage() {
         departmentName: quoteForm.departmentName.trim() || 'Geral',
         departmentId: quoteForm.departmentName.trim() || 'geral',
         projectReference: quoteForm.projectReference.trim() || 'Cotação Direta',
-        estimatedAmount: Number(quoteForm.estimatedAmount || 0),
-        estimatedTotal: Number(quoteForm.estimatedAmount || 0),
+        estimatedAmount: estAmount,
+        estimatedTotal: estAmount,
         status: 'submitted',
         slaRemainingHours: slaHours,
         slaStatus: slaHours <= 2 ? 'critical' : 'ok',
@@ -115,6 +118,18 @@ export default function QuotesPage() {
         items: [],
         createdAtLabel: new Date().toLocaleDateString('pt-BR'),
       });
+      try {
+        await applyLedgerDeltaClient({
+          global: {
+            'commercial.quotesTotal': 1,
+            'commercial.quotesByStatus.submitted': 1,
+            ...(slaHours <= 2 ? { 'commercial.quotesCriticalSla': 1 } : {}),
+          },
+          period: { deltas: { quotesCount: 1, quotedValue: estAmount } },
+        });
+      } catch {
+        // não-bloqueante
+      }
       setQuoteForm({
         companyName: '',
         companyCnpj: '',
@@ -132,10 +147,12 @@ export default function QuotesPage() {
     }
   };
 
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [rawQuotes, setRawQuotes] = useState<RfqItem[]>([]);
   const [salesTeam, setSalesTeam] = useState<Array<{ id: string; name: string; role: string; department: string }>>([]);
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsubQuotes = quotesRepo.subscribe(
       (items) => {
         setRawQuotes(
@@ -179,6 +196,7 @@ export default function QuotesPage() {
     );
 
     return () => {
+      unsubLedger();
       unsubQuotes();
       unsubUsers();
     };
@@ -227,19 +245,33 @@ export default function QuotesPage() {
   }, [quotes, selectedDepartment, quickFilter, search]);
 
   const pipelineStats = useMemo(() => {
+    const com = globalLedger?.commercial;
     const active = quotes.filter((q) => q.status !== 'rejected' && q.status !== 'approved');
     const totalPipeline = active.reduce((acc, q) => acc + q.estimatedAmount, 0);
-    const criticalCount = active.filter((q) => q.slaStatus === 'critical').length;
     const approvedValue = quotes
       .filter((q) => q.status === 'approved')
       .reduce((acc, q) => acc + q.estimatedAmount, 0);
+
+    if (com) {
+      const byStatus = com.quotesByStatus ?? {};
+      const activeCount = Math.max(
+        0,
+        Number(com.quotesTotal ?? 0) - Number(byStatus.approved ?? 0) - Number(byStatus.rejected ?? 0)
+      );
+      return {
+        activeCount,
+        totalPipeline,
+        criticalCount: Number(com.quotesCriticalSla ?? 0),
+        approvedValue,
+      };
+    }
     return {
       activeCount: active.length,
       totalPipeline,
-      criticalCount,
+      criticalCount: active.filter((q) => q.slaStatus === 'critical').length,
       approvedValue,
     };
-  }, [quotes]);
+  }, [quotes, globalLedger]);
 
   const handleMoveStage = (quoteId: string, quoteNumber: string, nextStage: RfqStage) => {
     setStatusOverrides((prev) => ({ ...prev, [quoteId]: nextStage }));

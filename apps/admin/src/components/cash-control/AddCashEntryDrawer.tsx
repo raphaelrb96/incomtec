@@ -8,6 +8,7 @@ import { FilterSelect } from '@/components/ui/FilterSelect';
 import { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { cashEntriesRepo, auditRepo } from '@/lib/firestore/repository';
+import { applyLedgerDeltaClient } from '@/lib/ledger/ledgerClient';
 import type { NormalizedCashEntry } from '@/lib/cash-control/engine';
 import {
   COST_CENTER_LABELS,
@@ -204,6 +205,29 @@ function AddCashEntryDrawerInner({
           createdByUid: firebaseUser.uid,
           createdByName: actorName,
         });
+        try {
+          const isPaid = status === 'paid';
+          const isInflow = direction === 'inflow';
+          await applyLedgerDeltaClient({
+            global: {
+              ...(isInflow
+                ? isPaid
+                  ? { 'finance.cashInflowTotal': cleanAmount, 'finance.cashBalance': cleanAmount }
+                  : { 'finance.receivablesOpen': cleanAmount }
+                : isPaid
+                  ? { 'finance.cashOutflowTotal': cleanAmount, 'finance.cashBalance': -cleanAmount }
+                  : { 'finance.payablesOpen': cleanAmount }),
+              'operations.auditEventsTotal': 1,
+            },
+            period: {
+              deltas: isInflow
+                ? { cashInflow: cleanAmount, [`cashInflowByCategory.${category}`]: cleanAmount }
+                : { cashOutflow: cleanAmount, [`cashOutflowByCategory.${category}`]: cleanAmount },
+            },
+          });
+        } catch {
+          // não-bloqueante
+        }
         await auditRepo.create({
           actor: actorName,
           actorUid: firebaseUser.uid,

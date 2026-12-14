@@ -21,6 +21,8 @@ import {
 import { AdminShell } from '@/components/AdminShell';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { inventoryRepo } from '@/lib/firestore/repository';
+import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { cn } from '@/lib/utils';
 
@@ -37,6 +39,7 @@ const MOVEMENT_LABELS: Record<string, { label: string; tone: string }> = {
 };
 
 export default function InventoryPage() {
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [movements, setMovements] = useState<MovementRecord[]>([]);
 
@@ -65,6 +68,7 @@ export default function InventoryPage() {
   }, [items]);
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsub = inventoryRepo.subscribe(
       (docs) => {
         setItems(
@@ -95,7 +99,10 @@ export default function InventoryPage() {
       },
       () => setItems([])
     );
-    return () => unsub();
+    return () => {
+      unsubLedger();
+      unsub();
+    };
   }, []);
 
   const enrichedItems = useMemo(() => {
@@ -145,16 +152,25 @@ export default function InventoryPage() {
   }, [items, warehouseFilter, healthFilter, abcFilter, search]);
 
   const totals = useMemo(() => {
-    const onHand = enrichedItems.reduce((acc, i) => acc + i.totalOnHand, 0);
-    const reserved = enrichedItems.reduce((acc, i) => acc + i.totalReserved, 0);
-    const available = enrichedItems.reduce((acc, i) => acc + i.totalAvailable, 0);
-    const supplierTotal = enrichedItems.reduce((acc, i) => acc + i.supplierStock, 0);
-    const supplierOnlyCount = enrichedItems.filter((i) => i.health === 'supplier_only').length;
-    const critical = enrichedItems.filter(
-      (i) => i.health === 'rupture' || i.health === 'low'
-    ).length;
-    return { onHand, reserved, available, supplierTotal, supplierOnlyCount, critical };
-  }, [enrichedItems]);
+    const inv = globalLedger?.inventory;
+    if (inv) {
+      const available = Number(inv.unitsAvailable ?? 0);
+      const reserved = Number(inv.unitsReserved ?? 0);
+      const onHand = available + reserved;
+      const supplierTotal = enrichedItems.reduce((acc, i) => acc + i.supplierStock, 0);
+      const supplierOnlyCount = enrichedItems.filter((i) => i.health === 'supplier_only').length;
+      const critical = Number(inv.stockRuptures ?? 0) + Number(inv.lowStockItems ?? 0);
+      return { onHand, reserved, available, supplierTotal, supplierOnlyCount, critical };
+    }
+    return {
+      onHand: 0,
+      reserved: 0,
+      available: 0,
+      supplierTotal: 0,
+      supplierOnlyCount: 0,
+      critical: 0,
+    };
+  }, [globalLedger, enrichedItems]);
 
   const kardexHistory = useMemo(() => {
     if (!kardexSku) return [];

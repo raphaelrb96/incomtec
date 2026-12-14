@@ -1,5 +1,6 @@
 import { createDocData, queryDocs } from '@/lib/firestore/db';
 import { COLLECTIONS } from '@/lib/firestore/collections';
+import { applyLedgerDeltaClient } from '@/lib/ledger/ledgerClient';
 import type {
   AiActivityCategory,
   AiExecutionMode,
@@ -135,7 +136,25 @@ export async function recordAiUsage(
       ...(input.triggeredBy ? { triggeredBy: input.triggeredBy } : {}),
     };
 
-    return await createDocData(COLLECTIONS.AI_USAGE_LOGS, logEntry);
+    const createdId = await createDocData(COLLECTIONS.AI_USAGE_LOGS, logEntry);
+    try {
+      await applyLedgerDeltaClient({
+        global: {
+          'aiAndMedia.aiRequestsTotal': 1,
+          'aiAndMedia.aiTokensTotal': tokens.total,
+          'aiAndMedia.aiCostUsdTotal': costUsd,
+        },
+        period: {
+          deltas: {
+            aiTokens: tokens.total,
+            aiCostUsd: costUsd,
+          },
+        },
+      });
+    } catch {
+      // Não bloqueia telemetria caso ledger falhe
+    }
+    return createdId;
   } catch (err) {
     console.warn('[ai-telemetry] Falha ao registrar log de IA:', err);
     return null;

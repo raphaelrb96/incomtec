@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 import { financeRepo } from '@/lib/firestore/repository';
+import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -42,6 +44,7 @@ const REC_STATUS_META: Record<string, { label: string; style: string }> = {
 };
 
 export default function FinancePage() {
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [activeTab, setActiveTab] = useState<'receivables' | 'cashflow' | 'commissions'>('receivables');
   const [receivables, setReceivables] = useState<Receivable[]>([]);
   const [commissions, setCommissions] = useState<Commission[]>([]);
@@ -50,6 +53,7 @@ export default function FinancePage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsub = financeRepo.subscribe(
       (docs) => {
         const recs: Receivable[] = [];
@@ -101,7 +105,10 @@ export default function FinancePage() {
         setCashFlow([]);
       }
     );
-    return () => unsub();
+    return () => {
+      unsubLedger();
+      unsub();
+    };
   }, []);
 
   const filteredReceivables = useMemo(() => {
@@ -119,19 +126,24 @@ export default function FinancePage() {
   }, [receivables, statusFilter, search]);
 
   const metrics = useMemo(() => {
-    const toReceive = receivables
-      .filter((r) => r.status === 'pending' || r.status === 'overdue')
-      .reduce((acc, r) => acc + r.amount, 0);
-    const paid = receivables
-      .filter((r) => r.status === 'paid')
-      .reduce((acc, r) => acc + r.amount, 0);
+    const fin = globalLedger?.finance;
+    const toReceive = fin
+      ? Number(fin.receivablesOpen ?? 0)
+      : receivables
+          .filter((r) => r.status === 'pending' || r.status === 'overdue')
+          .reduce((acc, r) => acc + r.amount, 0);
+    const paid = fin
+      ? Number(fin.cashInflowTotal ?? 0)
+      : receivables
+          .filter((r) => r.status === 'paid')
+          .reduce((acc, r) => acc + r.amount, 0);
     const overdue = receivables
       .filter((r) => r.status === 'overdue')
       .reduce((acc, r) => acc + r.amount, 0);
     const total = toReceive + paid;
     const defaultRate = total > 0 ? (overdue / total) * 100 : 0;
     return { toReceive, paid, overdue, defaultRate };
-  }, [receivables]);
+  }, [receivables, globalLedger]);
 
   const handleMarkPaid = (id: string, invoice: string) => {
     setReceivables((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'paid' } : r)));

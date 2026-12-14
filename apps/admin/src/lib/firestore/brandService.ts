@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { COLLECTIONS } from './collections';
+import { applyLedgerDeltaClient } from '@/lib/ledger/ledgerClient';
 import { BrandInput, BrandLogoSource, BrandRecord } from '@/types/brands';
 
 export function normalizeBrandSlug(value: string): string {
@@ -111,6 +112,32 @@ export async function createBrand(input: BrandInput): Promise<string> {
   };
 
   const ref = await addDoc(collection(db, COLLECTIONS.BRANDS), payload);
+  try {
+    const deptIds = Array.isArray(input.departmentIds) ? input.departmentIds : [];
+    await applyLedgerDeltaClient({
+      global: {
+        'catalog.brandsTotal': 1,
+        ...(input.isActive !== false ? { 'catalog.brandsActive': 1 } : {}),
+      },
+      entities: [
+        {
+          entityType: 'brand',
+          entityId: ref.id,
+          entityName: name,
+          deltas: {
+            categoriesCount: Array.isArray(input.categoryIds) ? input.categoryIds.length : 0,
+          },
+        },
+        ...deptIds.map((deptId) => ({
+          entityType: 'department' as const,
+          entityId: String(deptId),
+          deltas: { brandsCount: 1 },
+        })),
+      ],
+    });
+  } catch {
+    // não-bloqueante
+  }
   return ref.id;
 }
 
@@ -138,4 +165,14 @@ export async function updateBrand(
 
 export async function deleteBrand(id: string): Promise<void> {
   await deleteDoc(doc(db, COLLECTIONS.BRANDS, id));
+  try {
+    await applyLedgerDeltaClient({
+      global: {
+        'catalog.brandsTotal': -1,
+        'catalog.brandsActive': -1,
+      },
+    });
+  } catch {
+    // não-bloqueante
+  }
 }

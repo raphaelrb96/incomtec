@@ -35,6 +35,11 @@ import { db } from '@/lib/firebase';
 import { COLLECTIONS } from '@/lib/firestore/collections';
 import { AdminShell } from '@/components/AdminShell';
 import { productsRepo, categoriesRepo, brandsRepo } from '@/lib/firestore/repository';
+import {
+  recordProductLedgerBatch,
+  subscribeGlobalLedger,
+} from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
@@ -159,6 +164,7 @@ export default function ProductsCatalogPage() {
   const [bulkPercent, setBulkPercent] = useState<string>('5');
   const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
 
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [rawProducts, setRawProducts] = useState<MockProduct[]>([]);
   const [allCategories, setAllCategories] = useState<
     Array<{
@@ -177,6 +183,7 @@ export default function ProductsCatalogPage() {
   const [brandsLoaded, setBrandsLoaded] = useState(false);
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsubProd = productsRepo.subscribe(
       (items) => {
         setRawProducts(
@@ -253,6 +260,7 @@ export default function ProductsCatalogPage() {
     );
 
     return () => {
+      unsubLedger();
       unsubProd();
       unsubCat();
       unsubBrands();
@@ -388,17 +396,27 @@ export default function ProductsCatalogPage() {
     search,
   ]);
 
-  // Totais da arquitetura multi-departamento (escala real)
+  // Totais da arquitetura multi-departamento (O(1) via Metrics Ledger)
   const catalogStats = useMemo(() => {
-    const totalMappedSkus = departments.reduce((acc, d) => acc + d.productCount, 0);
-    const totalCategories = departments.reduce((acc, d) => acc + d.categoryCount, 0);
-    const publishedCount = products.filter((p) => p.status === 'published').length;
-    const quoteOnlyCount = products.filter(
-      (p) => p.status === 'quote_only' || p.requiresQuoteOnly
-    ).length;
-    const ruptureCount = products.filter((p) => p.stockAvailable === 0).length;
-    return { totalMappedSkus, totalCategories, publishedCount, quoteOnlyCount, ruptureCount };
-  }, [departments, products]);
+    const cat = globalLedger?.catalog;
+    const inv = globalLedger?.inventory;
+    if (cat) {
+      return {
+        totalMappedSkus: Number(cat.productsTotal ?? 0),
+        totalCategories: Number(cat.categoriesTotal ?? 0) + Number(cat.subcategoriesTotal ?? 0),
+        publishedCount: Number(cat.productsPublished ?? 0),
+        quoteOnlyCount: Number(cat.productsQuoteOnly ?? 0),
+        ruptureCount: Number(inv?.stockRuptures ?? 0),
+      };
+    }
+    return {
+      totalMappedSkus: 0,
+      totalCategories: 0,
+      publishedCount: 0,
+      quoteOnlyCount: 0,
+      ruptureCount: 0,
+    };
+  }, [globalLedger]);
 
   const allVisibleSelected =
     filteredProducts.length > 0 && filteredProducts.every((p) => selectedIds.includes(p.id));
@@ -426,6 +444,7 @@ export default function ProductsCatalogPage() {
     if (selectedIds.length === 0) return;
     try {
       setBulkSaving(true);
+      const selectedMap = new Map(products.map((p) => [p.id, p]));
       for (let i = 0; i < selectedIds.length; i += 420) {
         const chunk = selectedIds.slice(i, i + 420);
         const batch = writeBatch(db);
@@ -437,6 +456,22 @@ export default function ProductsCatalogPage() {
         });
         await batch.commit();
       }
+      await recordProductLedgerBatch(
+        'status_change',
+        selectedIds
+          .map((id) => selectedMap.get(id))
+          .filter((p): p is NonNullable<typeof p> => Boolean(p))
+          .map((p) => ({
+            status: nextStatus,
+            previousStatus: p.status,
+            departmentId: p.departmentId,
+            departmentName: p.departmentName,
+            categoryId: p.categoryId,
+            categoryName: p.categoryName,
+            manufacturerId: p.manufacturerId,
+            manufacturerName: p.manufacturerName,
+          }))
+      );
       toast.success(`${selectedIds.length} produto(s) atualizado(s) para "${label}" no Firestore`);
       setSelectedIds([]);
     } catch {
@@ -460,7 +495,7 @@ export default function ProductsCatalogPage() {
         chunk.forEach((id) => {
           const current = selectedMap.get(id);
           if (!current) return;
-          const nextPrice = Number((current.basePrice * factor).toFixed(2));
+          const nextPrice = Math.round(current.basePrice * factor);
           batch.update(doc(db, COLLECTIONS.PRODUCTS, id), {
             basePrice: nextPrice,
             price: nextPrice,
@@ -667,6 +702,18 @@ export default function ProductsCatalogPage() {
         });
         await batch.commit();
       }
+      await recordProductLedgerBatch(
+        'create',
+        validPayloads.map((p) => ({
+          status: String(p.status || 'draft'),
+          departmentId: p.departmentId ? String(p.departmentId) : undefined,
+          departmentName: p.departmentName ? String(p.departmentName) : undefined,
+          categoryId: p.categoryId ? String(p.categoryId) : undefined,
+          categoryName: p.categoryName ? String(p.categoryName) : undefined,
+          manufacturerId: p.manufacturerId ? String(p.manufacturerId) : undefined,
+          manufacturerName: p.manufacturerName ? String(p.manufacturerName) : undefined,
+        }))
+      );
 
       setImportModalOpen(false);
       setSelectedImportFileName('');
@@ -941,6 +988,10 @@ export default function ProductsCatalogPage() {
                       for (const id of selectedIds) {
                         await productsRepo.remove(id);
                       }
+                      const removedItems = selectedIds
+                        .map((id) => products.find((p) => p.id === id))
+                        .filter((p): p is NonNullable<typeof p> => Boolean(p));
+                      await recordProductLedgerBatch('delete', removedItems);
                       toast.success(`${selectedIds.length} produto(s) apagado(s)!`);
                       setSelectedIds([]);
                     } catch (err) {
@@ -964,6 +1015,7 @@ export default function ProductsCatalogPage() {
                       for (const d of drafts) {
                         await productsRepo.remove(d.id);
                       }
+                      await recordProductLedgerBatch('delete', drafts);
                       toast.success(`${drafts.length} rascunho(s) apagado(s)!`);
                       setSelectedIds([]);
                     } catch (err) {
@@ -1197,6 +1249,13 @@ export default function ProductsCatalogPage() {
                         onClick={async () => {
                           try {
                             await productsRepo.update(prod.id, { status: 'archived' });
+                            await recordProductLedgerBatch('status_change', [
+                              {
+                                ...prod,
+                                previousStatus: prod.status,
+                                status: 'archived',
+                              },
+                            ]);
                             toast.success(`SKU ${prod.sku} arquivado no Firestore`);
                           } catch {
                             toast.error(`Erro ao arquivar SKU ${prod.sku}`);

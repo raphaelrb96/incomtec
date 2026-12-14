@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { COLLECTIONS } from '@/lib/firestore/collections';
+import { applyLedgerDeltaServer } from '@/lib/ledger/ledgerServer';
 import { generateBulkProductsWithAi } from '@/lib/catalog/aiBulkGenerateServer';
 import {
   dispatchNextQueueStep,
@@ -409,6 +410,45 @@ export async function POST(req: Request) {
 
       if (createdIds.length > 0) {
         await writeBatch.commit();
+        try {
+          await applyLedgerDeltaServer({
+            eventKey: `queue_step_${planId}_${runId}_${stepIndex}`,
+            global: {
+              'importQueue.pipelinePending': createdIds.length,
+            },
+            period: {
+              deltas: {
+                productsImported: createdIds.length,
+              },
+            },
+            entities: [
+              ...(picked.categoryId
+                ? [{
+                    entityType: 'category' as const,
+                    entityId: picked.categoryId,
+                    entityName: picked.categoryName,
+                    deltas: { pipelineQueueCount: createdIds.length },
+                  }]
+                : []),
+              ...(picked.brandId
+                ? [{
+                    entityType: 'brand' as const,
+                    entityId: picked.brandId,
+                    entityName: picked.brandName,
+                    deltas: { pipelineQueueCount: createdIds.length },
+                  }]
+                : []),
+              {
+                entityType: 'batch' as const,
+                entityId: picked.batch.batchId,
+                entityName: picked.batch.title,
+                deltas: { queuedCount: createdIds.length },
+              },
+            ],
+          });
+        } catch (ledgerErr) {
+          console.warn('[ai-plan-queue-step] Falha não-bloqueante ao atualizar ledger:', ledgerErr);
+        }
       }
     } catch (err) {
       batchError = err instanceof Error ? err.message : 'Erro ao executar lote via IA';

@@ -15,6 +15,9 @@ export const COLLECTIONS = {
   SUPPORT_TICKETS: 'supportTickets',
   CMS: 'cms',
   AUDIT_LOGS: 'auditLogs',
+  METRICS_LEDGER: 'metrics_ledger',
+  METRICS_LEDGER_ENTITIES: 'metrics_ledger_entities',
+  METRICS_LEDGER_CUSTOMERS: 'metrics_ledger_customers',
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

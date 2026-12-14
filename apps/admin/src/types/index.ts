@@ -44,3 +44,6 @@ export * from './audit';
 
 // 13. Telemetria, Custos e Catálogo Multi-Plataforma de IA
 export * from './ai';
+
+// 14. Arquitetura de Metrics Ledger (4 Camadas)
+export * from './ledger';

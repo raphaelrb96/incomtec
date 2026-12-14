@@ -1,6 +1,7 @@
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { COLLECTIONS } from './collections';
+import { getEntityLedgerMap } from './ledgerClient';
 
 export interface CategoryAttributeSpec {
   code: string;
@@ -94,7 +95,11 @@ export function getRealTaxonomy(forceRefresh = false): Promise<{
 
   taxonomyPromise = (async () => {
     try {
-      const snap = await getDocs(collection(db, COLLECTIONS.CATEGORIES));
+      const [snap, deptLedgerMap, catLedgerMap] = await Promise.all([
+        getDocs(collection(db, COLLECTIONS.CATEGORIES)),
+        getEntityLedgerMap('department'),
+        getEntityLedgerMap('category'),
+      ]);
       const departments: RealDepartmentItem[] = [];
       const categories: RealCategoryItem[] = [];
 
@@ -191,9 +196,22 @@ export function getRealTaxonomy(forceRefresh = false): Promise<{
       });
 
       departments.forEach((dept) => {
+        const ledger = deptLedgerMap.get(dept.id);
         const realCount = countByDept.get(dept.id) ?? 0;
-        if (realCount > 0) {
+        if (ledger) {
+          dept.productCount = Number(ledger.productsPublished ?? ledger.productsTotal ?? dept.productCount);
+          const ledgerCatCount = Number(ledger.categoriesCount ?? 0) + Number(ledger.subcategoriesCount ?? 0);
+          if (ledgerCatCount > 0) dept.categoryCount = ledgerCatCount;
+          else if (realCount > 0) dept.categoryCount = realCount;
+        } else if (realCount > 0) {
           dept.categoryCount = realCount;
+        }
+      });
+
+      categories.forEach((cat) => {
+        const ledger = catLedgerMap.get(cat.id);
+        if (ledger) {
+          cat.productCount = Number(ledger.productsPublished ?? ledger.productsTotal ?? cat.productCount ?? 0);
         }
       });
 
@@ -254,6 +272,7 @@ export function getRealBrands(forceRefresh = false): Promise<RealBrandItem[]> {
   if (!forceRefresh && brandsPromise) return brandsPromise;
 
   brandsPromise = (async () => {
+    const brandLedgerMap = await getEntityLedgerMap('brand');
     const candidateCollections = [COLLECTIONS.BRANDS, 'manufacturers'];
     for (const colName of candidateCollections) {
       try {
@@ -266,6 +285,7 @@ export function getRealBrands(forceRefresh = false): Promise<RealBrandItem[]> {
               const rawLogo = String(
                 data.logoUrl || data.logo || data.imageUrl || ''
               ).trim();
+              const ledger = brandLedgerMap.get(d.id);
               return {
                 id: d.id,
                 name: String(data.name || data.title || d.id),
@@ -278,7 +298,9 @@ export function getRealBrands(forceRefresh = false): Promise<RealBrandItem[]> {
                   : [],
                 isFeatured: Boolean(data.isFeatured ?? false),
                 isAuthorizedDistributor: Boolean(data.isAuthorizedDistributor ?? false),
-                productCount: Number(data.productCount ?? 0),
+                productCount: ledger
+                  ? Number(ledger.productsPublished ?? ledger.productsTotal ?? 0)
+                  : Number(data.productCount ?? 0),
               } as RealBrandItem;
             })
             .filter((b): b is RealBrandItem => b !== null)

@@ -33,6 +33,9 @@ import {
   customersRepo,
   auditRepo,
 } from '@/lib/firestore/repository';
+import { limit } from 'firebase/firestore';
+import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import { formatCurrency, cn } from '@/lib/utils';
 
 type DashboardPeriod = 'today' | '7d' | '30d' | '90d';
@@ -65,6 +68,7 @@ export default function AdminDashboardPage() {
   const [quoteSearch, setQuoteSearch] = useState('');
   const [onlyCriticalSla, setOnlyCriticalSla] = useState(false);
 
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [quotes, setQuotes] = useState<any[]>([]);
   const [inventory, setInventory] = useState<any[]>([]);
@@ -72,12 +76,14 @@ export default function AdminDashboardPage() {
   const [audits, setAudits] = useState<any[]>([]);
 
   useEffect(() => {
-    const u1 = ordersRepo.subscribe(setOrders, () => setOrders([]));
-    const u2 = quotesRepo.subscribe(setQuotes, () => setQuotes([]));
-    const u3 = inventoryRepo.subscribe(setInventory, () => setInventory([]));
-    const u4 = customersRepo.subscribe(setCustomers, () => setCustomers([]));
-    const u5 = auditRepo.subscribe(setAudits, () => setAudits([]));
+    const uLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
+    const u1 = ordersRepo.subscribe(setOrders, () => setOrders([]), limit(20));
+    const u2 = quotesRepo.subscribe(setQuotes, () => setQuotes([]), limit(20));
+    const u3 = inventoryRepo.subscribe(setInventory, () => setInventory([]), limit(20));
+    const u4 = customersRepo.subscribe(setCustomers, () => setCustomers([]), limit(10));
+    const u5 = auditRepo.subscribe(setAudits, () => setAudits([]), limit(10));
     return () => {
+      uLedger();
       u1();
       u2();
       u3();
@@ -87,16 +93,29 @@ export default function AdminDashboardPage() {
   }, []);
 
   const kpis = useMemo(() => {
-    const revenue = orders.reduce((acc, o) => acc + Number(o.total ?? 0), 0);
-    const pendingQuotes = quotes.filter((q) => q.status === 'submitted' || q.status === 'under_review' || q.status === 'new').length;
-    const criticalSlaQuotes = quotes.filter((q) => Number(q.slaRemainingHours ?? 24) <= 2).length;
-    const ordersInSeparation = orders.filter((o) => o.status === 'in_separation').length;
-    const ordersAwaitingPickup = orders.filter((o) => o.status === 'awaiting_pickup' || o.status === 'invoiced').length;
-    const stockRuptures = inventory.filter((i) => Number(i.available ?? 0) <= 0).length;
-    const lowStockItems = inventory.filter((i) => Number(i.available ?? 0) > 0 && Number(i.available ?? 0) <= Number(i.minStock ?? 0)).length;
-    const avgTicket = orders.length > 0 ? revenue / orders.length : 0;
-    const approvedQuotes = quotes.filter((q) => q.status === 'approved').length;
-    const quoteConversionRate = quotes.length > 0 ? Math.round((approvedQuotes / quotes.length) * 100) : 0;
+    const fin = globalLedger?.finance;
+    const com = globalLedger?.commercial;
+    const inv = globalLedger?.inventory;
+
+    const revenue = Number(fin?.revenueTotal ?? 0);
+    const ordersCount = Number(fin?.ordersCountForAvgTicket ?? com?.ordersTotal ?? 0);
+    const quotesByStatus = com?.quotesByStatus ?? {};
+    const ordersByStatus = com?.ordersByStatus ?? {};
+
+    const pendingQuotes =
+      Number(quotesByStatus.submitted ?? 0) +
+      Number(quotesByStatus.under_review ?? 0) +
+      Number(quotesByStatus.new ?? 0);
+    const criticalSlaQuotes = Number(com?.quotesCriticalSla ?? 0);
+    const ordersInSeparation = Number(ordersByStatus.in_separation ?? 0);
+    const ordersAwaitingPickup =
+      Number(ordersByStatus.awaiting_pickup ?? 0) + Number(ordersByStatus.invoiced ?? 0);
+    const stockRuptures = Number(inv?.stockRuptures ?? 0);
+    const lowStockItems = Number(inv?.lowStockItems ?? 0);
+    const avgTicket = ordersCount > 0 ? revenue / ordersCount : 0;
+    const totalQuotes = Number(com?.quotesTotal ?? 0);
+    const approvedQuotes = Number(quotesByStatus.approved ?? 0);
+    const quoteConversionRate = totalQuotes > 0 ? Math.round((approvedQuotes / totalQuotes) * 100) : 0;
 
     return {
       ...EMPTY_KPI,
@@ -111,24 +130,42 @@ export default function AdminDashboardPage() {
       avgTicket,
       quoteConversionRate,
     };
-  }, [orders, quotes, inventory]);
+  }, [globalLedger]);
 
   const salesTimeline: Array<{ date: string; faturado: number; cotado: number; pedidos: number }> = [];
   const quotesBySegment: Array<{ segment: string; cotacoes: number; valor: number }> = [];
   const quoteFunnel = useMemo(() => {
-    const total = quotes.length || 1;
+    const com = globalLedger?.commercial;
+    const quotesByStatus = com?.quotesByStatus ?? {};
+    const total = Number(com?.quotesTotal ?? 0) || 1;
     const stages = [
-      { stage: 'Novas', count: quotes.filter((q) => q.status === 'submitted' || q.status === 'new').length, color: 'bg-[#9b111e]' },
-      { stage: 'Em Análise', count: quotes.filter((q) => q.status === 'under_review').length, color: 'bg-orange-500' },
-      { stage: 'Respondidas', count: quotes.filter((q) => q.status === 'responded').length, color: 'bg-blue-500' },
-      { stage: 'Aprovadas', count: quotes.filter((q) => q.status === 'approved').length, color: 'bg-emerald-500' },
+      {
+        stage: 'Novas',
+        count: Number(quotesByStatus.submitted ?? 0) + Number(quotesByStatus.new ?? 0),
+        color: 'bg-[#9b111e]',
+      },
+      {
+        stage: 'Em Análise',
+        count: Number(quotesByStatus.under_review ?? 0),
+        color: 'bg-orange-500',
+      },
+      {
+        stage: 'Respondidas',
+        count: Number(quotesByStatus.responded ?? 0),
+        color: 'bg-blue-500',
+      },
+      {
+        stage: 'Aprovadas',
+        count: Number(quotesByStatus.approved ?? 0),
+        color: 'bg-emerald-500',
+      },
     ];
     return stages.map((s) => ({
       ...s,
       percent: Math.round((s.count / total) * 100),
       value: 0,
     }));
-  }, [quotes]);
+  }, [globalLedger]);
 
   const stockAlerts = useMemo(
     () =>

@@ -18,6 +18,8 @@ import { toast } from 'sonner';
 import { AdminShell } from '@/components/AdminShell';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { customersRepo } from '@/lib/firestore/repository';
+import { applyLedgerDeltaClient, subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import type { AdminMockData } from '@/contexts/MockModeContext';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -38,6 +40,7 @@ const CUSTOMER_STATUS_META: Record<string, { label: string; style: string }> = {
 export default function CustomersListPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
   const [customers, setCustomers] = useState<CustomerItem[]>([]);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [customerForm, setCustomerForm] = useState({
@@ -74,6 +77,17 @@ export default function CustomersListPage() {
         totalSpent: 0,
         totalOrders: 0,
       });
+      try {
+        await applyLedgerDeltaClient({
+          global: {
+            'commercial.customersTotal': 1,
+            'commercial.customersActive': 1,
+          },
+          period: { deltas: { customersCreated: 1 } },
+        });
+      } catch {
+        // não-bloqueante
+      }
       setCustomerForm({
         corporateName: '',
         tradeName: '',
@@ -96,6 +110,7 @@ export default function CustomersListPage() {
   };
 
   useEffect(() => {
+    const unsubLedger = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
     const unsub = customersRepo.subscribe(
       (items) => {
         setCustomers(
@@ -120,7 +135,10 @@ export default function CustomersListPage() {
       },
       () => setCustomers([])
     );
-    return () => unsub();
+    return () => {
+      unsubLedger();
+      unsub();
+    };
   }, []);
 
   const filteredCustomers = useMemo(() => {
@@ -139,12 +157,15 @@ export default function CustomersListPage() {
   }, [customers, statusFilter, search]);
 
   const stats = useMemo(() => {
-    const activeCount = customers.filter((c) => c.status === 'active').length;
-    const pendingCount = customers.filter((c) => c.status === 'pending_verification').length;
+    const com = globalLedger?.commercial;
+    const activeCount = com ? Number(com.customersActive ?? 0) : customers.filter((c) => c.status === 'active').length;
+    const pendingCount = com
+      ? Math.max(0, Number(com.customersTotal ?? 0) - Number(com.customersActive ?? 0))
+      : customers.filter((c) => c.status === 'pending_verification').length;
     const totalCreditGranted = customers.reduce((acc, c) => acc + c.creditLimit, 0);
     const totalCreditUsed = customers.reduce((acc, c) => acc + c.usedLimit, 0);
     return { activeCount, pendingCount, totalCreditGranted, totalCreditUsed };
-  }, [customers]);
+  }, [customers, globalLedger]);
 
   return (
     <AdminShell

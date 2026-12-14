@@ -7,6 +7,8 @@ import { AdminShell } from '@/components/AdminShell';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { SpreadsheetImportDrawer } from '@/components/catalog/SpreadsheetImportDrawer';
+import { BatchSkusDrawer } from '@/components/catalog/lotes/BatchSkusDrawer';
+import type { BatchPipelineItem } from '@/lib/catalog/categoryPlansService';
 import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import {
   Search,
@@ -55,6 +57,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { COLLECTIONS } from '@/lib/firestore/collections';
+import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
 import { categoriesRepo } from '@/lib/firestore/repository';
 import { fetchCatalogModelsForWorkType } from '@/lib/ai-telemetry/modelResolver';
 import type {
@@ -360,29 +363,20 @@ function CatalogoImportacaoContent() {
       setExistingCatalogMpns(mpns);
     });
 
-    const unsubPlans = onSnapshot(
-      collection(db, COLLECTIONS.AI_CATEGORY_PLANS),
-      (snap) => {
-        let activePlans = 0;
-        let pendingBatches = 0;
-        let generatedSkus = 0;
-        snap.docs.forEach((d) => {
-          const data = d.data();
-          if (data.status !== 'completed') activePlans += 1;
-          const totalB = Number(data.totalBatches) || 0;
-          const doneB = Number(data.completedBatches) || 0;
-          pendingBatches += Math.max(totalB - doneB, 0);
-          generatedSkus += Number(data.totalGeneratedProducts) || 0;
-        });
-        setBatchPlanSummary({
-          totalPlans: snap.size,
-          activePlans,
-          pendingBatches,
-          generatedSkus,
-        });
-      },
-      () => {}
-    );
+    const unsubLedger = subscribeGlobalLedger((ledger) => {
+      if (!ledger) return;
+      const iq = ledger.importQueue;
+      setBatchPlanSummary({
+        totalPlans: Number(iq.plansActive ?? 0),
+        activePlans: Number(iq.plansActive ?? 0),
+        pendingBatches: Number(iq.batchesActive ?? 0),
+        generatedSkus:
+          Number(iq.pipelinePending ?? 0) +
+          Number(iq.pipelineProcessing ?? 0) +
+          Number(iq.pipelineReady ?? 0) +
+          Number(iq.pipelinePublished ?? 0),
+      });
+    });
 
     getDoc(doc(db, 'settings', 'integrations'))
       .then(async (snap) => {
@@ -449,7 +443,7 @@ function CatalogoImportacaoContent() {
       unsubCat();
       unsubPipeline();
       unsubProducts();
-      unsubPlans();
+      unsubLedger();
     };
   }, []);
 
@@ -1174,17 +1168,17 @@ function CatalogoImportacaoContent() {
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                 {item.costPrice ? (
                   <span className="text-zinc-400">
-                    Custo: R$ {Math.round(Number(item.costPrice)).toLocaleString('pt-BR')}
+                    Custo: R$ {Math.round(Number(item.costPrice)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 ) : null}
                 {item.price ? (
                   <span className="font-bold text-emerald-400">
-                    Venda: R$ {Math.round(Number(item.price)).toLocaleString('pt-BR')}
+                    Venda: R$ {Math.round(Number(item.price)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 ) : null}
                 {(item.costPriceUsd || item.priceUsd) ? (
                   <span className="text-zinc-500">
-                    (US$ {Math.round(Number(item.costPriceUsd || item.priceUsd)).toLocaleString('pt-BR')})
+                    (US$ {Math.round(Number(item.costPriceUsd || item.priceUsd)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                   </span>
                 ) : null}
               </div>
@@ -1417,44 +1411,23 @@ function CatalogoImportacaoContent() {
           </div>
         )}
 
-        {/* Barra Flutuante de Ações em Massa */}
-        {selectedIds.length > 0 && viewContainer !== 'onboarding' && (
+        {/* Barra Flutuante de Ações em Massa (Busca) */}
+        {selectedIds.length > 0 && viewContainer === 'busca' && (
           <div className="shrink-0 mb-4 flex flex-wrap items-center justify-between gap-3 bg-red-600/10 border border-red-600/30 rounded-2xl px-4 py-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-red-300">
               <CheckSquare className="w-4 h-4" />
               {selectedIds.length} produto(s) selecionado(s)
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {viewContainer === 'busca' ? (
-                <button
-                  type="button"
-                  disabled={savingToPipeline}
-                  onClick={handleSaveSearchToPipeline}
-                  className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
-                >
-                  {savingToPipeline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  Salvar na Esteira (Rascunho Pendente)
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setBulkDrawerOpen(true)}
-                    className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    Editar Atributos / Publicar em Massa
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDeleteSelected}
-                    className="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Remover
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                disabled={savingToPipeline}
+                onClick={handleSaveSearchToPipeline}
+                className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50"
+              >
+                {savingToPipeline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                Salvar na Esteira (Rascunho Pendente)
+              </button>
               <button
                 type="button"
                 onClick={() => setSelectedIds([])}
@@ -2061,6 +2034,41 @@ function CatalogoImportacaoContent() {
               </div>
             </div>
 
+            {/* Container de Ações em Massa (entre o card de filtros e o grid de produtos) */}
+            {selectedIds.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-600/30 bg-red-600/10 px-4 py-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-red-300">
+                  <CheckSquare className="w-4 h-4" />
+                  {selectedIds.length} produto(s) selecionado(s)
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBulkDrawerOpen(true)}
+                    className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    Editar Atributos / Publicar em Massa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelected}
+                    className="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remover
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIds([])}
+                    className="cursor-pointer px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium"
+                  >
+                    Limpar
+                  </button>
+                </div>
+              </div>
+            )}
+
             {displayedListItems.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 py-12 px-4 text-center text-xs text-zinc-500">
                 {draftFilterTab === 'pending'
@@ -2364,163 +2372,36 @@ function CatalogoImportacaoContent() {
         </div>
       </SideDrawer>
 
-      <SideDrawer
+      {/* Modal Padronizado de Edição em Massa (mesmo modal da página de Trabalhos) */}
+      <BatchSkusDrawer
         open={bulkDrawerOpen}
         onClose={() => setBulkDrawerOpen(false)}
-        title={`Edição em Massa (${selectedIds.length} itens)`}
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setBulkDrawerOpen(false)}
-              className="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={bulkSaving}
-              onClick={handleApplyBulkPipeline}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold disabled:opacity-50"
-            >
-              {bulkSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-              Aplicar em Massa
-            </button>
-          </div>
+        plan={null}
+        batchContext={null}
+        customTitle={`Edição & Publicação em Massa (${selectedIds.length} selecionado(s))`}
+        customSubtitle="Edite atributos, preços, taxonomia, imagens ou publique direto para /produtos"
+        skus={
+          pipelineItems.filter((i) =>
+            selectedIds.includes(i.id)
+          ) as unknown as BatchPipelineItem[]
         }
-      >
-        <div className="space-y-4 text-xs">
-          <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">
-              Etapa / Status do Produto
-            </label>
-            <SelectDropdown
-              value={bulkStatus}
-              onChange={(v) => setBulkStatus(v as ProductWorkflowStatus)}
-              className="w-full"
-              buttonClassName="w-full min-w-0 normal-case font-medium"
-              options={[
-                { value: 'draft', label: 'Rascunho (Pendente)' },
-                { value: 'quote_only', label: 'Analisado (Somente em Cotação)' },
-                { value: 'published', label: 'Publicado na Loja Oficial' },
-                { value: 'available', label: 'Disponível em Estoque (Próprio/Fornecedor)' },
-              ]}
-            />
-            {(bulkStatus === 'published' || bulkStatus === 'available') && (
-              <p className="text-[11px] text-amber-400/90 leading-relaxed">
-                Regra: só produtos com preço de custo e venda completos são publicados na loja
-                oficial; itens sem os dois preços ficam automaticamente como Somente Cotação.
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Seção (opcional)</label>
-            <SelectDropdown
-              value={bulkSectionType}
-              searchable
-              placeholder="Manter seção atual"
-              onChange={(val) => {
-                setBulkSectionType(val);
-                setBulkDepartmentId('');
-                setBulkCategoryId('');
-              }}
-              className="w-full"
-              buttonClassName="w-full min-w-0 normal-case font-medium"
-              options={[
-                { value: '', label: 'Manter seção atual' },
-                ...sectionOptions,
-              ]}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Departamento (opcional)</label>
-            <SelectDropdown
-              value={bulkDepartmentId}
-              searchable
-              placeholder="Manter departamento atual"
-              onChange={(val) => {
-                setBulkDepartmentId(val);
-                setBulkCategoryId('');
-              }}
-              className="w-full"
-              buttonClassName="w-full min-w-0 normal-case font-medium"
-              options={[
-                { value: '', label: 'Manter departamento atual' },
-                ...departments
-                  .filter((d) => !bulkSectionType || d.sectionType === bulkSectionType)
-                  .map((d) => ({ value: d.id, label: d.name })),
-              ]}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Categoria (opcional)</label>
-            <SelectDropdown
-              value={bulkCategoryId}
-              searchable
-              placeholder="Manter categoria atual"
-              onChange={(catId) => {
-                setBulkCategoryId(catId);
-                if (catId && !bulkDepartmentId) {
-                  const cat = categories.find((c) => c.id === catId);
-                  if (cat?.departmentId) setBulkDepartmentId(cat.departmentId);
-                }
-              }}
-              className="w-full"
-              buttonClassName="w-full min-w-0 normal-case font-medium"
-              options={[
-                { value: '', label: 'Manter categoria atual' },
-                ...categories
-                  .filter(
-                    (c) =>
-                      (!bulkSectionType || c.sectionType === bulkSectionType) &&
-                      (!bulkDepartmentId || c.departmentId === bulkDepartmentId)
-                  )
-                  .map((c) => ({
-                    value: c.id,
-                    label: bulkDepartmentId ? c.name : `${c.departmentName} › ${c.name}`,
-                  })),
-              ]}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-800">
-            <div className="space-y-1.5">
-              <label className="font-semibold text-zinc-300 block">Atributo Técnico (chave)</label>
-              <input
-                type="text"
-                value={bulkAttrKey}
-                onChange={(e) => setBulkAttrKey(e.target.value)}
-                placeholder="Ex: tensao_alimentacao"
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="font-semibold text-zinc-300 block">Valor Padronizado</label>
-              <input
-                type="text"
-                value={bulkAttrValue}
-                onChange={(e) => setBulkAttrValue(e.target.value)}
-                placeholder="Ex: 24 V"
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="font-semibold text-zinc-300 block">Markup sobre Preço (%)</label>
-            <input
-              type="number"
-              value={bulkMarkupPct}
-              onChange={(e) => setBulkMarkupPct(e.target.value)}
-              placeholder="Ex: 25"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 font-mono"
-            />
-          </div>
-        </div>
-      </SideDrawer>
+        onToggleAnalyzed={async (item) => {
+          const nextAnalyzed = !item.isAnalyzed;
+          await updateDoc(doc(db, 'import_pipeline', item.id), {
+            isAnalyzed: nextAnalyzed,
+            pipelineStage: nextAnalyzed ? 'review' : 'captured',
+            updatedAt: serverTimestamp(),
+          });
+          toast.success(
+            nextAnalyzed ? 'SKU marcado como analisado.' : 'SKU retornado para pendente.'
+          );
+        }}
+        onDeleteSku={async (item) => {
+          await deleteDoc(doc(db, 'import_pipeline', item.id));
+          setSelectedIds((prev) => prev.filter((id) => id !== item.id));
+          toast.success(`Rascunho "${item.mpn}" removido da esteira.`);
+        }}
+      />
 
       {/* Modal de Visualização Aprofundada (Olho) */}
       <SideDrawer
@@ -2647,12 +2528,12 @@ function CatalogoImportacaoContent() {
                 <div className="flex flex-wrap items-center gap-3 font-mono text-xs pt-1">
                   {viewingItem.price ? (
                     <span className="font-bold text-emerald-400">
-                      R$ {Math.round(Number(viewingItem.price)).toLocaleString('pt-BR')}
+                      R$ {Math.round(Number(viewingItem.price)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   ) : null}
                   {viewingItem.priceUsd ? (
                     <span className="text-zinc-400">
-                      US$ {Math.round(Number(viewingItem.priceUsd)).toLocaleString('pt-BR')}
+                      US$ {Math.round(Number(viewingItem.priceUsd)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   ) : null}
                   {viewingItem.datasheetUrl && (

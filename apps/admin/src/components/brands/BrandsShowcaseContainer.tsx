@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandRecord } from '@/types/brands';
+import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import type { GlobalMetricsLedger } from '@/types/ledger';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { EntityDeleteGuardModal } from '@/components/ui/EntityDeleteGuardModal';
 import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
@@ -99,20 +101,27 @@ export function BrandsShowcaseContainer({
   const [approvingBrandId, setApprovingBrandId] = useState<string | null>(null);
   const [replaceLogoBrand, setReplaceLogoBrand] = useState<BrandRecord | null>(null);
 
+  const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
+
+  React.useEffect(() => {
+    return subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
+  }, []);
+
   const countries = useMemo(
     () => Array.from(new Set(brands.map((b) => b.country).filter(Boolean))).sort(),
     [brands]
   );
 
   const metrics = useMemo(() => {
+    const cat = globalLedger?.catalog;
     return {
-      total: brands.length,
-      active: brands.filter((b) => b.isActive).length,
+      total: cat ? Number(cat.brandsTotal ?? 0) : brands.length,
+      active: cat ? Number(cat.brandsActive ?? 0) : brands.filter((b) => b.isActive).length,
       authorized: brands.filter((b) => b.isAuthorizedDistributor).length,
       featured: brands.filter((b) => b.isFeatured).length,
       attention: brands.filter((b) => Boolean(b.logoUrl && b.logoIsExternal)).length,
     };
-  }, [brands]);
+  }, [brands, globalLedger]);
 
   const filteredBrands = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
