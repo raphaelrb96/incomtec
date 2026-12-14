@@ -24,7 +24,14 @@ import {
   Wand2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  doc,
+  getDocs,
+  serverTimestamp,
+  writeBatch,
+} from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
@@ -35,6 +42,23 @@ import type {
 import type { AiCategoryPlan } from '@/types/ai/categoryPlan';
 import { cn, formatCurrency } from '@/lib/utils';
 
+function toProductSlug(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function isLockedPipelineItem(item: BatchPipelineItem): boolean {
+  return Boolean(
+    item.isAnalyzed ||
+      item.status === 'published' ||
+      item.status === 'quote_only' ||
+      item.pipelineStage === 'published'
+  );
+}
 interface BatchSkusDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -64,18 +88,22 @@ export function BatchSkusDrawer({
   onBulkDeleteSkus,
   onRegenerateBatch,
 }: BatchSkusDrawerProps) {
-  const [filterMode, setFilterMode] = useState<'all' | 'pending' | 'analyzed'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'pending' | 'analyzed'>('pending');
   const [expandedSpecsId, setExpandedSpecsId] = useState<string | null>(null);
   const [busySkuId, setBusySkuId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [actionMarkAnalyzed, setActionMarkAnalyzed] = useState(false);
+  const [actionSearchImages, setActionSearchImages] = useState(false);
+  const [actionGenerateImages, setActionGenerateImages] = useState(false);
+  const [actionDeleteSelected, setActionDeleteSelected] = useState(false);
   const [priceIncreaseType, setPriceIncreaseType] = useState<'percent' | 'fixed'>('percent');
   const [priceIncreaseValue, setPriceIncreaseValue] = useState('');
   const [bulkDepartment, setBulkDepartment] = useState('');
   const [bulkCategory, setBulkCategory] = useState('');
   const [bulkSubcategory, setBulkSubcategory] = useState('');
-  const [bulkStatus, setBulkStatus] = useState<'' | 'draft' | 'quote_only' | 'published' | 'available'>('');
+  const [bulkStatus, setBulkStatus] = useState<'' | 'quote_only' | 'published' | 'available'>('');
   const [addAttrKey, setAddAttrKey] = useState('');
   const [addAttrValue, setAddAttrValue] = useState('');
   const [removeAttrKey, setRemoveAttrKey] = useState('');
@@ -143,7 +171,61 @@ export function BatchSkusDrawer({
   };
 
   const handleSelectAllFiltered = () => {
-    setSelectedIds(new Set(filteredSkus.map((s) => s.id)));
+    setSelectedIds(
+      new Set(filteredSkus.filter((s) => !isLockedPipelineItem(s)).map((s) => s.id))
+    );
+  };
+
+  const buildOfficialProductPayload = (
+    item: BatchPipelineItem,
+    overrides?: {
+      price?: number;
+      departmentName?: string;
+      categoryName?: string;
+      specs?: Record<string, string>;
+      status?: string;
+      inStock?: boolean;
+    }
+  ) => {
+    const finalName = String(item.title || item.mpn || 'Produto').trim();
+    const finalMpn = String(item.mpn || '').trim();
+    const finalPrice =
+      typeof overrides?.price === 'number'
+        ? overrides.price
+        : typeof item.price === 'number'
+          ? item.price
+          : 0;
+    const deptName = overrides?.departmentName || item.departmentName || plan?.departmentName || '';
+    const catName = overrides?.categoryName || item.categoryName || plan?.categoryName || '';
+    const deptId = item.departmentId || plan?.departmentId || '';
+    const catId = item.categoryId || plan?.categoryId || '';
+
+    return {
+      name: finalName,
+      slug: toProductSlug(`${finalMpn}-${finalName}`).slice(0, 80) || toProductSlug(finalName).slice(0, 80),
+      mpn: finalMpn,
+      sku: finalMpn,
+      manufacturer: String(item.manufacturer || item.planBrand || 'INCOMTEC').trim(),
+      description: String(item.description || '').trim(),
+      price: Math.round(finalPrice),
+      ...(typeof item.costPrice === 'number' ? { costPrice: Math.round(item.costPrice) } : {}),
+      ...(typeof item.costPriceUsd === 'number'
+        ? { costPriceUsd: Math.round(item.costPriceUsd) }
+        : {}),
+      currency: item.currency || 'BRL',
+      imageUrl: item.imageUrl || null,
+      datasheetUrl: item.datasheetUrl || null,
+      ...(deptId ? { departmentId: deptId } : {}),
+      ...(deptName ? { departmentName: deptName } : {}),
+      ...(catId ? { categoryId: catId } : {}),
+      ...(catName ? { categoryName: catName } : {}),
+      specs: overrides?.specs || (item.specs && typeof item.specs === 'object' ? item.specs : {}),
+      status: overrides?.status || 'published',
+      inStock: overrides?.inStock ?? false,
+      isActive: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
   };
 
   const handleClearSelection = () => {
@@ -191,7 +273,11 @@ export function BatchSkusDrawer({
   };
 
   const hasPendingFormEdits = Boolean(
-    priceIncreaseValue.trim() ||
+    actionMarkAnalyzed ||
+      actionSearchImages ||
+      actionGenerateImages ||
+      actionDeleteSelected ||
+      priceIncreaseValue.trim() ||
       bulkDepartment.trim() ||
       bulkCategory.trim() ||
       bulkSubcategory.trim() ||
@@ -203,7 +289,29 @@ export function BatchSkusDrawer({
   const handleBulkApplyAll = async () => {
     if (selectedSkus.length === 0) return;
     if (!hasPendingFormEdits) {
-      toast.error('Preencha ao menos um campo de edição em massa para executar.');
+      toast.error('Marque ou preencha ao menos uma ação de edição em massa para executar.');
+      return;
+    }
+
+    if (actionDeleteSelected) {
+      const confirmed = window.confirm(
+        `Remover ${selectedSkus.length} SKU(s) selecionado(s) da esteira de importação?`
+      );
+      if (!confirmed) return;
+      setBulkBusy(true);
+      try {
+        if (onBulkDeleteSkus) {
+          await onBulkDeleteSkus(selectedSkus);
+        } else {
+          for (const item of selectedSkus) {
+            await onDeleteSku(item);
+          }
+        }
+        setSelectedIds(new Set());
+        setActionDeleteSelected(false);
+      } finally {
+        setBulkBusy(false);
+      }
       return;
     }
 
@@ -221,31 +329,100 @@ export function BatchSkusDrawer({
       const now = Date.now();
       const appliedActions: string[] = [];
 
+      let existingProdMpns: Set<string> | null = null;
+      if (bulkStatus) {
+        const prodSnap = await getDocs(collection(db, 'products'));
+        existingProdMpns = new Set<string>();
+        prodSnap.forEach((d) => {
+          const m = String(d.get('mpn') || d.get('sku') || '').trim().toLowerCase();
+          if (m) existingProdMpns!.add(m);
+        });
+      }
+
+      let searchedImagesCount = 0;
+      let generatedImagesCount = 0;
+
       for (const item of selectedSkus) {
         const patch: Record<string, unknown> = {
           updatedAtMs: now,
           updatedAt: serverTimestamp(),
         };
 
+        let resolvedImageUrl = item.imageUrl;
+
+        if (actionSearchImages) {
+          try {
+            const res = await fetch('/api/catalogo/import-search', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                query: `${item.manufacturer || ''} ${item.mpn || item.title}`.trim(),
+                source: 'gemini',
+                engineMode: 'ai',
+              }),
+            });
+            if (res.ok) {
+              const data = (await res.json()) as {
+                candidates?: Array<{ imageUrl?: string }>;
+              };
+              const foundImg = data.candidates?.find((c) => Boolean(c.imageUrl))?.imageUrl;
+              if (foundImg) {
+                resolvedImageUrl = foundImg;
+                patch.imageUrl = foundImg;
+                searchedImagesCount += 1;
+              }
+            }
+          } catch {
+            // Segue com os demais SKUs
+          }
+        }
+
+        if (actionGenerateImages) {
+          try {
+            const res = await fetch('/api/midia/generate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                mediaKind: 'image',
+                provider: 'gemini',
+                prompt: `Studio product photo of industrial B2B component: ${item.manufacturer || ''} ${item.mpn || ''} ${item.title}, clean white background, high resolution, realistic`,
+                aspectRatio: '1:1',
+                aiContext: {
+                  entityType: 'product',
+                  entityName: item.title || item.mpn,
+                },
+              }),
+            });
+            if (res.ok) {
+              const data = (await res.json()) as { url?: string; imageUrl?: string };
+              const genUrl = data.url || data.imageUrl;
+              if (genUrl) {
+                resolvedImageUrl = genUrl;
+                patch.imageUrl = genUrl;
+                generatedImagesCount += 1;
+              }
+            }
+          } catch {
+            // Segue com os demais SKUs
+          }
+        }
+
+        let nextPriceValue = item.price;
         if (priceNum !== null) {
           const basePrice = typeof item.price === 'number' && item.price > 0 ? item.price : 0;
           const nextPrice =
             priceIncreaseType === 'percent'
-              ? Number((basePrice * (1 + priceNum / 100)).toFixed(2))
-              : Number((basePrice + priceNum).toFixed(2));
-          patch.price = Math.max(0, nextPrice);
+              ? Math.round(basePrice * (1 + priceNum / 100))
+              : Math.round(basePrice + priceNum);
+          nextPriceValue = Math.max(0, nextPrice);
+          patch.price = nextPriceValue;
         }
 
         if (bulkDepartment.trim()) patch.departmentName = bulkDepartment.trim();
         if (bulkCategory.trim()) patch.categoryName = bulkCategory.trim();
         if (bulkSubcategory.trim()) patch.planSubcategory = bulkSubcategory.trim();
 
-        if (bulkStatus) {
-          patch.status = bulkStatus;
-          patch.pipelineStage =
-            bulkStatus === 'published' || bulkStatus === 'available' ? 'published' : 'review';
-        }
-
+        let nextSpecsValue = item.specs;
         if ((addAttrKey.trim() && addAttrValue.trim()) || removeAttrKey.trim()) {
           const nextSpecs = { ...(item.specs || {}) };
           if (addAttrKey.trim() && addAttrValue.trim()) {
@@ -254,25 +431,65 @@ export function BatchSkusDrawer({
           if (removeAttrKey.trim()) {
             delete nextSpecs[removeAttrKey.trim()];
           }
+          nextSpecsValue = nextSpecs;
           patch.specs = nextSpecs;
+        }
+
+        if (actionMarkAnalyzed && !bulkStatus) {
+          patch.isAnalyzed = true;
+          patch.pipelineStage = 'review';
+        }
+
+        if (bulkStatus) {
+          patch.status = bulkStatus;
+          patch.isAnalyzed = true;
+          patch.pipelineStage = 'published';
+
+          const mpnNorm = String(item.mpn || '').trim().toLowerCase();
+          if (existingProdMpns && (!mpnNorm || !existingProdMpns.has(mpnNorm))) {
+            if (mpnNorm) existingProdMpns.add(mpnNorm);
+            const prodRef = await addDoc(
+              collection(db, 'products'),
+              buildOfficialProductPayload(
+                { ...item, imageUrl: resolvedImageUrl },
+                {
+                  price: nextPriceValue,
+                  departmentName: bulkDepartment.trim() || item.departmentName,
+                  categoryName: bulkCategory.trim() || item.categoryName,
+                  specs: nextSpecsValue,
+                  status: bulkStatus === 'quote_only' ? 'quote_only' : 'published',
+                  inStock: bulkStatus === 'available',
+                }
+              )
+            );
+            patch.publishedProductId = prodRef.id;
+          }
         }
 
         batch.update(doc(db, 'import_pipeline', item.id), patch);
       }
 
       await batch.commit();
+      if (bulkStatus || actionMarkAnalyzed) setSelectedIds(new Set());
 
+      if (actionSearchImages) appliedActions.push(`pesquisa de imagens (${searchedImagesCount})`);
+      if (actionGenerateImages) appliedActions.push(`geração de imagens (${generatedImagesCount})`);
+      if (actionMarkAnalyzed) appliedActions.push('marcado como analisado');
       if (priceNum !== null) appliedActions.push('preço');
       if (bulkDepartment.trim() || bulkCategory.trim() || bulkSubcategory.trim()) {
         appliedActions.push('taxonomia');
       }
-      if (bulkStatus) appliedActions.push('status');
+      if (bulkStatus) appliedActions.push('status e envio p/ Produtos');
       if (addAttrKey.trim() && addAttrValue.trim()) appliedActions.push('atributo adicionado');
       if (removeAttrKey.trim()) appliedActions.push('atributo removido');
 
       toast.success(
         `Edição em massa aplicada (${appliedActions.join(', ')}) em ${selectedSkus.length} SKU(s).`
       );
+      setActionMarkAnalyzed(false);
+      setActionSearchImages(false);
+      setActionGenerateImages(false);
+      setActionDeleteSelected(false);
       setPriceIncreaseValue('');
       setBulkDepartment('');
       setBulkCategory('');
@@ -531,59 +748,81 @@ export function BatchSkusDrawer({
                     </span>
                   </div>
 
-                  {/* Ações Rápidas & Imagens (Padrão Único de Cor) */}
+                  {/* Ações Checáveis (Executadas ao clicar em Executar Edição em Massa) */}
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={bulkBusy || selectedSkus.length === 0}
-                      onClick={() => handleBulkAnalyze(true)}
-                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-zinc-200 transition hover:border-[#9b111e]/60 hover:text-white disabled:opacity-40"
+                      disabled={bulkBusy}
+                      onClick={() => setActionMarkAnalyzed((v) => !v)}
+                      className={cn(
+                        'cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-bold transition disabled:opacity-40',
+                        actionMarkAnalyzed
+                          ? 'border-[#9b111e] bg-[#9b111e]/15 text-white'
+                          : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-[#9b111e]/60 hover:text-white'
+                      )}
                     >
-                      {bulkBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      {actionMarkAnalyzed ? (
+                        <CheckSquare className="h-3.5 w-3.5 text-[#9b111e]" />
                       ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <Square className="h-3.5 w-3.5 text-zinc-400" />
                       )}
                       <span>Marcar como Analisado</span>
                     </button>
 
                     <button
                       type="button"
-                      disabled={bulkBusy || selectedSkus.length === 0}
-                      onClick={() => handleBulkAnalyze(false)}
-                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-zinc-200 transition hover:border-[#9b111e]/60 hover:text-white disabled:opacity-40"
+                      disabled={bulkBusy}
+                      onClick={() => setActionSearchImages((v) => !v)}
+                      className={cn(
+                        'cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-bold transition disabled:opacity-40',
+                        actionSearchImages
+                          ? 'border-[#9b111e] bg-[#9b111e]/15 text-white'
+                          : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-[#9b111e]/60 hover:text-white'
+                      )}
                     >
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>Voltar para Pendente</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={bulkBusy || selectedSkus.length === 0}
-                      onClick={handleBulkSearchImages}
-                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-zinc-200 transition hover:border-[#9b111e]/60 hover:text-white disabled:opacity-40"
-                    >
-                      <Search className="h-3.5 w-3.5" />
+                      {actionSearchImages ? (
+                        <CheckSquare className="h-3.5 w-3.5 text-[#9b111e]" />
+                      ) : (
+                        <Square className="h-3.5 w-3.5 text-zinc-400" />
+                      )}
                       <span>Pesquisar Imagens em Massa</span>
                     </button>
 
                     <button
                       type="button"
-                      disabled={bulkBusy || selectedSkus.length === 0}
-                      onClick={handleBulkGenerateImages}
-                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-zinc-200 transition hover:border-[#9b111e]/60 hover:text-white disabled:opacity-40"
+                      disabled={bulkBusy}
+                      onClick={() => setActionGenerateImages((v) => !v)}
+                      className={cn(
+                        'cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-bold transition disabled:opacity-40',
+                        actionGenerateImages
+                          ? 'border-[#9b111e] bg-[#9b111e]/15 text-white'
+                          : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-[#9b111e]/60 hover:text-white'
+                      )}
                     >
-                      <Wand2 className="h-3.5 w-3.5" />
+                      {actionGenerateImages ? (
+                        <CheckSquare className="h-3.5 w-3.5 text-[#9b111e]" />
+                      ) : (
+                        <Square className="h-3.5 w-3.5 text-zinc-400" />
+                      )}
                       <span>Gerar Imagens em Massa</span>
                     </button>
 
                     <button
                       type="button"
-                      disabled={bulkBusy || selectedSkus.length === 0}
-                      onClick={handleBulkDelete}
-                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-zinc-200 transition hover:border-[#9b111e]/60 hover:text-white disabled:opacity-40"
+                      disabled={bulkBusy}
+                      onClick={() => setActionDeleteSelected((v) => !v)}
+                      className={cn(
+                        'cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-bold transition disabled:opacity-40',
+                        actionDeleteSelected
+                          ? 'border-[#9b111e] bg-[#9b111e]/15 text-white'
+                          : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-[#9b111e]/60 hover:text-white'
+                      )}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      {actionDeleteSelected ? (
+                        <CheckSquare className="h-3.5 w-3.5 text-[#9b111e]" />
+                      ) : (
+                        <Square className="h-3.5 w-3.5 text-zinc-400" />
+                      )}
                       <span>Excluir Selecionados</span>
                     </button>
                   </div>
@@ -674,16 +913,15 @@ export function BatchSkusDrawer({
                         value={bulkStatus}
                         onChange={(e) =>
                           setBulkStatus(
-                            e.target.value as '' | 'draft' | 'quote_only' | 'published' | 'available'
+                            e.target.value as '' | 'quote_only' | 'published' | 'available'
                           )
                         }
                         className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-[11px] text-zinc-200 outline-none focus:border-[#9b111e]"
                       >
                         <option value="">Manter atual</option>
-                        <option value="draft">Rascunho</option>
-                        <option value="quote_only">Sob Consulta</option>
-                        <option value="published">Publicado</option>
-                        <option value="available">Disponível</option>
+                        <option value="quote_only">Sob Consulta (Salvar Produto)</option>
+                        <option value="published">Publicado (Salvar Produto)</option>
+                        <option value="available">Disponível (Salvar Produto)</option>
                       </select>
                     </div>
 
@@ -759,6 +997,7 @@ export function BatchSkusDrawer({
             <div className="space-y-2.5">
               {filteredSkus.map((sku) => {
                 const isBusy = busySkuId === sku.id;
+                const isLocked = isLockedPipelineItem(sku);
                 const specsEntries = Object.entries(sku.specs || {});
                 const isSpecsOpen = expandedSpecsId === sku.id;
 
@@ -767,17 +1006,31 @@ export function BatchSkusDrawer({
                     key={sku.id}
                     className={cn(
                       'rounded-xl border bg-zinc-950 p-3.5 transition',
-                      selectedIds.has(sku.id)
-                        ? 'border-[#9b111e]/70 bg-[#9b111e]/5'
-                        : 'border-zinc-800 hover:border-zinc-700'
+                      isLocked
+                        ? 'border-zinc-800/60 opacity-60'
+                        : selectedIds.has(sku.id)
+                          ? 'border-[#9b111e]/70 bg-[#9b111e]/5'
+                          : 'border-zinc-800 hover:border-zinc-700'
                     )}
                   >
                     <div className="flex items-start gap-3">
                       <button
                         type="button"
-                        onClick={() => toggleSelectId(sku.id)}
-                        title={selectedIds.has(sku.id) ? 'Desmarcar SKU' : 'Selecionar SKU para edição em massa'}
-                        className="cursor-pointer mt-1 shrink-0 text-zinc-400 hover:text-white"
+                        disabled={isLocked}
+                        onClick={() => !isLocked && toggleSelectId(sku.id)}
+                        title={
+                          isLocked
+                            ? 'Produto já aprovado/enviado para /produtos (não editável aqui)'
+                            : selectedIds.has(sku.id)
+                              ? 'Desmarcar SKU'
+                              : 'Selecionar SKU para edição em massa'
+                        }
+                        className={cn(
+                          'mt-1 shrink-0 text-zinc-400',
+                          isLocked
+                            ? 'cursor-not-allowed opacity-35'
+                            : 'cursor-pointer hover:text-white'
+                        )}
                       >
                         {selectedIds.has(sku.id) ? (
                           <CheckSquare className="h-4 w-4 text-[#9b111e]" />
@@ -853,11 +1106,11 @@ export function BatchSkusDrawer({
                                     ? formatCurrency(sku.priceUsd * 6.0)
                                     : '—'}
                               </span>
-                              {(sku.costPriceUsd || sku.priceUsd) ? (
-                                <span className="text-[10px] text-zinc-400">
-                                  (US$ {Number(sku.costPriceUsd || sku.priceUsd).toFixed(2)})
-                                </span>
-                              ) : null}
+                                {(sku.costPriceUsd || sku.priceUsd) ? (
+                                  <span className="text-[10px] text-zinc-400">
+                                    (US$ {Math.round(Number(sku.costPriceUsd || sku.priceUsd))})
+                                  </span>
+                                ) : null}
                             </div>
                           </div>
 
@@ -875,26 +1128,29 @@ export function BatchSkusDrawer({
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
                           <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => handleToggle(sku)}
-                              className={cn(
-                                'cursor-pointer inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition disabled:opacity-50',
-                                sku.isAnalyzed
-                                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
-                                  : 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20'
-                              )}
-                            >
-                              {isBusy ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : sku.isAnalyzed ? (
+                            {isLocked ? (
+                              <Link
+                                href="/produtos"
+                                className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-[10px] font-bold text-zinc-300 hover:border-[#9b111e]/50 hover:text-white"
+                              >
                                 <CheckCircle2 className="h-3 w-3" />
-                              ) : (
-                                <Clock className="h-3 w-3" />
-                              )}
-                              <span>{sku.isAnalyzed ? 'Analisado' : 'Rascunho Pendente'}</span>
-                            </button>
+                                <span>Enviado p/ Produtos · Editar lá</span>
+                              </Link>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleToggle(sku)}
+                                className="cursor-pointer inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-50"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Clock className="h-3 w-3" />
+                                )}
+                                <span>Rascunho Pendente</span>
+                              </button>
+                            )}
 
                             {specsEntries.length > 0 && (
                               <button

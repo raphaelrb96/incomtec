@@ -229,8 +229,8 @@ export function mapMouserRowToProductPayload(
   const priceUsd = parseMouserUsdPrice(priceRaw);
   const usdRate = options.usdToBrlRate > 0 ? options.usdToBrlRate : 5.8;
   const markupFactor = 1 + (Number.isFinite(options.markupPercent) ? options.markupPercent : 0) / 100;
-  const unitCostBrl = Number((priceUsd * usdRate).toFixed(2));
-  const basePriceBrl = Number((unitCostBrl * markupFactor).toFixed(2));
+  const unitCostBrl = Math.round(priceUsd * usdRate);
+  const basePriceBrl = Math.round(unitCostBrl * markupFactor);
 
   const specifications: NormalizedSpec[] = [];
   const filterableSpecs: Record<string, string> = {};

@@ -9,5 +9,7 @@ export function formatCurrency(value: number, currency: 'BRL' | 'USD' = 'BRL'): 
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency,
-  }).format(value);
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(value));
 }

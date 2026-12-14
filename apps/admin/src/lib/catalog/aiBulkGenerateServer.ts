@@ -371,21 +371,21 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
     const validatedProducts = products.map((p, idx) => {
       const rawUsd =
         typeof p.costPriceUsd === 'number' && p.costPriceUsd > 0
-          ? p.costPriceUsd
+          ? Math.round(p.costPriceUsd)
           : typeof p.priceUsd === 'number' && p.priceUsd > 0
-            ? p.priceUsd
+            ? Math.round(p.priceUsd)
             : undefined;
       let rawCostBrl =
         typeof p.costPrice === 'number' && p.costPrice > 0
-          ? p.costPrice
+          ? Math.round(p.costPrice)
           : rawUsd
-            ? Number((rawUsd * 6.0).toFixed(2))
+            ? Math.round(rawUsd * 6.0)
             : undefined;
       let rawSaleBrl =
         typeof p.price === 'number' && p.price > 0
-          ? p.price
+          ? Math.round(p.price)
           : rawCostBrl
-            ? Number((rawCostBrl * 1.35).toFixed(2))
+            ? Math.round(rawCostBrl * 1.35)
             : undefined;
 
       // Garantia matemática: preço de venda nunca pode ser menor ou igual ao preço de custo
@@ -397,7 +397,7 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
           [rawCostBrl, rawSaleBrl] = [rawSaleBrl, rawCostBrl];
         }
         if (rawSaleBrl <= rawCostBrl) {
-          rawSaleBrl = Number((rawCostBrl * 1.35).toFixed(2));
+          rawSaleBrl = Math.max(rawCostBrl + 1, Math.round(rawCostBrl * 1.35));
         }
       }
       const cleanSpecs: Record<string, string> = {};
@@ -411,10 +411,10 @@ Retorne EXCLUSIVAMENTE um objeto JSON puro e válido (sem markdown \`\`\`json, s
       return {
         ...p,
         ...(rawUsd !== undefined
-          ? { costPriceUsd: Number(rawUsd.toFixed(2)), priceUsd: Number(rawUsd.toFixed(2)) }
+          ? { costPriceUsd: Math.round(rawUsd), priceUsd: Math.round(rawUsd) }
           : {}),
-        ...(rawCostBrl !== undefined ? { costPrice: Number(rawCostBrl.toFixed(2)) } : {}),
-        ...(rawSaleBrl !== undefined ? { price: Number(rawSaleBrl.toFixed(2)) } : {}),
+        ...(rawCostBrl !== undefined ? { costPrice: Math.round(rawCostBrl) } : {}),
+        ...(rawSaleBrl !== undefined ? { price: Math.round(rawSaleBrl) } : {}),
         specs: cleanSpecs,
         imageUrl: productChecks[idx] || (requireRealImage ? undefined : resolvedFallback),
         isFallbackImage: !productChecks[idx],

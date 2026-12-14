@@ -747,8 +747,10 @@ function CatalogoImportacaoContent() {
 
         const nextPrice =
           typeof item.price === 'number' && markup !== 0
-            ? Number((item.price * (1 + markup / 100)).toFixed(2))
-            : item.price ?? null;
+            ? Math.round(item.price * (1 + markup / 100))
+            : item.price !== undefined && item.price !== null
+              ? Math.round(item.price)
+              : null;
 
         // Regra de negócio: só produto com preço de custo e de venda pode ir para loja oficial / disponível
         const wantsStorefront = bulkStatus === 'published' || bulkStatus === 'available';
@@ -1172,17 +1174,17 @@ function CatalogoImportacaoContent() {
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                 {item.costPrice ? (
                   <span className="text-zinc-400">
-                    Custo: R$ {Number(item.costPrice).toFixed(2)}
+                    Custo: R$ {Math.round(Number(item.costPrice)).toLocaleString('pt-BR')}
                   </span>
                 ) : null}
                 {item.price ? (
                   <span className="font-bold text-emerald-400">
-                    Venda: R$ {Number(item.price).toFixed(2)}
+                    Venda: R$ {Math.round(Number(item.price)).toLocaleString('pt-BR')}
                   </span>
                 ) : null}
                 {(item.costPriceUsd || item.priceUsd) ? (
                   <span className="text-zinc-500">
-                    (US$ {Number(item.costPriceUsd || item.priceUsd).toFixed(2)})
+                    (US$ {Math.round(Number(item.costPriceUsd || item.priceUsd)).toLocaleString('pt-BR')})
                   </span>
                 ) : null}
               </div>
@@ -2645,12 +2647,12 @@ function CatalogoImportacaoContent() {
                 <div className="flex flex-wrap items-center gap-3 font-mono text-xs pt-1">
                   {viewingItem.price ? (
                     <span className="font-bold text-emerald-400">
-                      R$ {Number(viewingItem.price).toFixed(2)}
+                      R$ {Math.round(Number(viewingItem.price)).toLocaleString('pt-BR')}
                     </span>
                   ) : null}
                   {viewingItem.priceUsd ? (
                     <span className="text-zinc-400">
-                      US$ {Number(viewingItem.priceUsd).toFixed(2)}
+                      US$ {Math.round(Number(viewingItem.priceUsd)).toLocaleString('pt-BR')}
                     </span>
                   ) : null}
                   {viewingItem.datasheetUrl && (
