@@ -20,6 +20,10 @@ import {
   getRealTaxonomy,
   type RealDepartmentItem,
 } from '@/lib/firestore/catalogService';
+import {
+  getClientGlobalLedger,
+  type ClientGlobalLedger,
+} from '@/lib/firestore/ledgerClient';
 import type { HeroOfferSlide } from '@/types/cms/siteConfig';
 
 const SLIDE_DURATION_MS = 4800;
@@ -31,6 +35,7 @@ export function DynamicHero() {
   const [offerSlides, setOfferSlides] = useState<HeroOfferSlide[]>([]);
   const [departments, setDepartments] = useState<RealDepartmentItem[]>([]);
   const [totalCategories, setTotalCategories] = useState<number>(0);
+  const [globalLedger, setGlobalLedger] = useState<ClientGlobalLedger | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
 
@@ -58,6 +63,8 @@ export function DynamicHero() {
         );
       }
     });
+
+    getClientGlobalLedger().then(setGlobalLedger);
 
     getRealTaxonomy().then(({ departments: depts, categories: cats }) => {
       const sortedForHero = [...depts].sort((a, b) => {
@@ -121,12 +128,37 @@ export function DynamicHero() {
   const activeDept = heroDepartments[activeIndex] ?? heroDepartments[0];
   const activeOffer = offerSlides[activeIndex] ?? offerSlides[0];
 
+  const ledgerCatalog = globalLedger?.catalog;
+  const displayDepartmentsCount =
+    ledgerCatalog?.departmentsTotal ?? departments.length;
+  const displayCategoriesCount =
+    ledgerCatalog
+      ? Number(ledgerCatalog.categoriesTotal ?? 0) +
+        Number(ledgerCatalog.subcategoriesTotal ?? 0)
+      : totalCategories;
+  const displayProductsCount = Number(ledgerCatalog?.productsTotal ?? 0);
+
   const metricsToDisplay = hero.metrics.map((m, idx) => {
-    if (idx === 0 && departments.length > 0 && m.label.toLowerCase().includes('estoque')) {
-      return { value: `${departments.length}`, label: 'Departamentos', valueColor: m.valueColor };
+    if (idx === 0 && displayDepartmentsCount > 0) {
+      return {
+        value: displayDepartmentsCount.toLocaleString('pt-BR'),
+        label: 'Departamentos',
+        valueColor: m.valueColor,
+      };
     }
-    if (idx === 1 && totalCategories > 0 && m.label.toLowerCase().includes('marcas')) {
-      return { value: `${totalCategories}+`, label: 'Categorias', valueColor: m.valueColor };
+    if (idx === 1 && displayCategoriesCount > 0) {
+      return {
+        value: displayCategoriesCount.toLocaleString('pt-BR'),
+        label: 'Categorias',
+        valueColor: m.valueColor,
+      };
+    }
+    if (idx === 2) {
+      return {
+        value: displayProductsCount.toLocaleString('pt-BR'),
+        label: 'Produtos',
+        valueColor: m.valueColor,
+      };
     }
     return m;
   });
