@@ -73,3 +73,32 @@ export async function dispatchNextQueueStep(params: {
     new Promise<void>((resolve) => setTimeout(resolve, 1500)),
   ]);
 }
+
+export async function dispatchSignedQueueStep(params: {
+  origin: string;
+  path: string;
+  resourceId: string;
+  runId: string;
+  payload: Record<string, unknown>;
+}): Promise<void> {
+  const { origin, path, resourceId, runId, payload } = params;
+  const token = createQueueStepToken(resourceId, runId);
+  const url = `${origin}${path}`;
+
+  const reqPromise = fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-queue-token': token,
+    },
+    body: JSON.stringify(payload),
+  }).catch((err) => {
+    console.error(`[queue-step] Falha ao encadear ${path}:`, err);
+  });
+
+  // Aguarda breve handshake (até 1.5s) para garantir despacho em Cloud Run / App Hosting
+  await Promise.race([
+    reqPromise,
+    new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+  ]);
+}

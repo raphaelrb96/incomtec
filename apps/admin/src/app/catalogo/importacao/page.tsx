@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AdminShell } from '@/components/AdminShell';
+import { useAuth } from '@/contexts/AuthContext';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { SpreadsheetImportDrawer } from '@/components/catalog/SpreadsheetImportDrawer';
@@ -182,6 +183,7 @@ function toSlug(val: string): string {
 }
 
 function CatalogoImportacaoContent() {
+  const { firebaseUser } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawViewParam = searchParams.get('view');
@@ -231,6 +233,29 @@ function CatalogoImportacaoContent() {
   const [autoDepartmentId, setAutoDepartmentId] = useState('');
   const [autoCategoryId, setAutoCategoryId] = useState('');
   const [autoGenerating, setAutoGenerating] = useState(false);
+  const [planQueueItems, setPlanQueueItems] = useState<
+    Array<{
+      id: string;
+      queueGroupId: string;
+      departmentId: string;
+      departmentName: string;
+      categoryId: string;
+      categoryName: string;
+      model: string;
+      refinementPrompt?: string;
+      status: 'queued' | 'running' | 'completed' | 'error' | 'paused';
+      planId?: string;
+      summary?: {
+        totalBrands?: number;
+        totalSubcategories?: number;
+        totalSubcollections?: number;
+        totalBatches?: number;
+      };
+      errorMessage?: string;
+      createdAtMs?: number;
+      finishedAtMs?: number;
+    }>
+  >([]);
   const [csvImporting, setCsvImporting] = useState(false);
   const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [csvFile, setCsvFile] = useState<File | null>(null);
@@ -439,11 +464,46 @@ function CatalogoImportacaoContent() {
       .catch(() => setEnabledAiProviders([]))
       .finally(() => setIntegrationsLoaded(true));
 
-  return () => {
+    const unsubPlanQueues = onSnapshot(collection(db, 'ai_plan_queue_items'), (snap) => {
+      const list = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as {
+          queueGroupId: string;
+          departmentId: string;
+          departmentName: string;
+          categoryId: string;
+          categoryName: string;
+          model: string;
+          refinementPrompt?: string;
+          status: 'queued' | 'running' | 'completed' | 'error' | 'paused';
+          planId?: string;
+          summary?: {
+            totalBrands?: number;
+            totalSubcategories?: number;
+            totalSubcollections?: number;
+            totalBatches?: number;
+          };
+          errorMessage?: string;
+          createdAtMs?: number;
+          finishedAtMs?: number;
+        }),
+      }));
+      const rank = (s: string) =>
+        s === 'running' ? 0 : s === 'queued' ? 1 : s === 'paused' ? 2 : s === 'error' ? 3 : 4;
+      list.sort((a, b) => {
+        const diff = rank(a.status) - rank(b.status);
+        if (diff !== 0) return diff;
+        return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+      });
+      setPlanQueueItems(list);
+    });
+
+    return () => {
       unsubCat();
       unsubPipeline();
       unsubProducts();
       unsubLedger();
+      unsubPlanQueues();
     };
   }, []);
 
@@ -460,13 +520,24 @@ function CatalogoImportacaoContent() {
     return FALLBACK_AI_MODELS[prov] || FALLBACK_AI_MODELS.gemini;
   }, [engineMode, source, catalogAiModels]);
 
+  const lastModelProviderRef = React.useRef<string>('');
+
   useEffect(() => {
     if (engineMode !== 'ai' || activeModelOptions.length === 0) return;
     const prov = source as AiSource;
     const preferred = defaultAiModels[prov];
-    if (preferred && activeModelOptions.some((m) => m.value === preferred)) {
-      setAiModel(preferred);
-    } else if (!activeModelOptions.some((m) => m.value === aiModel)) {
+    const providerKey = `${prov}:${preferred || ''}`;
+    const isCurrentValid = activeModelOptions.some((m) => m.value === aiModel);
+
+    if (lastModelProviderRef.current !== providerKey) {
+      lastModelProviderRef.current = providerKey;
+      if (preferred && activeModelOptions.some((m) => m.value === preferred)) {
+        setAiModel(preferred);
+        return;
+      }
+    }
+
+    if (!isCurrentValid) {
       setAiModel(activeModelOptions[0].value);
     }
   }, [engineMode, source, activeModelOptions, defaultAiModels, aiModel]);
@@ -656,6 +727,34 @@ function CatalogoImportacaoContent() {
     }
   };
 
+  const handlePlanQueueAction = async (payload: {
+    itemId?: string;
+    queueGroupId?: string;
+    action: 'pause' | 'resume' | 'retry' | 'dismiss' | 'clear_finished';
+  }) => {
+    try {
+      const token = firebaseUser ? await firebaseUser.getIdToken() : null;
+      if (!token) {
+        toast.error('Sessão expirada. Faça login novamente.');
+        return;
+      }
+      const res = await fetch('/api/catalogo/ai-plan-department-queue', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(d.error || 'Falha ao atualizar item da fila.');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao atualizar fila.');
+    }
+  };
+
   const handleCreateCategoryPlan = async () => {
     const cat = autoCategoryId ? categories.find((c) => c.id === autoCategoryId) : undefined;
     const dept = autoDepartmentId
@@ -664,52 +763,61 @@ function CatalogoImportacaoContent() {
         ? { id: cat.departmentId, name: cat.departmentName }
         : undefined;
 
-    if (!cat && !dept && !query.trim()) {
-      toast.error('Selecione um departamento/categoria ou descreva o recorte que deseja planejar.');
+    if (!dept) {
+      toast.error('Selecione um departamento para iniciar o planejamento.');
       return;
     }
 
-    const targetDeptId = cat?.departmentId || dept?.id || '';
-    const targetDeptName = cat?.departmentName || dept?.name || 'Geral';
-    const targetCatId = cat?.id || '';
-    const targetCatName = cat?.name || (dept ? dept.name : query.trim());
+    const token = firebaseUser ? await firebaseUser.getIdToken() : null;
+    if (!token) {
+      toast.error('Sessão expirada. Faça login novamente para iniciar o planejamento.');
+      return;
+    }
 
     setAutoGenerating(true);
     setWarnings([]);
     try {
-      const res = await fetch('/api/catalogo/ai-plan-category', {
+      const deptCats = cat
+        ? [{ id: cat.id, name: cat.name }]
+        : categories
+            .filter((c) => c.departmentId === dept.id)
+            .map((c) => ({ id: c.id, name: c.name }));
+
+      const qRes = await fetch('/api/catalogo/ai-plan-department-queue', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
-          departmentId: targetDeptId,
-          departmentName: targetDeptName,
-          categoryId: targetCatId,
-          categoryName: targetCatName,
-          refinementPrompt: query.trim(),
+          departmentId: dept.id,
+          departmentName: dept.name,
+          ...(cat ? { categoryId: cat.id, categoryName: cat.name } : {}),
           model: aiModel,
-          persist: true,
-          // autoStrategicFill desativado na geração do planejamento
-          autoStrategicFill: false,
+          refinementPrompt: query.trim(),
+          categories: deptCats,
+          skipExisting: !cat,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro ao criar planejamento granular com IA');
+      const qData = (await qRes.json()) as {
+        error?: string;
+        totalCount?: number;
+        skippedCount?: number;
+      };
+      if (!qRes.ok) {
+        throw new Error(qData.error || 'Erro ao iniciar fila de planejamento no servidor');
+      }
 
-      const strategicCount = Number(data.strategicFill?.createdCount) || 0;
-      const strategicSubcolls = Array.isArray(data.strategicFill?.fittedSubcollections)
-        ? data.strategicFill.fittedSubcollections.length
-        : 0;
+      const queuedCount = Number(qData.totalCount) || 1;
+      const skipped = Number(qData.skippedCount) || 0;
       toast.success(
-        strategicCount > 0
-          ? `Planejamento criado + ${strategicCount} best sellers já encaixados em ${strategicSubcolls} subcoleção(ões)!`
-          : `Planejamento criado: ${data.plan?.totalSubcategories ?? 0} subcategorias, ${data.plan?.totalSubcollections ?? 0} subcoleções e ${data.plan?.totalBatches ?? 0} lotes!`
+        cat
+          ? `Planejamento de "${cat.name}" colocado em fila no servidor!`
+          : `Fila criada no servidor: ${queuedCount} categoria(s) em execução${
+              skipped > 0 ? ` (${skipped} já planejada(s) pulada(s))` : ''
+            }.`
       );
       setQuery('');
-      router.push(
-        data.id
-          ? `/catalogo/importacao/lotes/${encodeURIComponent(data.id)}`
-          : '/catalogo/importacao/lotes'
-      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao planejar categoria com IA';
       setWarnings([msg]);
@@ -1592,6 +1700,12 @@ function CatalogoImportacaoContent() {
                         sectionLabel="Departamentos"
                         onChange={(deptId) => {
                           setAutoDepartmentId(deptId);
+                          if (deptId && !autoSectionType) {
+                            const foundDept = departments.find((d) => d.id === deptId);
+                            if (foundDept?.sectionType) {
+                              setAutoSectionType(foundDept.sectionType);
+                            }
+                          }
                           if (deptId && autoCategoryId) {
                             const match = categories.find((c) => c.id === autoCategoryId);
                             if (match && match.departmentId !== deptId) {
@@ -1722,15 +1836,14 @@ function CatalogoImportacaoContent() {
                       loading ||
                       autoGenerating ||
                       (engineMode === 'ai' &&
-                        (activeAiOptions.length === 0 ||
-                          !autoSectionType ||
-                          !autoDepartmentId ||
-                          !autoCategoryId))
+                        (activeAiOptions.length === 0 || !autoDepartmentId))
                     }
                     title={
-                      engineMode === 'ai' && (!autoSectionType || !autoDepartmentId || !autoCategoryId)
-                        ? 'Selecione Seção, Departamento e Categoria para iniciar o planejamento'
-                        : undefined
+                      engineMode === 'ai' && !autoDepartmentId
+                        ? 'Selecione um Departamento para iniciar o planejamento'
+                        : !autoCategoryId
+                          ? 'Cria múltiplos planejamentos em fila no servidor (1 por categoria do departamento)'
+                          : 'Cria um planejamento para esta categoria na fila do servidor'
                     }
                     className="flex items-center justify-center gap-2 px-5 h-[42px] rounded-xl bg-[#9b111e] hover:bg-[#7d0d18] text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                   >
@@ -1743,15 +1856,232 @@ function CatalogoImportacaoContent() {
                     )}
                     {engineMode === 'ai'
                       ? autoGenerating
-                        ? autoStrategicFill
-                          ? 'Planejando + Best Sellers...'
-                          : 'Planejando...'
-                        : 'Iniciar Planejamento'
+                        ? 'Iniciando...'
+                        : !autoCategoryId
+                          ? 'Iniciar Fila de Planejamento'
+                          : 'Iniciar Planejamento'
                       : 'Buscar'}
                   </button>
                 </div>
               </div>
             </form>
+
+            {/* Cards Detalhados da Fila de Planejamentos (1 Documento por Departamento + Categoria) */}
+            {planQueueItems.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <Sparkles className="w-4 h-4 text-[#9b111e]" />
+                    <span className="font-bold text-white">
+                      Planejamentos em Fila ({planQueueItems.length})
+                    </span>
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold text-zinc-300 tabular-nums">
+                      Executando: {planQueueItems.filter((i) => i.status === 'running').length}
+                    </span>
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold text-zinc-300 tabular-nums">
+                      Em Fila: {planQueueItems.filter((i) => i.status === 'queued').length}
+                    </span>
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 tabular-nums">
+                      Concluídos: {planQueueItems.filter((i) => i.status === 'completed').length}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href="/catalogo/importacao/lotes"
+                      className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-[#9b111e]/50 hover:text-white transition"
+                    >
+                      Ver Trabalhos em Lote
+                    </Link>
+                    {planQueueItems.some(
+                      (i) => i.status === 'completed' || i.status === 'error' || i.status === 'paused'
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => handlePlanQueueAction({ action: 'clear_finished' })}
+                        className="cursor-pointer rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-zinc-400 hover:text-white transition"
+                      >
+                        Limpar Finalizados
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {planQueueItems.map((item) => {
+                    const isRunningItem = item.status === 'running';
+                    const isQueuedItem = item.status === 'queued';
+                    const isCompletedItem = item.status === 'completed';
+                    const isPausedItem = item.status === 'paused';
+                    const isErrorItem = item.status === 'error';
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          'rounded-2xl border p-4 space-y-3 transition',
+                          isRunningItem
+                            ? 'border-[#9b111e]/60 bg-[#9b111e]/10'
+                            : isCompletedItem
+                              ? 'border-emerald-500/30 bg-zinc-950'
+                              : isErrorItem
+                                ? 'border-rose-500/35 bg-rose-950/15'
+                                : 'border-zinc-800 bg-zinc-950'
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300">
+                                {item.departmentName}
+                              </span>
+                              <span className="rounded-md border border-zinc-800 bg-zinc-900/70 px-2 py-0.5 text-[10px] font-mono text-zinc-400">
+                                {item.model}
+                              </span>
+                            </div>
+                            <h3 className="text-sm font-extrabold text-white truncate">
+                              {item.categoryName}
+                            </h3>
+                          </div>
+
+                          <span
+                            className={cn(
+                              'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider',
+                              isRunningItem
+                                ? 'border-[#9b111e] bg-[#9b111e] text-white'
+                                : isQueuedItem
+                                  ? 'border-amber-500/35 bg-amber-500/15 text-amber-300'
+                                  : isCompletedItem
+                                    ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                                    : isPausedItem
+                                      ? 'border-zinc-700 bg-zinc-900 text-zinc-300'
+                                      : 'border-rose-500/35 bg-rose-500/15 text-rose-300'
+                            )}
+                          >
+                            {isRunningItem && <Loader2 className="w-3 h-3 animate-spin" />}
+                            {isQueuedItem && <Clock className="w-3 h-3" />}
+                            {isCompletedItem && <CheckCircle2 className="w-3 h-3" />}
+                            {isErrorItem && <AlertCircle className="w-3 h-3" />}
+                            <span>
+                              {isRunningItem
+                                ? 'Planejando...'
+                                : isQueuedItem
+                                  ? 'Em Fila'
+                                  : isCompletedItem
+                                    ? 'Concluído'
+                                    : isPausedItem
+                                      ? 'Pausado'
+                                      : 'Erro'}
+                            </span>
+                          </span>
+                        </div>
+
+                        {item.refinementPrompt && (
+                          <p className="text-[11px] text-zinc-400 line-clamp-1">
+                            Refinamento: <span className="text-zinc-300">{item.refinementPrompt}</span>
+                          </p>
+                        )}
+
+                        {isRunningItem && (
+                          <p className="text-[11px] text-zinc-300">
+                            Executando no servidor: mapeando marcas pai, subcategorias e subcoleções. Você pode recarregar a página sem perder o processo.
+                          </p>
+                        )}
+
+                        {isQueuedItem && (
+                          <p className="text-[11px] text-zinc-400">
+                            Pendente de execução automática na fila do servidor.
+                          </p>
+                        )}
+
+                        {isCompletedItem && (
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-300">
+                            <span className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1">
+                              <strong className="text-white">{item.summary?.totalBrands ?? 0}</strong> marcas
+                            </span>
+                            <span className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1">
+                              <strong className="text-white">{item.summary?.totalSubcategories ?? 0}</strong> subcategorias
+                            </span>
+                            <span className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1">
+                              <strong className="text-white">{item.summary?.totalBatches ?? 0}</strong> lotes
+                            </span>
+                          </div>
+                        )}
+
+                        {isErrorItem && item.errorMessage && (
+                          <p className="text-[11px] text-rose-300 line-clamp-2">
+                            {item.errorMessage}
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-800/80 pt-2.5">
+                          {isCompletedItem && item.planId && (
+                            <Link
+                              href={`/catalogo/importacao/lotes/${encodeURIComponent(item.planId)}`}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#9b111e] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#7d0d18] transition"
+                            >
+                              <FolderTree className="w-3.5 h-3.5" />
+                              <span>Abrir Trabalho em Lote</span>
+                            </Link>
+                          )}
+
+                          {isQueuedItem && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePlanQueueAction({ itemId: item.id, action: 'pause' })
+                              }
+                              className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:text-white"
+                            >
+                              Pausar
+                            </button>
+                          )}
+
+                          {isPausedItem && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePlanQueueAction({
+                                  queueGroupId: item.queueGroupId,
+                                  action: 'resume',
+                                })
+                              }
+                              className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:border-[#9b111e]/60"
+                            >
+                              Retomar Fila
+                            </button>
+                          )}
+
+                          {isErrorItem && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePlanQueueAction({ itemId: item.id, action: 'retry' })
+                              }
+                              className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:border-[#9b111e]/60"
+                            >
+                              Tentar Novamente
+                            </button>
+                          )}
+
+                          {!isRunningItem && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePlanQueueAction({ itemId: item.id, action: 'dismiss' })
+                              }
+                              className="cursor-pointer rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-400 hover:text-white"
+                            >
+                              Remover
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {warnings.length > 0 && (
               <div className="bg-red-600/10 border border-red-600/30 rounded-xl p-3 text-xs text-red-300 flex items-start gap-2">

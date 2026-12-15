@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { COLLECTIONS } from '@/lib/firestore/collections';
 import { generateBulkProductsWithAi } from '@/lib/catalog/aiBulkGenerateServer';
+import { verifyQueueStepToken } from '@/lib/catalog/queueAuthServer';
 import {
   computePlanMetrics,
   type CategoryPlanBatch,
@@ -131,13 +132,6 @@ export async function POST(req: Request) {
   let strategicPlanRef: FirebaseFirestore.DocumentReference | null = null;
   try {
     const uid = await verifyBearerUser(req);
-    if (!uid) {
-      return NextResponse.json(
-        { error: 'Sessão não autenticada para executar a expansão de categoria.' },
-        { status: 401 }
-      );
-    }
-
     const body = (await req.json()) as {
       planId?: string;
       mode?: 'single' | 'strategic_category';
@@ -146,9 +140,22 @@ export async function POST(req: Request) {
       brandName?: string;
       count?: number;
       model?: string;
+      internalRunId?: string;
     };
 
     const planId = String(body.planId || '').trim();
+    const internalRunId = String(body.internalRunId || '').trim();
+    const internalToken = req.headers.get('x-queue-token');
+    const isInternalAuthorized =
+      Boolean(planId && internalRunId) &&
+      verifyQueueStepToken(planId, internalRunId, internalToken);
+
+    if (!uid && !isInternalAuthorized) {
+      return NextResponse.json(
+        { error: 'Sessão não autenticada para executar a expansão de categoria.' },
+        { status: 401 }
+      );
+    }
     const isStrategicCategory =
       body.mode === 'strategic_category' ||
       (Array.isArray(body.subcategoryNames) && body.subcategoryNames.length > 0);

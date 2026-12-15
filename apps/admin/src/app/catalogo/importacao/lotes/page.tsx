@@ -11,6 +11,7 @@ import {
   type PlanCatOption,
   type PlanDeptOption,
 } from '@/components/catalog/lotes/CreatePlanDrawer';
+import { StrategicQueueDrawer } from '@/components/catalog/lotes/StrategicQueueDrawer';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -58,6 +59,7 @@ function LotesHubContent() {
   const [statusFilter, setStatusFilter] = useState<PlanFilterStatus>('all');
   const [deptFilter, setDeptFilter] = useState('all');
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false);
+  const [strategicQueueOpen, setStrategicQueueOpen] = useState(false);
   const [deletingPlanId, setDeletingPlanId] = useState<string | null>(null);
 
   // Redireciona links legados ?plan=<id> direto para /catalogo/importacao/lotes/<id>
@@ -251,15 +253,24 @@ function LotesHubContent() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white"
             >
               <Package className="h-3.5 w-3.5" />
-              <span>Produtos & SKUs</span>
+              <span>Produtos</span>
             </Link>
             <Link
               href="/catalogo/importacao?view=busca"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9b111e] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#7d0d18]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-red-600/40 hover:text-white"
             >
               <Plus className="h-4 w-4" />
-              <span>Novo Planejamento com IA</span>
+              <span>Novo Planejamento</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setStrategicQueueOpen(true)}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-[#9b111e] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#7d0d18]"
+              title="Abrir fila automática de Best Sellers por categoria"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Filas Automáticas</span>
+            </button>
           </div>
         </div>
 
@@ -455,6 +466,14 @@ function LotesHubContent() {
         onCreated={(planId) => {
           router.push(`/catalogo/importacao/lotes/${encodeURIComponent(planId)}`);
         }}
+      />
+
+      <StrategicQueueDrawer
+        open={strategicQueueOpen}
+        onClose={() => setStrategicQueueOpen(false)}
+        plans={filteredPlans}
+        modelOptions={modelOptions}
+        defaultModel={defaultModel}
       />
     </AdminShell>
   );
