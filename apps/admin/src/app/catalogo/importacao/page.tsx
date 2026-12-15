@@ -297,6 +297,7 @@ function CatalogoImportacaoContent() {
   const [gridSectionFilter, setGridSectionFilter] = useState('all');
   const [gridDeptFilter, setGridDeptFilter] = useState('all');
   const [gridCatFilter, setGridCatFilter] = useState('all');
+  const [onlyWithImage, setOnlyWithImage] = useState(false);
 
   useEffect(() => {
     const unsubCat = categoriesRepo.subscribe(
@@ -1061,6 +1062,7 @@ function CatalogoImportacaoContent() {
         }
         if (gridDeptFilter !== 'all' && item.departmentName !== gridDeptFilter) return false;
         if (gridCatFilter !== 'all' && item.categoryName !== gridCatFilter) return false;
+        if (onlyWithImage && !(item.imageUrl && item.imageUrl.trim())) return false;
         if (q) {
           const hay = normalizeText(`${item.title} ${item.mpn} ${item.manufacturer}`);
           if (!hay.includes(q)) return false;
@@ -1079,6 +1081,7 @@ function CatalogoImportacaoContent() {
     gridSectionFilter,
     gridDeptFilter,
     gridCatFilter,
+    onlyWithImage,
     categories,
     departments,
   ]);
@@ -1571,6 +1574,23 @@ function CatalogoImportacaoContent() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOnlyWithImage((v) => !v)}
+                  className={cn(
+                    'cursor-pointer inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition',
+                    onlyWithImage
+                      ? 'border-[#9b111e] bg-[#9b111e]/15 text-white'
+                      : 'border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
+                  )}
+                  title="Filtrar apenas produtos que possuem foto cadastrada"
+                >
+                  <ImageIcon
+                    className={cn('w-3.5 h-3.5', onlyWithImage ? 'text-[#9b111e]' : 'text-zinc-400')}
+                  />
+                  Produtos com imagem
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -2325,6 +2345,23 @@ function CatalogoImportacaoContent() {
 
                 <button
                   type="button"
+                  onClick={() => setOnlyWithImage((v) => !v)}
+                  className={cn(
+                    'cursor-pointer inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition',
+                    onlyWithImage
+                      ? 'border-[#9b111e] bg-[#9b111e]/15 text-white'
+                      : 'border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
+                  )}
+                  title="Filtrar apenas produtos que possuem foto cadastrada"
+                >
+                  <ImageIcon
+                    className={cn('w-3.5 h-3.5', onlyWithImage ? 'text-[#9b111e]' : 'text-zinc-400')}
+                  />
+                  Produtos com imagem
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => {
                     const visibleIds = displayedListItems.map((i) => i.id);
                     const allSelected =
@@ -2786,6 +2823,23 @@ function CatalogoImportacaoContent() {
                     )}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setOnlyWithImage((v) => !v)}
+                  className={cn(
+                    'cursor-pointer inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition',
+                    onlyWithImage
+                      ? 'border-[#9b111e] bg-[#9b111e]/15 text-white'
+                      : 'border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
+                  )}
+                  title="Filtrar apenas produtos que possuem foto cadastrada"
+                >
+                  <ImageIcon
+                    className={cn('w-3.5 h-3.5', onlyWithImage ? 'text-[#9b111e]' : 'text-zinc-400')}
+                  />
+                  Produtos com imagem
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {

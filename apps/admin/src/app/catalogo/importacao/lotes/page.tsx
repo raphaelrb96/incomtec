@@ -61,6 +61,9 @@ function LotesHubContent() {
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false);
   const [strategicQueueOpen, setStrategicQueueOpen] = useState(false);
   const [deletingPlanId, setDeletingPlanId] = useState<string | null>(null);
+  const [skuStatsByPlanId, setSkuStatsByPlanId] = useState<
+    Record<string, { analyzed: number; pending: number }>
+  >({});
 
   // Redireciona links legados ?plan=<id> direto para /catalogo/importacao/lotes/<id>
   useEffect(() => {
@@ -125,8 +128,33 @@ function LotesHubContent() {
       })
       .catch(() => undefined);
 
+    const unsubPipeline = onSnapshot(collection(db, 'import_pipeline'), (snap) => {
+      const stats: Record<string, { analyzed: number; pending: number }> = {};
+      snap.docs.forEach((d) => {
+        const data = d.data() as {
+          planId?: string;
+          isAnalyzed?: boolean;
+          status?: string;
+          pipelineStage?: string;
+        };
+        const pid = String(data.planId || '').trim();
+        if (!pid) return;
+        if (!stats[pid]) stats[pid] = { analyzed: 0, pending: 0 };
+        const isAnalyzed = Boolean(
+          data.isAnalyzed ||
+            data.status === 'published' ||
+            data.status === 'quote_only' ||
+            data.pipelineStage === 'published'
+        );
+        if (isAnalyzed) stats[pid].analyzed += 1;
+        else stats[pid].pending += 1;
+      });
+      setSkuStatsByPlanId(stats);
+    });
+
     return () => {
       unsubPlans();
+      unsubPipeline();
     };
   }, []);
 
@@ -447,6 +475,8 @@ function LotesHubContent() {
               <PlanJobCard
                 key={plan.id}
                 plan={plan}
+                analyzedSkusCount={skuStatsByPlanId[plan.id]?.analyzed || 0}
+                pendingSkusCount={skuStatsByPlanId[plan.id]?.pending || 0}
                 deleting={deletingPlanId === plan.id}
                 onDelete={handleDeletePlan}
               />

@@ -30,9 +30,12 @@ import {
   doc,
   getDocs,
   serverTimestamp,
+  setDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { normalizeMpnKey } from '@/lib/catalog/dedupeKeys';
+import { recordProductLedgerBatch } from '@/lib/ledger/ledgerClient';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { ImageFullscreenModal } from '@/components/media/ImageFullscreenModal';
 import type {
@@ -330,12 +333,22 @@ export function BatchSkusDrawer({
       const appliedActions: string[] = [];
 
       let existingProdMpns: Set<string> | null = null;
+      const newlyCreatedLedgerItems: Array<{
+        status?: string;
+        departmentId?: string;
+        departmentName?: string;
+        categoryId?: string;
+        categoryName?: string;
+        manufacturerName?: string;
+      }> = [];
       if (bulkStatus) {
         const prodSnap = await getDocs(collection(db, 'products'));
         existingProdMpns = new Set<string>();
         prodSnap.forEach((d) => {
-          const m = String(d.get('mpn') || d.get('sku') || '').trim().toLowerCase();
-          if (m) existingProdMpns!.add(m);
+          const m1 = normalizeMpnKey(String(d.get('mpn') || ''));
+          const m2 = normalizeMpnKey(String(d.get('sku') || ''));
+          if (m1) existingProdMpns!.add(m1);
+          if (m2) existingProdMpns!.add(m2);
         });
       }
 
@@ -445,24 +458,36 @@ export function BatchSkusDrawer({
           patch.isAnalyzed = true;
           patch.pipelineStage = 'published';
 
-          const mpnNorm = String(item.mpn || '').trim().toLowerCase();
+          const mpnNorm = normalizeMpnKey(item.mpn);
           if (existingProdMpns && (!mpnNorm || !existingProdMpns.has(mpnNorm))) {
             if (mpnNorm) existingProdMpns.add(mpnNorm);
-            const prodRef = await addDoc(
-              collection(db, 'products'),
-              buildOfficialProductPayload(
-                { ...item, imageUrl: resolvedImageUrl },
-                {
-                  price: nextPriceValue,
-                  departmentName: bulkDepartment.trim() || item.departmentName,
-                  categoryName: bulkCategory.trim() || item.categoryName,
-                  specs: nextSpecsValue,
-                  status: bulkStatus === 'quote_only' ? 'quote_only' : 'published',
-                  inStock: bulkStatus === 'available',
-                }
-              )
+            const productPayload = buildOfficialProductPayload(
+              { ...item, imageUrl: resolvedImageUrl },
+              {
+                price: nextPriceValue,
+                departmentName: bulkDepartment.trim() || item.departmentName,
+                categoryName: bulkCategory.trim() || item.categoryName,
+                specs: nextSpecsValue,
+                status: bulkStatus === 'quote_only' ? 'quote_only' : 'published',
+                inStock: bulkStatus === 'available',
+              }
             );
-            patch.publishedProductId = prodRef.id;
+            if (mpnNorm) {
+              const detId = `prod_${mpnNorm.slice(0, 80)}`;
+              await setDoc(doc(db, 'products', detId), productPayload);
+              patch.publishedProductId = detId;
+            } else {
+              const prodRef = await addDoc(collection(db, 'products'), productPayload);
+              patch.publishedProductId = prodRef.id;
+            }
+            newlyCreatedLedgerItems.push({
+              status: productPayload.status,
+              departmentId: productPayload.departmentId,
+              departmentName: productPayload.departmentName,
+              categoryId: productPayload.categoryId,
+              categoryName: productPayload.categoryName,
+              manufacturerName: productPayload.manufacturer,
+            });
           }
         }
 
@@ -470,6 +495,9 @@ export function BatchSkusDrawer({
       }
 
       await batch.commit();
+      if (newlyCreatedLedgerItems.length > 0) {
+        await recordProductLedgerBatch('create', newlyCreatedLedgerItems);
+      }
       if (bulkStatus || actionMarkAnalyzed) setSelectedIds(new Set());
 
       if (actionSearchImages) appliedActions.push(`pesquisa de imagens (${searchedImagesCount})`);

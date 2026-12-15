@@ -7,6 +7,7 @@ import {
   dispatchSignedQueueStep,
   resolveOriginFromRequest,
 } from '@/lib/catalog/queueAuthServer';
+import { normalizeCategoryKey } from '@/lib/catalog/dedupeKeys';
 
 const PLAN_QUEUE_ITEMS_COLLECTION = 'ai_plan_queue_items';
 const PLANS_COLLECTION = COLLECTIONS.AI_CATEGORY_PLANS || 'ai_category_plans';
@@ -96,53 +97,51 @@ export async function POST(req: Request) {
       );
     }
 
-    // Evita duplicidade: verifica categorias já planejadas em ai_category_plans ou já na fila ativa
+    // Trava global anti-duplicidade: verifica TODOS os trabalhos e itens ativos em fila por categoryId ou categoryName normalizado
     const existingCategoryIds = new Set<string>();
-    const existingCategoryNames = new Set<string>();
+    const existingCategoryKeys = new Set<string>();
 
-    if (skipExisting) {
-      const [existingPlansSnap, activeQueueSnap] = await Promise.all([
-        adminDb.collection(PLANS_COLLECTION).where('departmentId', '==', departmentId).get(),
-        adminDb
-          .collection(PLAN_QUEUE_ITEMS_COLLECTION)
-          .where('departmentId', '==', departmentId)
-          .get(),
-      ]);
+    const [existingPlansSnap, activeQueueSnap] = await Promise.all([
+      adminDb.collection(PLANS_COLLECTION).select('categoryId', 'categoryName').get(),
+      adminDb
+        .collection(PLAN_QUEUE_ITEMS_COLLECTION)
+        .select('categoryId', 'categoryName', 'status')
+        .get(),
+    ]);
 
-      existingPlansSnap.forEach((d) => {
+    existingPlansSnap.forEach((d) => {
+      const cid = String(d.get('categoryId') || '').trim();
+      const ckey = normalizeCategoryKey(String(d.get('categoryName') || ''));
+      if (cid) existingCategoryIds.add(cid);
+      if (ckey) existingCategoryKeys.add(ckey);
+    });
+
+    activeQueueSnap.forEach((d) => {
+      const st = String(d.get('status') || '');
+      if (st === 'queued' || st === 'running') {
         const cid = String(d.get('categoryId') || '').trim();
-        const cname = String(d.get('categoryName') || '').trim().toLowerCase();
+        const ckey = normalizeCategoryKey(String(d.get('categoryName') || ''));
         if (cid) existingCategoryIds.add(cid);
-        if (cname) existingCategoryNames.add(cname);
-      });
+        if (ckey) existingCategoryKeys.add(ckey);
+      }
+    });
 
-      activeQueueSnap.forEach((d) => {
-        const st = String(d.get('status') || '');
-        if (st === 'queued' || st === 'running') {
-          const cid = String(d.get('categoryId') || '').trim();
-          const cname = String(d.get('categoryName') || '').trim().toLowerCase();
-          if (cid) existingCategoryIds.add(cid);
-          if (cname) existingCategoryNames.add(cname);
-        }
-      });
-    }
-
-    // Se o usuário selecionou explicitamente 1 categoria, permitimos mesmo que já exista (skipExisting só filtra em lote)
-    const isSingleMode = Boolean(singleCategoryId && singleCategoryName);
-    const categoriesToQueue = isSingleMode
-      ? requestedCategories
-      : requestedCategories.filter(
-          (c) =>
-            !existingCategoryIds.has(c.id) &&
-            !existingCategoryNames.has(c.name.trim().toLowerCase())
-        );
+    // Vale tanto para categoria única quanto para fila de departamento inteiro (nunca permite duplicar)
+    const categoriesToQueue = requestedCategories.filter(
+      (c) =>
+        !existingCategoryIds.has(c.id) &&
+        !existingCategoryKeys.has(normalizeCategoryKey(c.name))
+    );
 
     const skippedCount = requestedCategories.length - categoriesToQueue.length;
 
     if (categoriesToQueue.length === 0) {
       return NextResponse.json(
         {
-          error: `Todas as ${requestedCategories.length} categoria(s) de "${departmentName}" já possuem planejamento criado ou estão em fila.`,
+          error:
+            requestedCategories.length === 1
+              ? `A categoria "${requestedCategories[0].name}" já possui um trabalho criado ou está em fila.`
+              : `Todas as ${requestedCategories.length} categoria(s) de "${departmentName}" já possuem trabalho criado ou estão em fila.`,
           skippedCount,
         },
         { status: 409 }

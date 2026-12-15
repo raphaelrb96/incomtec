@@ -396,14 +396,30 @@ export default function ProductsCatalogPage() {
     search,
   ]);
 
-  // Totais da arquitetura multi-departamento (O(1) via Metrics Ledger)
+  // Totais em tempo real a partir dos produtos carregados (com fallback para Metrics Ledger)
   const catalogStats = useMemo(() => {
     const cat = globalLedger?.catalog;
     const inv = globalLedger?.inventory;
+    const totalCategories = cat
+      ? Number(cat.categoriesTotal ?? 0) + Number(cat.subcategoriesTotal ?? 0)
+      : allCategories.filter((c) => !c.isDept).length;
+
+    if (products.length > 0) {
+      return {
+        totalMappedSkus: products.length,
+        totalCategories,
+        publishedCount: products.filter((p) => p.status === 'published').length,
+        quoteOnlyCount: products.filter((p) => p.status === 'quote_only').length,
+        ruptureCount: products.filter(
+          (p) => p.minStock > 0 && p.stockAvailable <= p.minStock
+        ).length,
+      };
+    }
+
     if (cat) {
       return {
         totalMappedSkus: Number(cat.productsTotal ?? 0),
-        totalCategories: Number(cat.categoriesTotal ?? 0) + Number(cat.subcategoriesTotal ?? 0),
+        totalCategories,
         publishedCount: Number(cat.productsPublished ?? 0),
         quoteOnlyCount: Number(cat.productsQuoteOnly ?? 0),
         ruptureCount: Number(inv?.stockRuptures ?? 0),
@@ -411,12 +427,12 @@ export default function ProductsCatalogPage() {
     }
     return {
       totalMappedSkus: 0,
-      totalCategories: 0,
+      totalCategories,
       publishedCount: 0,
       quoteOnlyCount: 0,
       ruptureCount: 0,
     };
-  }, [globalLedger]);
+  }, [globalLedger, products, allCategories]);
 
   const allVisibleSelected =
     filteredProducts.length > 0 && filteredProducts.every((p) => selectedIds.includes(p.id));

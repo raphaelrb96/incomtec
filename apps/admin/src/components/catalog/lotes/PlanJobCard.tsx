@@ -20,6 +20,8 @@ import { cn } from '@/lib/utils';
 
 interface PlanJobCardProps {
   plan: AiCategoryPlan;
+  analyzedSkusCount?: number;
+  pendingSkusCount?: number;
   deleting?: boolean;
   onDelete: (plan: AiCategoryPlan) => void;
 }
@@ -31,7 +33,13 @@ function formatShortDate(iso?: string): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }
 
-export function PlanJobCard({ plan, deleting = false, onDelete }: PlanJobCardProps) {
+export function PlanJobCard({
+  plan,
+  analyzedSkusCount = 0,
+  pendingSkusCount = 0,
+  deleting = false,
+  onDelete,
+}: PlanJobCardProps) {
   const breakdown = computeBatchBreakdown(plan.subcategories || [], plan.brands);
   const totalBatches = plan.totalBatches || breakdown.totalBatches;
   const completedBatches = plan.completedBatches || 0;
@@ -204,6 +212,15 @@ export function PlanJobCard({ plan, deleting = false, onDelete }: PlanJobCardPro
               {plan.plannedProductsCount} SKUs na esteira
             </span>
             <span>Mercado ~{plan.estimatedTotalProducts}</span>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-zinc-800/80 pt-1.5 text-[10px]">
+            <span className="text-emerald-400 font-semibold tabular-nums">
+              Analisados: <strong>{analyzedSkusCount}</strong>
+            </span>
+            <span className="text-amber-400 font-semibold tabular-nums">
+              Pendentes: <strong>{pendingSkusCount}</strong>
+            </span>
           </div>
         </div>
 

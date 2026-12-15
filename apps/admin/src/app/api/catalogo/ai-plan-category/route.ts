@@ -22,6 +22,7 @@ import {
   normalizeBrandKey,
 } from '@/lib/catalog/categoryPlansService';
 import { syncAiBrandsToCatalog } from '@/lib/catalog/syncPlanBrandsServer';
+import { normalizeCategoryKey } from '@/lib/catalog/dedupeKeys';
 
 interface InteractionsResponse {
   output_text?: string;
@@ -254,6 +255,34 @@ export async function POST(req: Request) {
       persist?: boolean;
       autoStrategicFill?: boolean;
     };
+
+    // Trava global anti-duplicidade: nunca cria dois trabalhos para a mesma categoria (nem gasta tokens de IA)
+    if (persist && (categoryId || categoryName)) {
+      const adminDb = getAdminDb();
+      const targetCatKey = normalizeCategoryKey(categoryName);
+      const existingPlansSnap = await adminDb
+        .collection(COLLECTIONS.AI_CATEGORY_PLANS || 'ai_category_plans')
+        .select('categoryId', 'categoryName')
+        .get();
+
+      const duplicateDoc = existingPlansSnap.docs.find((d) => {
+        const dCatId = String(d.get('categoryId') || '').trim();
+        const dCatKey = normalizeCategoryKey(String(d.get('categoryName') || ''));
+        if (categoryId && dCatId && dCatId === categoryId) return true;
+        if (targetCatKey && dCatKey && dCatKey === targetCatKey) return true;
+        return false;
+      });
+
+      if (duplicateDoc) {
+        return NextResponse.json(
+          {
+            error: `Já existe um trabalho criado para a categoria "${categoryName}". Não é permitido duplicar trabalhos da mesma categoria.`,
+            existingPlanId: duplicateDoc.id,
+          },
+          { status: 409 }
+        );
+      }
+    }
 
     const integrations = await fetchAiIntegrationsConfig();
     modelName =

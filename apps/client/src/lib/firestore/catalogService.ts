@@ -375,7 +375,7 @@ function mapProductDoc(id: string, data: Record<string, unknown>): RealProductIt
   };
 }
 
-export async function getRealProducts(maxItems = 50): Promise<RealProductItem[]> {
+export async function getRealProducts(maxItems = 500): Promise<RealProductItem[]> {
   try {
     const q = query(collection(db, COLLECTIONS.PRODUCTS), limit(maxItems));
     const snap = await getDocs(q);
@@ -388,7 +388,7 @@ export async function getRealProducts(maxItems = 50): Promise<RealProductItem[]>
 }
 
 export async function getProductBySlugOrId(slugOrId: string): Promise<RealProductItem | null> {
-  const all = await getRealProducts(200);
+  const all = await getRealProducts(500);
   const decoded = decodeURIComponent(slugOrId).toLowerCase();
   return (
     all.find(
@@ -405,7 +405,7 @@ export async function getProductsByCategory(
   categoryId?: string,
   categorySlug?: string
 ): Promise<RealProductItem[]> {
-  const all = await getRealProducts(200);
+  const all = await getRealProducts(500);
   return all.filter((p) => {
     if (categoryId && p.categoryId === categoryId) return true;
     if (categorySlug && p.categorySlug?.toLowerCase() === categorySlug.toLowerCase()) return true;

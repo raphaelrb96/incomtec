@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { COLLECTIONS } from '@/lib/firestore/collections';
 import { applyLedgerDeltaServer } from '@/lib/ledger/ledgerServer';
 import { generateBulkProductsWithAi } from '@/lib/catalog/aiBulkGenerateServer';
+import { normalizeMpnKey } from '@/lib/catalog/dedupeKeys';
 import {
   dispatchNextQueueStep,
   resolveOriginFromRequest,
@@ -322,19 +323,21 @@ export async function POST(req: Request) {
     const stepStartedAtMs = Date.now();
     const { picked } = acquireResult;
 
-    // 2. Coleta MPNs existentes para deduplicação (leitura leve apenas de mpn/sku)
+    // 2. Coleta MPNs canônicos existentes para deduplicação estrita
     const existingMpns = new Set<string>();
     const [prodSnap, pipeSnap] = await Promise.all([
       adminDb.collection('products').select('mpn', 'sku').get(),
       adminDb.collection('import_pipeline').select('mpn').get(),
     ]);
     prodSnap.forEach((d) => {
-      const mpn = String(d.get('mpn') || d.get('sku') || '').trim().toLowerCase();
-      if (mpn) existingMpns.add(mpn);
+      const m1 = normalizeMpnKey(String(d.get('mpn') || ''));
+      const m2 = normalizeMpnKey(String(d.get('sku') || ''));
+      if (m1) existingMpns.add(m1);
+      if (m2) existingMpns.add(m2);
     });
     pipeSnap.forEach((d) => {
-      const mpn = String(d.get('mpn') || '').trim().toLowerCase();
-      if (mpn) existingMpns.add(mpn);
+      const m = normalizeMpnKey(String(d.get('mpn') || ''));
+      if (m) existingMpns.add(m);
     });
 
     // 3. Executa geração via IA + grava rascunhos pendentes em import_pipeline
@@ -360,11 +363,11 @@ export async function POST(req: Request) {
 
       for (const item of products) {
         const mpn = String(item.mpn || '').trim();
-        const normMpn = mpn.toLowerCase();
-        if (!mpn || existingMpns.has(normMpn)) continue;
+        const normMpn = normalizeMpnKey(mpn);
+        if (!mpn || !normMpn || existingMpns.has(normMpn)) continue;
 
         existingMpns.add(normMpn);
-        const docRef = adminDb.collection('import_pipeline').doc();
+        const docRef = adminDb.collection('import_pipeline').doc(`pipe_${normMpn.slice(0, 80)}`);
         createdIds.push(docRef.id);
 
         writeBatch.set(docRef, {

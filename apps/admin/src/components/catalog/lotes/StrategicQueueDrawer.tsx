@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   CheckSquare,
+  Clock,
   Layers,
   Loader2,
+  Lock,
   PauseCircle,
   Play,
   RotateCcw,
@@ -63,23 +65,21 @@ export function StrategicQueueDrawer({
 }: StrategicQueueDrawerProps) {
   const { firebaseUser } = useAuth();
   const [selectedModel, setSelectedModel] = useState(defaultModel);
+  // Nunca inicia tudo checado por padrão: o usuário marca manualmente ou clica em "Selecionar Todas"
   const [selectedPlanIds, setSelectedPlanIds] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [serverQueues, setServerQueues] = useState<ServerStrategicQueueDoc[]>([]);
-
-  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     if (defaultModel) setSelectedModel(defaultModel);
   }, [defaultModel]);
 
-  // Corrige o bug do botão "Limpar": inicializa seleção apenas ao abrir o drawer
+  // Limpa seleção ao fechar o drawer para nunca carregar seleções antigas
   useEffect(() => {
-    if (open && !wasOpenRef.current) {
-      setSelectedPlanIds(new Set(plans.map((p) => p.id)));
+    if (!open) {
+      setSelectedPlanIds(new Set());
     }
-    wasOpenRef.current = open;
-  }, [open, plans]);
+  }, [open]);
 
   // Escuta filas estratégicas no servidor em tempo real (sobrevive a reloads)
   useEffect(() => {
@@ -94,19 +94,71 @@ export function StrategicQueueDrawer({
     return () => unsub();
   }, []);
 
-  const activeServerQueue = useMemo(
-    () => serverQueues.find((q) => q.status === 'running') || serverQueues[0] || null,
-    [serverQueues]
+  // Mapeia o status mais relevante de cada trabalho em todas as filas do servidor
+  const { busyStatusByPlanId, latestFinishedByPlanId } = useMemo(() => {
+    const busy = new Map<string, 'running' | 'queued'>();
+    const finished = new Map<string, ServerStrategicQueueItem>();
+
+    // Primeiro verifica filas ativas (running): qualquer item running ou queued bloqueia seleção
+    for (const q of serverQueues) {
+      if (q.status === 'running') {
+        for (const it of q.items || []) {
+          if (it.status === 'running') {
+            busy.set(it.planId, 'running');
+          } else if (it.status === 'queued' && !busy.has(it.planId)) {
+            busy.set(it.planId, 'queued');
+          }
+        }
+      }
+      // Registra o resultado mais recente (done ou error) para exibição (sem bloquear re-enfileiramento)
+      for (const it of q.items || []) {
+        if ((it.status === 'done' || it.status === 'error') && !finished.has(it.planId)) {
+          finished.set(it.planId, it);
+        }
+      }
+    }
+
+    // Também considera expansão estratégica individual rodando direto no documento do plano
+    for (const p of plans) {
+      if (
+        p.strategicExpansionState === 'running' &&
+        Date.now() - (p.strategicExpansionStartedAtMs || 0) < 10 * 60 * 1000
+      ) {
+        busy.set(p.id, 'running');
+      }
+    }
+
+    return { busyStatusByPlanId: busy, latestFinishedByPlanId: finished };
+  }, [serverQueues, plans]);
+
+  // Remove automaticamente da seleção qualquer trabalho que entrou em execução/fila
+  useEffect(() => {
+    setSelectedPlanIds((prev) => {
+      let changed = false;
+      const next = new Set<string>();
+      prev.forEach((id) => {
+        if (!busyStatusByPlanId.has(id)) {
+          next.add(id);
+        } else {
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [busyStatusByPlanId]);
+
+  const selectablePlans = useMemo(
+    () => plans.filter((p) => !busyStatusByPlanId.has(p.id)),
+    [plans, busyStatusByPlanId]
   );
 
-  const isAnyRunning = serverQueues.some((q) => q.status === 'running');
-
   const targetPlans = useMemo(
-    () => plans.filter((p) => selectedPlanIds.has(p.id)),
-    [plans, selectedPlanIds]
+    () => selectablePlans.filter((p) => selectedPlanIds.has(p.id)),
+    [selectablePlans, selectedPlanIds]
   );
 
   const togglePlan = (id: string) => {
+    if (busyStatusByPlanId.has(id)) return;
     setSelectedPlanIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -116,13 +168,13 @@ export function StrategicQueueDrawer({
   };
 
   const handleSelectAll = () => {
-    setSelectedPlanIds(new Set(plans.map((p) => p.id)));
+    setSelectedPlanIds(new Set(selectablePlans.map((p) => p.id)));
   };
 
   const handleSelectOnlyWithoutBestSellers = () => {
     setSelectedPlanIds(
       new Set(
-        plans
+        selectablePlans
           .filter((p) => (p.totalGeneratedProducts || 0) === 0)
           .map((p) => p.id)
       )
@@ -161,6 +213,7 @@ export function StrategicQueueDrawer({
       if (!res.ok) {
         throw new Error(data.error || `Falha HTTP ${res.status}`);
       }
+      setSelectedPlanIds(new Set());
       toast.success(
         `Fila automática de Best Sellers iniciada no servidor para ${data.totalCount ?? targetPlans.length} categoria(s)!`
       );
@@ -193,35 +246,27 @@ export function StrategicQueueDrawer({
         const d = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(d.error || 'Falha ao atualizar fila.');
       }
-      if (action === 'pause') toast.info('Pausa solicitada: a fila será pausada após a categoria atual.');
+      if (action === 'pause') {
+        toast.info('Pausa solicitada: a fila será pausada após a categoria atual.');
+      }
       if (action === 'resume') toast.success('Fila estratégica retomada no servidor!');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao gerenciar fila.');
     }
   };
 
-  const statusMap = useMemo(() => {
-    const map = new Map<string, ServerStrategicQueueItem>();
-    if (activeServerQueue?.items) {
-      for (const it of activeServerQueue.items) {
-        map.set(it.planId, it);
-      }
-    }
-    return map;
-  }, [activeServerQueue]);
-
   return (
     <SideDrawer
       open={open}
       onClose={onClose}
       title="Filas Automáticas · Best Sellers"
-      subtitle="Executa no servidor (20 a 40 Best Sellers com foto real por categoria), sobrevivendo a recarregamentos"
+      subtitle="Selecione trabalhos parados ou recém atualizados para executar 20 a 40 Best Sellers no servidor"
       icon={<Sparkles className="h-4 w-4 text-[#9b111e]" />}
       maxWidthClass="max-w-2xl"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] text-zinc-400">
-            {targetPlans.length} de {plans.length} categoria(s) selecionada(s)
+            {targetPlans.length} selecionado(s) · {selectablePlans.length} disponível(is)
           </span>
 
           <div className="flex items-center gap-2">
@@ -235,7 +280,7 @@ export function StrategicQueueDrawer({
 
             <button
               type="button"
-              disabled={submitting || isAnyRunning || targetPlans.length === 0}
+              disabled={submitting || targetPlans.length === 0}
               onClick={handleStartQueue}
               className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-[#9b111e] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#7d0d18] disabled:opacity-50"
             >
@@ -244,11 +289,7 @@ export function StrategicQueueDrawer({
               ) : (
                 <Play className="h-3.5 w-3.5" />
               )}
-              <span>
-                {isAnyRunning
-                  ? 'Fila Ativa no Servidor'
-                  : `Iniciar Fila Automática (${targetPlans.length})`}
-              </span>
+              <span>Iniciar Fila Automática ({targetPlans.length})</span>
             </button>
           </div>
         </div>
@@ -373,15 +414,17 @@ export function StrategicQueueDrawer({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
+              disabled={selectablePlans.length === 0}
               onClick={handleSelectAll}
-              className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-zinc-500 hover:text-white"
+              className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-zinc-500 hover:text-white disabled:opacity-40"
             >
-              Selecionar Todas ({plans.length})
+              Selecionar Todas ({selectablePlans.length})
             </button>
             <button
               type="button"
+              disabled={selectablePlans.length === 0}
               onClick={handleSelectOnlyWithoutBestSellers}
-              className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-zinc-500 hover:text-white"
+              className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-zinc-500 hover:text-white disabled:opacity-40"
             >
               Apenas Sem SKUs
             </button>
@@ -408,21 +451,33 @@ export function StrategicQueueDrawer({
         ) : (
           <div className="space-y-2 max-h-[46vh] overflow-y-auto pr-1">
             {plans.map((p) => {
-              const checked = selectedPlanIds.has(p.id);
-              const st = statusMap.get(p.id);
+              const busyState = busyStatusByPlanId.get(p.id);
+              const isBusy = Boolean(busyState);
+              const checked = !isBusy && selectedPlanIds.has(p.id);
+              const finishedInfo = latestFinishedByPlanId.get(p.id);
+
               return (
                 <div
                   key={p.id}
-                  onClick={() => togglePlan(p.id)}
+                  onClick={() => !isBusy && togglePlan(p.id)}
+                  title={
+                    isBusy
+                      ? 'Este trabalho já está em execução ou aguardando em uma fila ativa e não pode ser checado agora'
+                      : 'Clique para selecionar ou desmarcar este trabalho'
+                  }
                   className={cn(
-                    'cursor-pointer flex items-center justify-between gap-3 rounded-xl border p-3 transition',
-                    checked
-                      ? 'border-[#9b111e]/60 bg-[#9b111e]/5'
-                      : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700'
+                    'flex items-center justify-between gap-3 rounded-xl border p-3 transition',
+                    isBusy
+                      ? 'cursor-not-allowed border-zinc-800/70 bg-zinc-950/60 opacity-75'
+                      : checked
+                        ? 'cursor-pointer border-[#9b111e]/70 bg-[#9b111e]/10'
+                        : 'cursor-pointer border-zinc-800 bg-zinc-950 hover:border-zinc-700'
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {checked ? (
+                    {isBusy ? (
+                      <Lock className="h-4 w-4 shrink-0 text-zinc-500" />
+                    ) : checked ? (
                       <CheckSquare className="h-4 w-4 shrink-0 text-[#9b111e]" />
                     ) : (
                       <Square className="h-4 w-4 shrink-0 text-zinc-500" />
@@ -435,29 +490,34 @@ export function StrategicQueueDrawer({
                     </div>
                   </div>
 
-                  <div className="shrink-0">
-                    {st?.status === 'running' ? (
+                  <div className="shrink-0 flex items-center gap-1.5">
+                    {busyState === 'running' ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-red-600/40 bg-[#9b111e]/15 px-2.5 py-0.5 text-[10px] font-bold text-red-200">
                         <Loader2 className="h-3 w-3 animate-spin" />
                         Executando...
                       </span>
-                    ) : st?.status === 'done' ? (
+                    ) : busyState === 'queued' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                        <Clock className="h-3 w-3" />
+                        Aguardando na Fila
+                      </span>
+                    ) : finishedInfo?.status === 'done' ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
                         <CheckCircle2 className="h-3 w-3" />
-                        +{st.createdCount ?? 0} SKUs
+                        Recém Atualizado · +{finishedInfo.createdCount ?? 0} SKUs
                       </span>
-                    ) : st?.status === 'error' ? (
+                    ) : finishedInfo?.status === 'error' ? (
                       <span
-                        title={st.errorMessage}
+                        title={finishedInfo.errorMessage}
                         className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-300"
                       >
                         <XCircle className="h-3 w-3" />
-                        Erro
+                        Erro (Parado)
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-400">
                         <Layers className="h-3 w-3" />
-                        {checked ? 'Na Fila' : 'Ignorado'}
+                        {checked ? 'Selecionado' : 'Parado'}
                       </span>
                     )}
                   </div>

@@ -71,6 +71,22 @@ export async function POST(req: Request) {
     }
 
     const adminDb = getAdminDb();
+
+    // Coleta trabalhos já em execução ou aguardando em alguma fila ativa para não duplicar execução
+    const busyPlanIds = new Set<string>();
+    const activeQueuesSnap = await adminDb
+      .collection(STRATEGIC_QUEUES_COLLECTION)
+      .where('status', '==', 'running')
+      .get();
+    activeQueuesSnap.forEach((qDoc) => {
+      const qItems = Array.isArray(qDoc.get('items')) ? qDoc.get('items') : [];
+      for (const it of qItems) {
+        if (it?.planId && (it.status === 'running' || it.status === 'queued')) {
+          busyPlanIds.add(String(it.planId));
+        }
+      }
+    });
+
     const items: Array<{
       planId: string;
       categoryName: string;
@@ -82,6 +98,7 @@ export async function POST(req: Request) {
     }> = [];
 
     for (const pid of planIds) {
+      if (busyPlanIds.has(pid)) continue;
       const snap = await adminDb.collection(PLANS_COLLECTION).doc(pid).get();
       if (!snap.exists) continue;
       const data = (snap.data() || {}) as Record<string, unknown>;
@@ -97,8 +114,8 @@ export async function POST(req: Request) {
 
     if (items.length === 0) {
       return NextResponse.json(
-        { error: 'Nenhum trabalho válido encontrado para os IDs selecionados.' },
-        { status: 404 }
+        { error: 'Os trabalhos selecionados já estão em execução ou aguardando em outra fila ativa.' },
+        { status: 409 }
       );
     }
 

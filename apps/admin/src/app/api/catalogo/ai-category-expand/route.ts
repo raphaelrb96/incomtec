@@ -4,6 +4,7 @@ import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { COLLECTIONS } from '@/lib/firestore/collections';
 import { generateBulkProductsWithAi } from '@/lib/catalog/aiBulkGenerateServer';
 import { verifyQueueStepToken } from '@/lib/catalog/queueAuthServer';
+import { normalizeMpnKey } from '@/lib/catalog/dedupeKeys';
 import {
   computePlanMetrics,
   type CategoryPlanBatch,
@@ -212,23 +213,21 @@ export async function POST(req: Request) {
       new Set(candidates.map((c) => c.subcollectionName).filter(Boolean))
     );
 
-    // Coleta MPNs existentes para evitar duplicidade no catálogo e na esteira
+    // Coleta MPNs canônicos existentes para impedir duplicidade no catálogo e na esteira
     const existingMpns = new Set<string>();
     const [prodSnap, pipeSnap] = await Promise.all([
       adminDb.collection('products').select('mpn', 'sku').get(),
       adminDb.collection('import_pipeline').select('mpn').get(),
     ]);
     prodSnap.forEach((d) => {
-      const mpn = String(d.get('mpn') || d.get('sku') || '')
-        .trim()
-        .toLowerCase();
-      if (mpn) existingMpns.add(mpn);
+      const m1 = normalizeMpnKey(String(d.get('mpn') || ''));
+      const m2 = normalizeMpnKey(String(d.get('sku') || ''));
+      if (m1) existingMpns.add(m1);
+      if (m2) existingMpns.add(m2);
     });
     pipeSnap.forEach((d) => {
-      const mpn = String(d.get('mpn') || '')
-        .trim()
-        .toLowerCase();
-      if (mpn) existingMpns.add(mpn);
+      const m = normalizeMpnKey(String(d.get('mpn') || ''));
+      if (m) existingMpns.add(m);
     });
 
     if (isStrategicCategory) {
@@ -283,14 +282,15 @@ export async function POST(req: Request) {
 
     for (const item of products) {
       const mpn = String(item.mpn || '').trim();
-      const normMpn = mpn.toLowerCase();
-      if (!mpn || existingMpns.has(normMpn)) {
+      const normMpn = normalizeMpnKey(mpn);
+      if (!mpn || !normMpn || existingMpns.has(normMpn)) {
         skippedDuplicates += 1;
         continue;
       }
 
       existingMpns.add(normMpn);
-      const docRef = adminDb.collection('import_pipeline').doc();
+      // ID determinístico por MPN canônico impede duplicação mesmo sob concorrência
+      const docRef = adminDb.collection('import_pipeline').doc(`pipe_${normMpn.slice(0, 80)}`);
       createdIds.push(docRef.id);
 
       const matched = findBestCandidate(
