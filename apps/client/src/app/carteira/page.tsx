@@ -37,23 +37,23 @@ export default function CarteiraPage() {
 
   return (
     <ThemeTokenInjector>
-      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+      <div className="min-h-screen bg-[#fafaf9] flex flex-col text-zinc-900">
         <DynamicHeader />
 
         <main className="max-w-5xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
           <div>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#9b111e] mb-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Voltar para a vitrine
             </Link>
-            <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+            <h1 className="text-2xl font-black text-zinc-900 flex items-center gap-2">
               <Wallet className="w-6 h-6 text-[#9b111e]" />
               Carteira Digital
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-zinc-500">
               Acompanhe seu saldo disponível, cashback e histórico de movimentações.
             </p>
           </div>
@@ -81,16 +81,16 @@ export default function CarteiraPage() {
             </div>
 
             {/* Segurança Financeira */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+            <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
                   <ShieldCheck className="w-4 h-4" />
                   Ambiente Protegido
                 </div>
-                <h2 className="text-base font-extrabold text-slate-900">
+                <h2 className="text-base font-extrabold text-zinc-900">
                   Reembolsos & Cashback em um só lugar
                 </h2>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-zinc-500 leading-relaxed">
                   Qualquer crédito proveniente de estornos ou campanhas promocionais fica disponível aqui para uso imediato em novos pedidos.
                 </p>
               </div>
@@ -104,16 +104,16 @@ export default function CarteiraPage() {
           </div>
 
           {/* Extrato */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100">
-              <h2 className="text-base font-extrabold text-slate-900">Extrato Financeiro</h2>
+          <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-zinc-100">
+              <h2 className="text-base font-extrabold text-zinc-900">Extrato Financeiro</h2>
             </div>
             {transactions.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-zinc-500">
                 Nenhuma movimentação registrada na carteira ainda.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-zinc-100">
                 {transactions.map((tx) => (
                   <div key={tx.id} className="px-6 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ export default function CarteiraPage() {
                         className={`p-2 rounded-lg ${
                           tx.type === 'credit'
                             ? 'bg-emerald-50 text-emerald-600'
-                            : 'bg-slate-100 text-slate-600'
+                            : 'bg-slate-100 text-zinc-600'
                         }`}
                       >
                         {tx.type === 'credit' ? (
@@ -131,13 +131,13 @@ export default function CarteiraPage() {
                         )}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{tx.description}</p>
-                        <p className="text-xs text-slate-500">{tx.date}</p>
+                        <p className="text-sm font-bold text-zinc-900">{tx.description}</p>
+                        <p className="text-xs text-zinc-500">{tx.date}</p>
                       </div>
                     </div>
                     <span
                       className={`text-sm font-black ${
-                        tx.type === 'credit' ? 'text-emerald-600' : 'text-slate-900'
+                        tx.type === 'credit' ? 'text-emerald-600' : 'text-zinc-900'
                       }`}
                     >
                       {tx.type === 'credit' ? '+' : '-'} R${' '}

@@ -34,27 +34,27 @@ export default function CarrinhoPage() {
 
   return (
     <ThemeTokenInjector>
-      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+      <div className="min-h-screen bg-[#fafaf9] flex flex-col text-zinc-900">
         <DynamicHeader />
 
         <main className="max-w-5xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
           <div>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#9b111e] mb-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Continuar comprando
             </Link>
-            <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+            <h1 className="text-2xl font-black text-zinc-900 flex items-center gap-2">
               <ShoppingCart className="w-6 h-6 text-[#9b111e]" />
               Carrinho de Compras
             </h1>
           </div>
 
           {cartItems.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
-              <p className="text-slate-500 text-sm">Seu carrinho está vazio.</p>
+            <div className="bg-white rounded-2xl border border-zinc-200 p-12 text-center space-y-3">
+              <p className="text-zinc-500 text-sm">Seu carrinho está vazio.</p>
               <Link
                 href="/departamentos"
                 className="inline-block px-5 py-2.5 rounded-xl bg-[#9b111e] text-white text-xs font-extrabold"
@@ -64,29 +64,29 @@ export default function CarrinhoPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+              <div className="lg:col-span-2 bg-white rounded-2xl border border-zinc-200 shadow-sm divide-y divide-zinc-100">
                 {cartItems.map((item) => (
                   <div
                     key={item.id}
                     className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div>
-                      <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                      <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-zinc-700">
                         MPN: {item.mpn}
                       </span>
-                      <h3 className="text-sm font-bold text-slate-900 mt-1">{item.name}</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <h3 className="text-sm font-bold text-zinc-900 mt-1">{item.name}</h3>
+                      <p className="text-xs text-zinc-500 mt-0.5">
                         Mínimo: {item.moq} un. · Unitário: R${' '}
                         {item.unitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-4">
-                      <div className="flex items-center border border-slate-300 rounded-xl">
+                      <div className="flex items-center border border-zinc-300 rounded-xl">
                         <button
                           type="button"
                           onClick={() => updateCartQty(item.id, -1)}
-                          className="p-2 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                          className="p-2 text-zinc-600 hover:bg-slate-100 cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
@@ -94,14 +94,14 @@ export default function CarrinhoPage() {
                         <button
                           type="button"
                           onClick={() => updateCartQty(item.id, 1)}
-                          className="p-2 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                          className="p-2 text-zinc-600 hover:bg-slate-100 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
                       <div className="text-right min-w-[95px]">
-                        <span className="text-sm font-black text-slate-900">
+                        <span className="text-sm font-black text-zinc-900">
                           R${' '}
                           {(item.unitPrice * item.quantity).toLocaleString('pt-BR', {
                             minimumFractionDigits: 2,
@@ -112,7 +112,7 @@ export default function CarrinhoPage() {
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        className="p-1.5 text-zinc-400 hover:text-rose-600 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -121,11 +121,11 @@ export default function CarrinhoPage() {
                 ))}
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5 h-fit">
-                <h2 className="text-base font-extrabold text-slate-900">Resumo do Pedido</h2>
+              <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-5 h-fit">
+                <h2 className="text-base font-extrabold text-zinc-900">Resumo do Pedido</h2>
 
                 <form onSubmit={handleCalcFreight} className="space-y-2">
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <label className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
                     <Truck className="w-3.5 h-3.5 text-[#9b111e]" />
                     Calcular Frete (CEP)
                   </label>
@@ -135,23 +135,23 @@ export default function CarrinhoPage() {
                       placeholder="00000-000"
                       value={cep}
                       onChange={(e) => setCep(e.target.value)}
-                      className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                      className="flex-1 px-3 py-2 text-sm border border-zinc-300 rounded-xl"
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold hover:border-[#9b111e] cursor-pointer"
+                      className="px-4 py-2 rounded-xl border border-zinc-300 text-xs font-bold hover:border-[#9b111e] cursor-pointer"
                     >
                       OK
                     </button>
                   </div>
                 </form>
 
-                <div className="space-y-2 pt-3 border-t border-slate-100 text-sm">
-                  <div className="flex justify-between text-slate-600">
+                <div className="space-y-2 pt-3 border-t border-zinc-100 text-sm">
+                  <div className="flex justify-between text-zinc-600">
                     <span>Subtotal</span>
                     <span>R$ {subtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex justify-between text-zinc-600">
                     <span>Frete</span>
                     <span>
                       {freightPrice !== null
@@ -159,7 +159,7 @@ export default function CarrinhoPage() {
                         : 'A calcular'}
                     </span>
                   </div>
-                  <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-100">
+                  <div className="flex justify-between text-base font-black text-zinc-900 pt-2 border-t border-zinc-100">
                     <span>Total</span>
                     <span>R$ {total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                   </div>
@@ -175,7 +175,7 @@ export default function CarrinhoPage() {
                   </Link>
                   <Link
                     href="/cotacoes/nova"
-                    className="w-full py-2.5 rounded-xl border border-slate-300 hover:border-[#9b111e] text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 rounded-xl border border-zinc-300 hover:border-[#9b111e] text-zinc-700 text-xs font-bold flex items-center justify-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5 text-[#9b111e]" />
                     Converter Carrinho em Cotação

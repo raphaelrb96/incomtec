@@ -35,6 +35,7 @@ export interface RealCategoryItem {
   departmentId?: string;
   departmentName?: string;
   departmentSlug?: string;
+  parentId?: string;
   coverImageUrl?: string;
   imageUrl?: string;
   productCount?: number;
@@ -67,6 +68,12 @@ export interface RealProductItem {
   categoryId?: string;
   categorySlug?: string;
   categoryName?: string;
+  departmentId?: string;
+  departmentSlug?: string;
+  departmentName?: string;
+  subcategoryId?: string;
+  subcategorySlug?: string;
+  subcategoryName?: string;
   basePrice: number;
   promotionalPrice?: number;
   moq: number;
@@ -170,6 +177,7 @@ export function getRealTaxonomy(forceRefresh = false): Promise<{
             departmentId: data.departmentId ? String(data.departmentId) : undefined,
             departmentName: data.departmentName ? String(data.departmentName) : undefined,
             departmentSlug: data.departmentSlug ? String(data.departmentSlug) : undefined,
+            parentId: data.parentId ? String(data.parentId) : undefined,
             coverImageUrl: cover || undefined,
             imageUrl: cover || undefined,
             productCount: typeof data.productCount === 'number' ? data.productCount : undefined,
@@ -354,6 +362,12 @@ function mapProductDoc(id: string, data: Record<string, unknown>): RealProductIt
     categoryId: data.categoryId ? String(data.categoryId) : undefined,
     categorySlug: data.categorySlug ? String(data.categorySlug) : undefined,
     categoryName: data.categoryName ? String(data.categoryName) : undefined,
+    departmentId: data.departmentId ? String(data.departmentId) : undefined,
+    departmentSlug: data.departmentSlug ? String(data.departmentSlug) : undefined,
+    departmentName: data.departmentName ? String(data.departmentName) : undefined,
+    subcategoryId: data.subcategoryId ? String(data.subcategoryId) : undefined,
+    subcategorySlug: data.subcategorySlug ? String(data.subcategorySlug) : undefined,
+    subcategoryName: data.subcategoryName ? String(data.subcategoryName) : undefined,
     basePrice: Number(data.basePrice ?? data.price ?? 0),
     promotionalPrice: data.promotionalPrice ? Number(data.promotionalPrice) : undefined,
     moq: Math.max(1, Number(data.moq ?? 1)),

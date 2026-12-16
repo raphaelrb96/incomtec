@@ -23,8 +23,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandRecord } from '@/types/brands';
-import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
-import type { GlobalMetricsLedger } from '@/types/ledger';
+import {
+  subscribeEntityLedgersByTypes,
+  subscribeGlobalLedger,
+} from '@/lib/ledger/ledgerClient';
+import type { EntityMetricsLedger, GlobalMetricsLedger } from '@/types/ledger';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { EntityDeleteGuardModal } from '@/components/ui/EntityDeleteGuardModal';
 import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
@@ -102,9 +105,19 @@ export function BrandsShowcaseContainer({
   const [replaceLogoBrand, setReplaceLogoBrand] = useState<BrandRecord | null>(null);
 
   const [globalLedger, setGlobalLedger] = useState<GlobalMetricsLedger | null>(null);
+  const [brandLedgerMap, setBrandLedgerMap] = useState<Map<string, EntityMetricsLedger>>(
+    () => new Map()
+  );
 
   React.useEffect(() => {
-    return subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
+    const u1 = subscribeGlobalLedger(setGlobalLedger, () => setGlobalLedger(null));
+    const u2 = subscribeEntityLedgersByTypes(['brand'], setBrandLedgerMap, () =>
+      setBrandLedgerMap(new Map())
+    );
+    return () => {
+      u1();
+      u2();
+    };
   }, []);
 
   const countries = useMemo(
@@ -123,9 +136,20 @@ export function BrandsShowcaseContainer({
     };
   }, [brands, globalLedger]);
 
+  const enrichedBrands = useMemo(() => {
+    return brands.map((b) => {
+      const ledger = brandLedgerMap.get(`brand:${b.id}`);
+      if (!ledger) return b;
+      return {
+        ...b,
+        productCount: Number(ledger.productsTotal ?? b.productCount ?? 0),
+      };
+    });
+  }, [brands, brandLedgerMap]);
+
   const filteredBrands = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return brands.filter((b) => {
+    return enrichedBrands.filter((b) => {
       if (sectionFilter !== 'all' && !b.sectionTypes.includes(sectionFilter)) {
         return false;
       }
@@ -150,7 +174,7 @@ export function BrandsShowcaseContainer({
       }
       return true;
     });
-  }, [brands, searchTerm, sectionFilter, deptFilter, categoryFilter, countryFilter, statusFilter]);
+  }, [enrichedBrands, searchTerm, sectionFilter, deptFilter, categoryFilter, countryFilter, statusFilter]);
 
   const handleToggleActive = async (brand: BrandRecord) => {
     try {

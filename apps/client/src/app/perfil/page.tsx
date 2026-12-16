@@ -89,7 +89,7 @@ export default function PerfilPage() {
 
   return (
     <ThemeTokenInjector>
-      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+      <div className="min-h-screen bg-[#fafaf9] flex flex-col text-zinc-900">
         <DynamicHeader />
 
         <main className="max-w-4xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
@@ -97,20 +97,20 @@ export default function PerfilPage() {
             <div>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#9b111e] mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Voltar para a vitrine
               </Link>
-              <h1 className="text-2xl font-black text-slate-900">Meu Perfil & Endereços</h1>
-              <p className="text-sm text-slate-500">
+              <h1 className="text-2xl font-black text-zinc-900">Meu Perfil & Endereços</h1>
+              <p className="text-sm text-zinc-500">
                 Gerencie seus dados cadastrais, fiscais e locais de entrega.
               </p>
             </div>
             <button
               type="button"
               onClick={signOut}
-              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-rose-300 hover:text-rose-600 text-xs font-bold cursor-pointer self-start sm:self-auto"
+              className="px-4 py-2 rounded-xl border border-zinc-300 bg-white hover:border-rose-300 hover:text-rose-600 text-xs font-bold cursor-pointer self-start sm:self-auto"
             >
               Sair da conta
             </button>
@@ -124,17 +124,17 @@ export default function PerfilPage() {
           )}
 
           {/* Dados Cadastrais */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-rose-50 text-[#9b111e] border border-rose-200/70">
                   {profile?.companyId ? <Building2 className="w-5 h-5" /> : <User className="w-5 h-5" />}
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
+                  <h2 className="text-base font-extrabold text-zinc-900">
                     {profile?.displayName || 'Comprador INCOMTEC'}
                   </h2>
-                  <p className="text-xs text-slate-500">{profile?.email}</p>
+                  <p className="text-xs text-zinc-500">{profile?.email}</p>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -143,16 +143,16 @@ export default function PerfilPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-100 text-sm">
               <div>
-                <span className="block text-xs font-semibold text-slate-500">Perfil</span>
-                <span className="text-slate-900 font-bold">
+                <span className="block text-xs font-semibold text-zinc-500">Perfil</span>
+                <span className="text-zinc-900 font-bold">
                   {profile?.role === 'customer_buyer' ? 'Comprador (PF/PJ)' : profile?.role}
                 </span>
               </div>
               <div>
-                <span className="block text-xs font-semibold text-slate-500">E-mail Verificado</span>
-                <span className="text-slate-900 font-bold">
+                <span className="block text-xs font-semibold text-zinc-500">E-mail Verificado</span>
+                <span className="text-zinc-900 font-bold">
                   {profile?.isEmailVerified ? 'Sim' : 'Pendente'}
                 </span>
               </div>
@@ -160,10 +160,10 @@ export default function PerfilPage() {
           </div>
 
           {/* Endereços */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-5">
             <div className="flex items-center gap-2">
               <MapPin className="w-5 h-5 text-[#9b111e]" />
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-extrabold text-zinc-900">
                 Endereços de Faturamento e Entrega
               </h2>
             </div>
@@ -171,28 +171,28 @@ export default function PerfilPage() {
             {loadingData ? (
               <div className="h-24 rounded-xl bg-slate-100 animate-pulse" />
             ) : addresses.length === 0 ? (
-              <p className="text-xs text-slate-500">Nenhum endereço cadastrado ainda.</p>
+              <p className="text-xs text-zinc-500">Nenhum endereço cadastrado ainda.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {addresses.map((addr) => (
                   <div
                     key={addr.id}
                     className={`p-4 rounded-xl border ${
-                      addr.isDefault ? 'border-[#9b111e] bg-rose-50/40' : 'border-slate-200'
+                      addr.isDefault ? 'border-[#9b111e] bg-rose-50/40' : 'border-zinc-200'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-sm font-bold text-slate-900">{addr.label}</span>
+                      <span className="text-sm font-bold text-zinc-900">{addr.label}</span>
                       {addr.isDefault && (
                         <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
                           Padrão
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-zinc-600">
                       {addr.street}, {addr.number} — {addr.city}/{addr.state}
                     </p>
-                    <p className="text-xs text-slate-500 mt-0.5">CEP: {addr.cep}</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">CEP: {addr.cep}</p>
                     <div className="mt-3 flex items-center gap-3">
                       {!addr.isDefault && (
                         <button
@@ -217,8 +217,8 @@ export default function PerfilPage() {
               </div>
             )}
 
-            <form onSubmit={handleAddAddress} className="pt-5 border-t border-slate-100 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            <form onSubmit={handleAddAddress} className="pt-5 border-t border-zinc-100 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
                 Adicionar novo endereço
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -227,42 +227,42 @@ export default function PerfilPage() {
                   placeholder="Identificação (ex: Sede)"
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
+                  className="px-3 py-2 text-sm border border-zinc-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="CEP (00000-000)"
                   value={newCep}
                   onChange={(e) => setNewCep(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
+                  className="px-3 py-2 text-sm border border-zinc-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="Rua / Avenida"
                   value={newStreet}
                   onChange={(e) => setNewStreet(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
+                  className="px-3 py-2 text-sm border border-zinc-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="Número"
                   value={newNumber}
                   onChange={(e) => setNewNumber(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
+                  className="px-3 py-2 text-sm border border-zinc-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="Cidade"
                   value={newCity}
                   onChange={(e) => setNewCity(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
+                  className="px-3 py-2 text-sm border border-zinc-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
                 <input
                   type="text"
                   placeholder="UF (ex: SP)"
                   value={newState}
                   onChange={(e) => setNewState(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
+                  className="px-3 py-2 text-sm border border-zinc-300 rounded-xl focus:outline-none focus:border-[#9b111e]"
                 />
               </div>
               <button

@@ -54,7 +54,7 @@ export default function FavoritosPage() {
 
   return (
     <ThemeTokenInjector>
-      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+      <div className="min-h-screen bg-[#fafaf9] flex flex-col text-zinc-900">
         <DynamicHeader />
 
         <main className="max-w-5xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
@@ -62,16 +62,16 @@ export default function FavoritosPage() {
             <div>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#9b111e] mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Voltar para a vitrine
               </Link>
-              <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+              <h1 className="text-2xl font-black text-zinc-900 flex items-center gap-2">
                 <Heart className="w-6 h-6 text-rose-500" />
                 Meus Favoritos & Listas de Projeto
               </h1>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-zinc-500">
                 Organize componentes por projeto e envie em lote para o carrinho ou cotação.
               </p>
             </div>
@@ -79,7 +79,7 @@ export default function FavoritosPage() {
             <div className="flex items-center gap-2">
               <Link
                 href="/cotacoes/nova"
-                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold text-slate-700 inline-flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl border border-zinc-300 bg-white hover:border-[#9b111e] text-xs font-bold text-zinc-700 inline-flex items-center gap-1.5"
               >
                 <FileText className="w-4 h-4 text-[#9b111e]" />
                 Cotar em Lote
@@ -112,7 +112,7 @@ export default function FavoritosPage() {
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
                   selectedFolder === folder
                     ? 'bg-white text-[#9b111e] border-zinc-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#9b111e]'
+                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-[#9b111e]'
                 }`}
               >
                 <FolderOpen className="w-3.5 h-3.5" />
@@ -122,9 +122,9 @@ export default function FavoritosPage() {
           </div>
 
           {/* Lista de Favoritos */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+          <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm divide-y divide-zinc-100">
             {filteredItems.length === 0 ? (
-              <div className="p-10 text-center text-sm text-slate-500">
+              <div className="p-10 text-center text-sm text-zinc-500">
                 Nenhum produto favorito encontrado nesta lista.
               </div>
             ) : (
@@ -133,13 +133,13 @@ export default function FavoritosPage() {
                 return (
                   <div
                     key={item.id}
-                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/60"
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#fafaf9]/60"
                   >
                     <div className="flex items-start gap-3.5">
                       <button
                         type="button"
                         onClick={() => toggleSelect(item.id)}
-                        className="mt-1 text-slate-500 hover:text-[#9b111e] cursor-pointer"
+                        className="mt-1 text-zinc-500 hover:text-[#9b111e] cursor-pointer"
                       >
                         {isSelected ? (
                           <CheckSquare className="w-5 h-5 text-[#9b111e]" />
@@ -149,18 +149,18 @@ export default function FavoritosPage() {
                       </button>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                          <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-zinc-700">
                             MPN: {item.mpn}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-500">
+                          <span className="text-[11px] font-medium text-zinc-500">
                             {item.manufacturer}
                           </span>
                           <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 font-semibold">
                             {item.folder}
                           </span>
                         </div>
-                        <h3 className="text-sm font-bold text-slate-900 mt-1">{item.name}</h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <h3 className="text-sm font-bold text-zinc-900 mt-1">{item.name}</h3>
+                        <p className="text-xs text-zinc-500 mt-0.5">
                           SKU: {item.sku} ·{' '}
                           <span className={item.inStock ? 'text-emerald-600 font-medium' : 'text-[#9b111e] font-medium'}>
                             {item.inStock ? 'Pronta entrega' : 'Sob encomenda'}
@@ -171,8 +171,8 @@ export default function FavoritosPage() {
 
                     <div className="flex items-center justify-between sm:justify-end gap-4">
                       <div className="text-right">
-                        <span className="block text-[11px] text-slate-400">Preço unitário</span>
-                        <span className="text-base font-black text-slate-900">
+                        <span className="block text-[11px] text-zinc-400">Preço unitário</span>
+                        <span className="text-base font-black text-zinc-900">
                           {item.unitPrice > 0
                             ? `R$ ${item.unitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
                             : 'Sob consulta'}
@@ -184,7 +184,7 @@ export default function FavoritosPage() {
                           removeFavoriteById(item.id);
                           setSelectedIds((prev) => prev.filter((i) => i !== item.id));
                         }}
-                        className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 cursor-pointer"
+                        className="p-2 text-zinc-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 cursor-pointer"
                         title="Remover dos favoritos"
                       >
                         <Trash2 className="w-4 h-4" />

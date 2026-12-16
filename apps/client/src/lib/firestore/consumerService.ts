@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { COLLECTIONS } from './collections';
-import { getDocById, setDocData, updateDocData, deleteDocById, queryDocs } from './db';
+import { getDocById, setDocData, updateDocData, deleteDocById, queryDocs, stripUndefined } from './db';
 
 export interface CustomerAddress {
   id: string;
@@ -125,7 +125,7 @@ export async function getUserQuotes(uid: string) {
 export async function createQuote(data: Omit<QuoteRecord, 'id' | 'createdAt'>) {
   const ref = collection(db, COLLECTIONS.QUOTES);
   const docRef = await addDoc(ref, {
-    ...data,
+    ...stripUndefined(data),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -230,7 +230,7 @@ export async function getUserOrders(uid: string) {
 export async function createOrder(data: Omit<OrderRecord, 'id' | 'createdAt'>) {
   const ref = collection(db, COLLECTIONS.ORDERS);
   const docRef = await addDoc(ref, {
-    ...data,
+    ...stripUndefined(data),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

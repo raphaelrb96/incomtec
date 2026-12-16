@@ -1,11 +1,14 @@
 import {
+  collection,
   doc,
   getDoc,
   increment,
   onSnapshot,
+  query,
   serverTimestamp,
   setDoc,
   Unsubscribe,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -382,6 +385,31 @@ export async function recordProductLedgerBatch(
   } catch (err) {
     console.warn('[ledgerClient] Falha não-bloqueante ao atualizar ledger de produtos:', err);
   }
+}
+
+export function subscribeEntityLedgersByTypes(
+  entityTypes: EntityLedgerType[],
+  onData: (map: Map<string, EntityMetricsLedger>) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, COLLECTIONS.METRICS_LEDGER_ENTITIES),
+    where('entityType', 'in', entityTypes)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const map = new Map<string, EntityMetricsLedger>();
+      snap.docs.forEach((d) => {
+        const data = d.data() as EntityMetricsLedger;
+        if (data.entityId) {
+          map.set(`${data.entityType}:${data.entityId}`, data);
+        }
+      });
+      onData(map);
+    },
+    onError
+  );
 }
 
 // Helper opcional para leitura pontual de entidade

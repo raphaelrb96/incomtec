@@ -36,68 +36,83 @@ export default function EntrarPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Painel Esquerdo - Benefícios */}
-      <div className="hidden lg:flex lg:w-1/2 bg-slate-900 text-white p-12 flex-col justify-between">
-        <div>
-          <Link href="/" className="text-2xl font-black tracking-tight text-white">
-            INCOMTEC
+    <div className="min-h-screen bg-[#fafaf9] flex">
+      {/* Painel Esquerdo - Benefícios (Tema Claro Rubi & Branco) */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-rose-50 via-white to-zinc-100 border-r border-zinc-200 text-zinc-900 p-12 flex-col justify-between">
+        <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#9b111e]/10 blur-[100px]" />
+        <div className="pointer-events-none absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-rose-200/50 blur-[90px]" />
+
+        <div className="relative">
+          <Link href="/" className="inline-flex items-center gap-3 group">
+            <img
+              src="/incomtec-logo.svg"
+              alt="INCOMTEC"
+              className="w-10 h-10 rounded-xl shadow-md shadow-rose-900/15 object-cover"
+            />
+            <div>
+              <span className="text-xl font-black tracking-tight text-[#9b111e] block leading-none">
+                INCOMTEC
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                Soluções Corporativas
+              </span>
+            </div>
           </Link>
-          <h1 className="mt-12 text-3xl font-bold leading-tight">
-            Portal do Comprador Industrial
+          <h1 className="mt-12 text-3xl font-black tracking-tight leading-tight text-zinc-900">
+            Portal do Comprador &amp; Cotações
           </h1>
-          <p className="mt-4 text-slate-300 text-base max-w-md">
-            Gerencie suas cotações, aprove orçamentos, acompanhe pedidos com NF-e e utilize sua carteira ou limite faturado PJ.
+          <p className="mt-4 text-zinc-600 text-base max-w-md leading-relaxed">
+            Gerencie suas cotações, aprove orçamentos, acompanhe pedidos com NF-e e pague com segurança no Pix, Cartão ou Carteira Digital.
           </p>
         </div>
 
-        <div className="space-y-6">
+        <div className="relative space-y-5">
           <div className="flex items-start gap-4">
-            <div className="p-2.5 rounded-lg bg-blue-600/20 text-blue-400">
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[#9b111e]">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm">Cotações (RFQ) & Orçamentos</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Solicite preços por volume, envie listas BOM e aprove propostas online.
+              <h3 className="font-bold text-sm text-zinc-900">Cotações &amp; Orçamentos</h3>
+              <p className="text-xs text-zinc-600 mt-0.5">
+                Solicite preços por volume, envie listas de materiais e aprove propostas online.
               </p>
             </div>
           </div>
           <div className="flex items-start gap-4">
-            <div className="p-2.5 rounded-lg bg-blue-600/20 text-blue-400">
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[#9b111e]">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm">Carteira Digital & Pagamento Seguro</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <h3 className="font-bold text-sm text-zinc-900">Carteira Digital &amp; Pagamento Seguro</h3>
+              <p className="text-xs text-zinc-600 mt-0.5">
                 Pague com segurança via Pix, Boleto Bancário, Cartão de Crédito ou saldo na carteira.
               </p>
             </div>
           </div>
           <div className="flex items-start gap-4">
-            <div className="p-2.5 rounded-lg bg-blue-600/20 text-blue-400">
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[#9b111e]">
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm">Rastreamento & Documentos Fiscais</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <h3 className="font-bold text-sm text-zinc-900">Rastreamento &amp; Documentos Fiscais</h3>
+              <p className="text-xs text-zinc-600 mt-0.5">
                 Acompanhe entregas em tempo real e baixe DANFE e XML diretamente no portal.
               </p>
             </div>
           </div>
         </div>
 
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-zinc-500">
           © {new Date().getFullYear()} INCOMTEC. Todos os direitos reservados.
         </p>
       </div>
 
       {/* Painel Direito - Formulário */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-zinc-200 shadow-sm p-8">
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-slate-900">Entrar na sua conta</h2>
-            <p className="text-sm text-slate-500 mt-1">
+            <h2 className="text-2xl font-bold text-zinc-900">Entrar na sua conta</h2>
+            <p className="text-sm text-zinc-500 mt-1">
               Acesse como Pessoa Física ou Pessoa Jurídica.
             </p>
           </div>
@@ -110,16 +125,16 @@ export default function EntrarPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
                 E-mail
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
                   placeholder="compras@empresa.com.br"
                   {...register('email')}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#9b111e] focus:border-transparent"
                 />
               </div>
               {errors.email && (
@@ -129,23 +144,23 @@ export default function EntrarPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-zinc-700">
                   Senha
                 </label>
                 <Link
                   href="/recuperar-senha"
-                  className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                  className="text-xs font-medium text-[#9b111e] hover:text-[#9b111e]"
                 >
                   Esqueci minha senha
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   placeholder="••••••••"
                   {...register('password')}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#9b111e] focus:border-transparent"
                 />
               </div>
               {errors.password && (
@@ -163,8 +178,8 @@ export default function EntrarPage() {
             </Button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-slate-200 text-center">
-            <p className="text-sm text-slate-600">
+          <div className="mt-6 pt-6 border-t border-zinc-200 text-center">
+            <p className="text-sm text-zinc-600">
               Ainda não tem cadastro?{' '}
               <Link href="/cadastro" className="font-bold text-[#9b111e] hover:text-[#9b111e]">
                 Criar conta

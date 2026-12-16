@@ -58,7 +58,11 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { COLLECTIONS } from '@/lib/firestore/collections';
-import { subscribeGlobalLedger } from '@/lib/ledger/ledgerClient';
+import {
+  applyLedgerDeltaClient,
+  recordProductLedgerBatch,
+  subscribeGlobalLedger,
+} from '@/lib/ledger/ledgerClient';
 import { categoriesRepo } from '@/lib/firestore/repository';
 import { fetchCatalogModelsForWorkType } from '@/lib/ai-telemetry/modelResolver';
 import type {
@@ -838,6 +842,14 @@ function CatalogoImportacaoContent() {
         : null;
       const markup = Number(bulkMarkupPct) || 0;
       let downgradedToQuoteCount = 0;
+      const publishedForLedger: Array<{
+        status: string;
+        departmentId?: string;
+        departmentName?: string;
+        categoryId?: string;
+        categoryName?: string;
+        manufacturerName?: string;
+      }> = [];
 
       for (const id of selectedIds) {
         const item = pipelineItems.find((p) => p.id === id);
@@ -944,6 +956,29 @@ function CatalogoImportacaoContent() {
           if (finalDeptId) {
             await setDoc(doc(db, 'categories', finalDeptId), { productCount: increment(1) }, { merge: true });
           }
+          publishedForLedger.push({
+            status: 'published',
+            departmentId: finalDeptId || undefined,
+            departmentName:
+              forcedCat?.departmentName || forcedDept?.name || item.departmentName || undefined,
+            categoryId: finalCatId || undefined,
+            categoryName: forcedCat?.name || item.categoryName || undefined,
+            manufacturerName: item.manufacturer || undefined,
+          });
+        }
+      }
+
+      if (publishedForLedger.length > 0) {
+        await recordProductLedgerBatch('create', publishedForLedger);
+        try {
+          await applyLedgerDeltaClient({
+            global: {
+              'importQueue.pipelinePending': -publishedForLedger.length,
+              'importQueue.pipelinePublished': publishedForLedger.length,
+            },
+          });
+        } catch {
+          // não-bloqueante
         }
       }
 

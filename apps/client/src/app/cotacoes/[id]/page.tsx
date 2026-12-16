@@ -36,7 +36,7 @@ export default function DetalheCotacaoPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+      <div className="min-h-screen bg-[#fafaf9] flex items-center justify-center text-sm text-zinc-500">
         Carregando cotação...
       </div>
     );
@@ -44,9 +44,9 @@ export default function DetalheCotacaoPage() {
 
   if (!quote) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-        <p className="text-slate-600 text-sm">Cotação não encontrada.</p>
-        <Link href="/cotacoes" className="mt-3 text-sm font-semibold text-blue-600 hover:underline">
+      <div className="min-h-screen bg-[#fafaf9] flex flex-col items-center justify-center p-6 text-center">
+        <p className="text-zinc-600 text-sm">Cotação não encontrada.</p>
+        <Link href="/cotacoes" className="mt-3 text-sm font-semibold text-[#9b111e] hover:underline">
           Voltar para cotações
         </Link>
       </div>
@@ -77,32 +77,32 @@ export default function DetalheCotacaoPage() {
 
   return (
     <ThemeTokenInjector>
-      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+      <div className="min-h-screen bg-[#fafaf9] flex flex-col text-zinc-900">
         <DynamicHeader />
         <div className="max-w-4xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <Link
               href="/cotacoes"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-800 mb-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Voltar para cotações
             </Link>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold text-slate-900">{quote.code}</h1>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              <h1 className="text-2xl font-bold text-zinc-900">{quote.code}</h1>
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-[#9b111e] border border-rose-200">
                 {quote.status}
               </span>
             </div>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-zinc-500 mt-1">
               {quote.title} {quote.validUntil ? `· Válida até ${quote.validUntil}` : ''}
             </p>
           </div>
 
           <button
             type="button"
-            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-zinc-300 bg-white hover:border-[#9b111e] text-xs font-bold text-zinc-700 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Baixar Proposta (PDF)
@@ -117,11 +117,11 @@ export default function DetalheCotacaoPage() {
         )}
 
         {/* Tabela de Itens Orçados */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                <tr className="bg-[#fafaf9] border-b border-zinc-200 text-[11px] font-bold uppercase text-zinc-500">
                   <th className="py-3 px-4">Produto / MPN</th>
                   <th className="py-3 px-4 text-center">Qtd</th>
                   <th className="py-3 px-4 text-right">Preço Unit.</th>
@@ -129,14 +129,14 @@ export default function DetalheCotacaoPage() {
                   <th className="py-3 px-4 text-right">Subtotal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-zinc-100 text-sm">
                 {quotedItems.map((item, idx) => (
                   <tr key={`${item.partNumber}-${idx}`}>
                     <td className="py-3.5 px-4">
-                      <span className="font-mono text-xs font-semibold text-slate-500 block">
+                      <span className="font-mono text-xs font-semibold text-zinc-500 block">
                         {item.partNumber}
                       </span>
-                      <span className="font-semibold text-slate-900">{item.description || 'Item solicitado'}</span>
+                      <span className="font-semibold text-zinc-900">{item.description || 'Item solicitado'}</span>
                       {item.leadTime && (
                         <span className="flex items-center gap-1 text-[11px] text-emerald-600 mt-0.5">
                           <Clock className="w-3 h-3" />
@@ -159,7 +159,7 @@ export default function DetalheCotacaoPage() {
                         '—'
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-bold text-slate-900">
+                    <td className="py-3.5 px-4 text-right font-bold text-zinc-900">
                       {item.unitPrice
                         ? `R$ ${(item.quantity * item.unitPrice).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
                         : '—'}
@@ -170,11 +170,11 @@ export default function DetalheCotacaoPage() {
             </table>
           </div>
 
-          <div className="p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="text-xs text-slate-600 space-y-1">
+          <div className="p-5 bg-[#fafaf9] border-t border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="text-xs text-zinc-600 space-y-1">
               <p>Subtotal dos itens: <strong>R$ {subtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></p>
               <p>Frete (Transportadora): <strong>R$ {freight.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></p>
-              <p className="text-base text-slate-900 font-bold pt-1">
+              <p className="text-base text-zinc-900 font-bold pt-1">
                 Total da Proposta: R$ {total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </p>
             </div>
@@ -193,10 +193,10 @@ export default function DetalheCotacaoPage() {
         {/* Contraproposta */}
         <form
           onSubmit={handleSendCounterOffer}
-          className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3"
+          className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-3"
         >
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-blue-600" />
+          <h2 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-[#9b111e]" />
             Solicitar Revisão ou Contraproposta
           </h2>
           <textarea
@@ -204,12 +204,12 @@ export default function DetalheCotacaoPage() {
             placeholder="Ex: Conseguimos fechar hoje se o frete for CIF ou com prazo D+30..."
             value={counterOffer}
             onChange={(e) => setCounterOffer(e.target.value)}
-            className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3.5 py-2 text-sm border border-zinc-300 rounded-lg"
           />
           <div className="flex justify-end">
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-[#9b111e] text-xs font-bold text-slate-700 cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-zinc-300 bg-white hover:border-[#9b111e] text-xs font-bold text-zinc-700 cursor-pointer"
             >
               Enviar contraproposta
             </button>

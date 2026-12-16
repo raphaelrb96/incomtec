@@ -18,7 +18,7 @@ import { ThemeTokenInjector } from '@/components/renderer/ThemeTokenInjector';
 type QuoteStatus = QuoteRecord['status'];
 
 const STATUS_BADGE: Record<QuoteStatus, string> = {
-  Rascunho: 'bg-slate-100 text-slate-700',
+  Rascunho: 'bg-slate-100 text-zinc-700',
   'Em Análise': 'bg-rose-50 text-[#9b111e] border border-rose-200',
   'Orçamento Recebido': 'bg-rose-100 text-amber-900 border border-rose-200',
   Aprovada: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -54,7 +54,7 @@ export default function CotacoesPage() {
 
   return (
     <ThemeTokenInjector>
-      <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+      <div className="min-h-screen bg-[#fafaf9] flex flex-col text-zinc-900">
         <DynamicHeader />
 
         <main className="max-w-5xl w-full mx-auto py-8 px-4 sm:px-6 flex-1 space-y-6">
@@ -62,16 +62,16 @@ export default function CotacoesPage() {
             <div>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#9b111e] mb-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#9b111e] mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Voltar para a vitrine
               </Link>
-              <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+              <h1 className="text-2xl font-black text-zinc-900 flex items-center gap-2">
                 <FileText className="w-6 h-6 text-[#9b111e]" />
                 Minhas Cotações & Orçamentos
               </h1>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-zinc-500">
                 Acompanhe suas solicitações, negocie e aprove orçamentos online.
               </p>
             </div>
@@ -95,7 +95,7 @@ export default function CotacoesPage() {
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
                   activeTab === tab
                     ? 'bg-white text-[#9b111e] border-zinc-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#9b111e]'
+                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-[#9b111e]'
                 }`}
               >
                 {tab}
@@ -110,9 +110,9 @@ export default function CotacoesPage() {
               ))}
             </div>
           ) : filteredQuotes.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <div className="bg-white rounded-2xl border border-zinc-200 p-10 text-center space-y-3">
               <FileText className="w-8 h-8 text-[#9b111e] mx-auto" />
-              <p className="text-sm font-bold text-slate-800">
+              <p className="text-sm font-bold text-zinc-800">
                 Nenhuma cotação encontrada neste filtro.
               </p>
               <Link
@@ -128,12 +128,12 @@ export default function CotacoesPage() {
                 <Link
                   key={quote.id}
                   href={`/cotacoes/${quote.id}`}
-                  className="block bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-[#9b111e] transition-colors"
+                  className="block bg-white rounded-2xl border border-zinc-200 p-5 shadow-sm hover:border-[#9b111e] transition-colors"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="text-xs font-mono font-bold text-slate-900">
+                        <span className="text-xs font-mono font-bold text-zinc-900">
                           {quote.code}
                         </span>
                         <span
@@ -142,10 +142,10 @@ export default function CotacoesPage() {
                           {quote.status}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-900 mt-1.5">
+                      <h3 className="text-base font-bold text-zinc-900 mt-1.5">
                         {quote.title}
                       </h3>
-                      <div className="flex items-center gap-4 text-xs text-slate-500 mt-1">
+                      <div className="flex items-center gap-4 text-xs text-zinc-500 mt-1">
                         <span>{quote.items?.length ?? 0} itens</span>
                         {quote.validUntil && quote.status === 'Orçamento Recebido' && (
                           <span className="inline-flex items-center gap-1 text-[#9b111e] font-medium">
@@ -159,17 +159,17 @@ export default function CotacoesPage() {
                     <div className="flex items-center justify-between sm:justify-end gap-4">
                       {quote.totalValue ? (
                         <div className="text-right">
-                          <span className="block text-[11px] text-slate-400">Valor orçado</span>
-                          <span className="text-lg font-black text-slate-900">
+                          <span className="block text-[11px] text-zinc-400">Valor orçado</span>
+                          <span className="text-lg font-black text-zinc-900">
                             R$ {quote.totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400 italic">
+                        <span className="text-xs text-zinc-400 italic">
                           Aguardando precificação
                         </span>
                       )}
-                      <ChevronRight className="w-5 h-5 text-slate-400" />
+                      <ChevronRight className="w-5 h-5 text-zinc-400" />
                     </div>
                   </div>
                 </Link>

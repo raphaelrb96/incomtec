@@ -38,6 +38,7 @@ interface CommerceContextValue {
   addToCart: (product: QuickProductPayload, quantity?: number) => Promise<void>;
   updateCartQty: (id: string, delta: number) => Promise<void>;
   removeFromCart: (id: string) => Promise<void>;
+  clearCart: () => Promise<void>;
   toggleFavorite: (product: QuickProductPayload) => Promise<void>;
   removeFavoriteById: (id: string) => Promise<void>;
   isFavorite: (skuOrMpn: string) => boolean;
@@ -169,6 +170,11 @@ export function CommerceProvider({ children }: { children: React.ReactNode }) {
     if (firebaseUser) await removeUserFavorite(firebaseUser.uid, id);
   };
 
+  const clearCart = async () => {
+    setCartItems([]);
+    if (firebaseUser) await saveUserCart(firebaseUser.uid, []);
+  };
+
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const favoritesCount = favoriteItems.length;
 
@@ -194,6 +200,7 @@ export function CommerceProvider({ children }: { children: React.ReactNode }) {
         addToCart,
         updateCartQty,
         removeFromCart,
+        clearCart,
         toggleFavorite,
         removeFavoriteById,
         isFavorite,

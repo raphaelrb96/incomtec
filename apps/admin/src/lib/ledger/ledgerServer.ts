@@ -514,12 +514,17 @@ export async function reconcileLedgersServer(options?: {
       }
     });
 
+    const brandNameToId = new Map<string, string>();
     await scanCollectionPaginated(COLLECTIONS.BRANDS, (id, data) => {
       actualGlobal.catalog.brandsTotal += 1;
       if (data.isActive !== false) {
         actualGlobal.catalog.brandsActive += 1;
       }
-      const brandEntity = getOrCreateEntity('brand', id, String(data.name || ''));
+      const bName = String(data.name || '').trim();
+      if (bName) {
+        brandNameToId.set(bName.toLowerCase(), id);
+      }
+      const brandEntity = getOrCreateEntity('brand', id, bName);
       const deptIds = Array.isArray(data.departmentIds) ? data.departmentIds : [];
       const catIds = Array.isArray(data.categoryIds) ? data.categoryIds : [];
       brandEntity.categoriesCount = catIds.length;
@@ -542,7 +547,12 @@ export async function reconcileLedgersServer(options?: {
 
       const deptId = data.departmentId ? String(data.departmentId) : '';
       const catId = data.categoryId ? String(data.categoryId) : '';
-      const brandId = data.manufacturerId ? String(data.manufacturerId) : '';
+      const rawMfgName = String(data.manufacturerName || data.manufacturer || '').trim();
+      const brandId = data.manufacturerId
+        ? String(data.manufacturerId)
+        : rawMfgName
+          ? brandNameToId.get(rawMfgName.toLowerCase()) || ''
+          : '';
 
       const bumpProd = (ent: EntityMetricsLedger) => {
         ent.productsTotal += 1;

@@ -31,6 +31,8 @@ import { FilterSelect } from '@/components/ui/FilterSelect';
 import { EntityDeleteGuardModal } from '@/components/ui/EntityDeleteGuardModal';
 import { ImageUploadField } from '@/components/site-builder/controls/ImageUploadField';
 import { categoriesRepo } from '@/lib/firestore/repository';
+import { subscribeEntityLedgersByTypes } from '@/lib/ledger/ledgerClient';
+import type { EntityMetricsLedger } from '@/types/ledger';
 import {
   checkCategoryUsage,
   checkDepartmentUsage,
@@ -88,8 +90,11 @@ interface CatNode {
 }
 
 export default function CategoriesAndAttributesPage() {
-  const [departments, setDepartments] = useState<DeptNode[]>([]);
-  const [categories, setCategories] = useState<CatNode[]>([]);
+  const [rawDepartments, setRawDepartments] = useState<DeptNode[]>([]);
+  const [rawCategories, setRawCategories] = useState<CatNode[]>([]);
+  const [entityLedgerMap, setEntityLedgerMap] = useState<Map<string, EntityMetricsLedger>>(
+    () => new Map()
+  );
   const [expandedDeptIds, setExpandedDeptIds] = useState<string[]>([]);
   const [treeSearch, setTreeSearch] = useState('');
   const [sectionFilter, setSectionFilter] = useState('');
@@ -166,8 +171,8 @@ export default function CategoriesAndAttributesPage() {
             });
           }
         });
-        setDepartments(depts);
-        setCategories(cats);
+        setRawDepartments(depts);
+        setRawCategories(cats);
         setExpandedDeptIds((prev) =>
           prev.length > 0 ? prev : depts.slice(0, 3).map((d) => d.id)
         );
@@ -175,12 +180,45 @@ export default function CategoriesAndAttributesPage() {
         setNewCatDeptId((prev) => prev || depts[0]?.id || '');
       },
       () => {
-        setDepartments([]);
-        setCategories([]);
+        setRawDepartments([]);
+        setRawCategories([]);
       }
     );
-    return () => unsub();
+    const unsubLedger = subscribeEntityLedgersByTypes(
+      ['department', 'category'],
+      setEntityLedgerMap,
+      () => setEntityLedgerMap(new Map())
+    );
+    return () => {
+      unsub();
+      unsubLedger();
+    };
   }, []);
+
+  const departments = useMemo(() => {
+    return rawDepartments.map((d) => {
+      const ledger = entityLedgerMap.get(`department:${d.id}`);
+      if (!ledger) return d;
+      const ledgerCatCount =
+        Number(ledger.categoriesCount ?? 0) + Number(ledger.subcategoriesCount ?? 0);
+      return {
+        ...d,
+        productCount: Number(ledger.productsTotal ?? d.productCount ?? 0),
+        categoryCount: ledgerCatCount > 0 ? ledgerCatCount : d.categoryCount,
+      };
+    });
+  }, [rawDepartments, entityLedgerMap]);
+
+  const categories = useMemo(() => {
+    return rawCategories.map((c) => {
+      const ledger = entityLedgerMap.get(`category:${c.id}`);
+      if (!ledger) return c;
+      return {
+        ...c,
+        productCount: Number(ledger.productsTotal ?? c.productCount ?? 0),
+      };
+    });
+  }, [rawCategories, entityLedgerMap]);
 
   const toggleDeptExpand = (deptId: string) => {
     setExpandedDeptIds((prev) =>
