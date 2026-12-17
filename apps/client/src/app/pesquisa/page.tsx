@@ -116,7 +116,7 @@ function PesquisaContent() {
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder="Refinar busca por Part Number (MPN), SKU, categoria ou fabricante..."
-                className="w-full pl-11 pr-32 py-3 rounded-xl bg-white border border-white/15 focus:border-[#9b111e] text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+                className="w-full pl-11 pr-32 py-3 rounded-xl bg-white border border-zinc-300 focus:border-[#9b111e] text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none shadow-xs"
               />
               {queryText && (
                 <button

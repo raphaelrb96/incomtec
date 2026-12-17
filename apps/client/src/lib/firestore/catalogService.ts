@@ -427,20 +427,28 @@ export async function getProductsByCategory(
   });
 }
 
+function normalizeSearchText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export async function searchAllCatalog(rawTerm: string): Promise<{
   products: RealProductItem[];
   categories: RealCategoryItem[];
   departments: RealDepartmentItem[];
   brands: RealBrandItem[];
 }> {
-  const term = rawTerm.trim().toLowerCase();
+  const normalized = normalizeSearchText(rawTerm.trim());
+  const tokens = normalized.split(/\s+/).filter(Boolean);
   const [products, taxonomy, brands] = await Promise.all([
-    getRealProducts(200),
+    getRealProducts(500),
     getRealTaxonomy(),
     getRealBrands(),
   ]);
 
-  if (!term) {
+  if (tokens.length === 0) {
     return {
       products,
       categories: taxonomy.categories.slice(0, 24),
@@ -449,37 +457,60 @@ export async function searchAllCatalog(rawTerm: string): Promise<{
     };
   }
 
+  const matchesAllTokens = (haystack: string) => {
+    const normHaystack = normalizeSearchText(haystack);
+    return tokens.every((t) => normHaystack.includes(t));
+  };
+
+  const catMap = new Map<string, RealCategoryItem>();
+  taxonomy.categories.forEach((c) => {
+    catMap.set(c.id.toLowerCase(), c);
+    catMap.set(c.slug.toLowerCase(), c);
+  });
+
+  const matchedProducts = products
+    .filter((p) => {
+      const cat =
+        (p.categoryId ? catMap.get(p.categoryId.toLowerCase()) : undefined) ||
+        (p.categorySlug ? catMap.get(p.categorySlug.toLowerCase()) : undefined);
+      const specsText = (p.specifications ?? [])
+        .map((s) => `${s.name} ${s.value}`)
+        .join(' ');
+      const haystack = `${p.name} ${p.partNumber} ${p.sku} ${p.manufacturerName} ${p.categoryName || cat?.name || ''} ${p.departmentName || cat?.departmentName || ''} ${p.description || ''} ${specsText}`;
+      return matchesAllTokens(haystack);
+    })
+    .sort((a, b) => {
+      const aExact =
+        normalizeSearchText(a.partNumber) === normalized ||
+        normalizeSearchText(a.sku) === normalized
+          ? 2
+          : normalizeSearchText(a.name).includes(normalized)
+            ? 1
+            : 0;
+      const bExact =
+        normalizeSearchText(b.partNumber) === normalized ||
+        normalizeSearchText(b.sku) === normalized
+          ? 2
+          : normalizeSearchText(b.name).includes(normalized)
+            ? 1
+            : 0;
+      return bExact - aExact;
+    });
+
   return {
-    products: products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(term) ||
-        p.partNumber.toLowerCase().includes(term) ||
-        p.sku.toLowerCase().includes(term) ||
-        p.manufacturerName.toLowerCase().includes(term) ||
-        (p.categoryName?.toLowerCase().includes(term) ?? false) ||
-        (p.specifications?.some(
-          (s) => s.name.toLowerCase().includes(term) || s.value.toLowerCase().includes(term)
-        ) ??
-          false)
+    products: matchedProducts,
+    categories: taxonomy.categories.filter((c) =>
+      matchesAllTokens(
+        `${c.name} ${c.code || ''} ${c.departmentName || ''} ${c.description || ''}`
+      )
     ),
-    categories: taxonomy.categories.filter(
-      (c) =>
-        c.name.toLowerCase().includes(term) ||
-        (c.code?.toLowerCase().includes(term) ?? false) ||
-        (c.departmentName?.toLowerCase().includes(term) ?? false) ||
-        (c.description?.toLowerCase().includes(term) ?? false)
+    departments: taxonomy.departments.filter((d) =>
+      matchesAllTokens(
+        `${d.name} ${d.code || ''} ${normalizeSectionLabel(d.sectionType)}`
+      )
     ),
-    departments: taxonomy.departments.filter(
-      (d) =>
-        d.name.toLowerCase().includes(term) ||
-        (d.code?.toLowerCase().includes(term) ?? false) ||
-        normalizeSectionLabel(d.sectionType).toLowerCase().includes(term)
-    ),
-    brands: brands.filter(
-      (b) =>
-        b.name.toLowerCase().includes(term) ||
-        (b.code?.toLowerCase().includes(term) ?? false) ||
-        (b.country?.toLowerCase().includes(term) ?? false)
+    brands: brands.filter((b) =>
+      matchesAllTokens(`${b.name} ${b.code || ''} ${b.country || ''}`)
     ),
   };
 }

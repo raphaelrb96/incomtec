@@ -97,6 +97,7 @@ export default function CategoriesAndAttributesPage() {
   );
   const [expandedDeptIds, setExpandedDeptIds] = useState<string[]>([]);
   const [treeSearch, setTreeSearch] = useState('');
+  const [sortByMostSkus, setSortByMostSkus] = useState(false);
   const [sectionFilter, setSectionFilter] = useState('');
 
   // Seleção atual (Departamento ou Categoria)
@@ -243,7 +244,7 @@ export default function CategoriesAndAttributesPage() {
 
   const filteredDepartments = useMemo(() => {
     const term = treeSearch.trim().toLowerCase();
-    return departments.filter((d) => {
+    const list = departments.filter((d) => {
       if (sectionFilter && d.sectionType !== sectionFilter) return false;
       if (!term) return true;
       const deptMatch =
@@ -257,7 +258,16 @@ export default function CategoriesAndAttributesPage() {
       );
       return deptMatch || hasMatchingCat;
     });
-  }, [departments, categories, treeSearch, sectionFilter]);
+
+    if (sortByMostSkus) {
+      return [...list].sort((a, b) => {
+        const diff = b.productCount - a.productCount;
+        if (diff !== 0) return diff;
+        return a.name.localeCompare(b.name, 'pt-BR');
+      });
+    }
+    return list;
+  }, [departments, categories, treeSearch, sectionFilter, sortByMostSkus]);
 
   const [mobileView, setMobileView] = useState<'list' | 'editor'>('list');
   const treePanelRef = useRef<HTMLDivElement>(null);
@@ -270,14 +280,14 @@ export default function CategoriesAndAttributesPage() {
 
   const updateSelectedDepartment = (patch: Partial<DeptNode>) => {
     if (!selectedDepartment) return;
-    setDepartments((prev) =>
+    setRawDepartments((prev) =>
       prev.map((d) => (d.id === selectedDepartment.id ? { ...d, ...patch } : d))
     );
   };
 
   const updateSelectedCategory = (patch: Partial<CatNode>) => {
     if (!selectedCategory) return;
-    setCategories((prev) =>
+    setRawCategories((prev) =>
       prev.map((c) => (c.id === selectedCategory.id ? { ...c, ...patch } : c))
     );
   };
@@ -509,15 +519,31 @@ export default function CategoriesAndAttributesPage() {
                     ]}
                   />
                 </div>
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={treeSearch}
-                    onChange={(e) => setTreeSearch(e.target.value)}
-                    placeholder="Filtrar departamento ou categoria..."
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
-                  />
+                <div className="flex items-center gap-1.5">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={treeSearch}
+                      onChange={(e) => setTreeSearch(e.target.value)}
+                      placeholder="Filtrar departamento ou categoria..."
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-red-600"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSortByMostSkus((prev) => !prev)}
+                    title="Ordenar departamentos com mais SKUs no topo"
+                    className={cn(
+                      'shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer',
+                      sortByMostSkus
+                        ? 'bg-[#9b111e] border-[#9b111e] text-white'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-red-500/50 hover:text-white'
+                    )}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>+ SKUs</span>
+                  </button>
                 </div>
               </div>
 

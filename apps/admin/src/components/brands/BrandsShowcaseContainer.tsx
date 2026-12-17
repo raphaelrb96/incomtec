@@ -100,6 +100,7 @@ export function BrandsShowcaseContainer({
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [countryFilter, setCountryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortByMostProducts, setSortByMostProducts] = useState(false);
   const [guardBrand, setGuardBrand] = useState<BrandRecord | null>(null);
   const [approvingBrandId, setApprovingBrandId] = useState<string | null>(null);
   const [replaceLogoBrand, setReplaceLogoBrand] = useState<BrandRecord | null>(null);
@@ -149,7 +150,7 @@ export function BrandsShowcaseContainer({
 
   const filteredBrands = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return enrichedBrands.filter((b) => {
+    const list = enrichedBrands.filter((b) => {
       if (sectionFilter !== 'all' && !b.sectionTypes.includes(sectionFilter)) {
         return false;
       }
@@ -174,7 +175,15 @@ export function BrandsShowcaseContainer({
       }
       return true;
     });
-  }, [enrichedBrands, searchTerm, sectionFilter, deptFilter, categoryFilter, countryFilter, statusFilter]);
+    if (sortByMostProducts) {
+      return [...list].sort((a, b) => {
+        const diff = Number(b.productCount ?? 0) - Number(a.productCount ?? 0);
+        if (diff !== 0) return diff;
+        return a.name.localeCompare(b.name, 'pt-BR');
+      });
+    }
+    return list;
+  }, [enrichedBrands, searchTerm, sectionFilter, deptFilter, categoryFilter, countryFilter, statusFilter, sortByMostProducts]);
 
   const handleToggleActive = async (brand: BrandRecord) => {
     try {
@@ -444,6 +453,22 @@ export function BrandsShowcaseContainer({
             ]}
           />
         </div>
+
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setSortByMostProducts((prev) => !prev)}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer',
+              sortByMostProducts
+                ? 'bg-[#9b111e] border-[#9b111e] text-white shadow-sm'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-red-500/50 hover:text-white'
+            )}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Marcas com mais SKUs no topo</span>
+          </button>
+        </div>
       </div>
 
       {/* Container de Exibição */}
@@ -582,6 +607,12 @@ export function BrandsShowcaseContainer({
                     {brand.departmentIds.length} departamento(s) •{' '}
                     {brand.categoryIds.length} categoria(s)
                   </p>
+                  <div>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                      {Number(brand.productCount ?? 0).toLocaleString('pt-BR')}{' '}
+                      {Number(brand.productCount ?? 0) === 1 ? 'SKU' : 'SKUs'}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -657,6 +688,7 @@ export function BrandsShowcaseContainer({
                   <th className="px-4 py-3">Código / Slug</th>
                   <th className="px-4 py-3">Origem</th>
                   <th className="px-4 py-3">Departamentos</th>
+                  <th className="px-4 py-3">Produtos</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Ações</th>
                 </tr>
@@ -695,6 +727,9 @@ export function BrandsShowcaseContainer({
                     </td>
                     <td className="px-4 py-3 text-zinc-400 max-w-[260px] truncate">
                       {brand.departmentNames.join(', ') || '—'}
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-emerald-300 tabular-nums">
+                      {Number(brand.productCount ?? 0).toLocaleString('pt-BR')}
                     </td>
                     <td className="px-4 py-3">
                       <button

@@ -136,32 +136,34 @@ export function DynamicHero() {
       ? Number(ledgerCatalog.categoriesTotal ?? 0) +
         Number(ledgerCatalog.subcategoriesTotal ?? 0)
       : totalCategories;
+  const displayBrandsCount = Number(
+    ledgerCatalog?.brandsActive ?? ledgerCatalog?.brandsTotal ?? 0
+  );
   const displayProductsCount = Number(ledgerCatalog?.productsTotal ?? 0);
 
-  const metricsToDisplay = hero.metrics.map((m, idx) => {
-    if (idx === 0 && displayDepartmentsCount > 0) {
-      return {
-        value: displayDepartmentsCount.toLocaleString('pt-BR'),
-        label: 'Departamentos',
-        valueColor: m.valueColor,
-      };
-    }
-    if (idx === 1 && displayCategoriesCount > 0) {
-      return {
-        value: displayCategoriesCount.toLocaleString('pt-BR'),
-        label: 'Categorias',
-        valueColor: m.valueColor,
-      };
-    }
-    if (idx === 2) {
-      return {
-        value: displayProductsCount.toLocaleString('pt-BR'),
-        label: 'Produtos',
-        valueColor: m.valueColor,
-      };
-    }
-    return m;
-  });
+  const defaultColor = hero.metrics[0]?.valueColor || '#18181b';
+  const metricsToDisplay = [
+    {
+      value: displayDepartmentsCount.toLocaleString('pt-BR'),
+      label: 'Departamentos',
+      valueColor: hero.metrics[0]?.valueColor || defaultColor,
+    },
+    {
+      value: displayCategoriesCount.toLocaleString('pt-BR'),
+      label: 'Categorias',
+      valueColor: hero.metrics[1]?.valueColor || defaultColor,
+    },
+    {
+      value: displayBrandsCount.toLocaleString('pt-BR'),
+      label: 'Marcas',
+      valueColor: hero.metrics[2]?.valueColor || defaultColor,
+    },
+    {
+      value: displayProductsCount.toLocaleString('pt-BR'),
+      label: 'Produtos',
+      valueColor: hero.metrics[2]?.valueColor || defaultColor,
+    },
+  ];
 
   return (
     <section
@@ -354,7 +356,7 @@ export function DynamicHero() {
 
           {/* Métricas Compactas */}
           {metricsToDisplay.length > 0 && (
-            <div className="grid grid-cols-3 gap-2.5 pt-2 max-w-lg">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 max-w-xl">
               {metricsToDisplay.map((metric, idx) => (
                 <div
                   key={idx}

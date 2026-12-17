@@ -26,6 +26,9 @@ import { useSiteConfig } from '@/contexts/SiteConfigContext';
 import {
   getProductBySlugOrId,
   getRealProducts,
+  getRealTaxonomy,
+  type RealCategoryItem,
+  type RealDepartmentItem,
   type RealProductItem,
 } from '@/lib/firestore/catalogService';
 
@@ -37,6 +40,9 @@ export default function ProdutoDetalhePage() {
   const pixPercent = config.featuredProducts.pixDiscountPercent || 5;
 
   const [product, setProduct] = useState<RealProductItem | null>(null);
+  const [deptNode, setDeptNode] = useState<RealDepartmentItem | null>(null);
+  const [catNode, setCatNode] = useState<RealCategoryItem | null>(null);
+  const [subNode, setSubNode] = useState<RealCategoryItem | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<RealProductItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -48,21 +54,116 @@ export default function ProdutoDetalhePage() {
 
   useEffect(() => {
     if (!params?.slug) return;
-    Promise.all([getProductBySlugOrId(params.slug), getRealProducts(120)])
-      .then(([item, all]) => {
+    Promise.all([
+      getProductBySlugOrId(params.slug),
+      getRealProducts(500),
+      getRealTaxonomy(),
+    ])
+      .then(([item, all, tax]) => {
         setProduct(item);
         if (item?.moq) setQuantity(item.moq);
-        if (item) {
-          const rel = all
-            .filter(
-              (p) =>
-                p.id !== item.id &&
-                (p.categorySlug === item.categorySlug ||
-                  p.manufacturerName === item.manufacturerName)
-            )
-            .slice(0, 4);
-          setRelatedProducts(rel);
-        }
+        if (!item) return;
+
+        const catMap = new Map<string, RealCategoryItem>();
+        tax.categories.forEach((c) => {
+          catMap.set(c.id.toLowerCase(), c);
+          catMap.set(c.slug.toLowerCase(), c);
+        });
+        const deptMap = new Map<string, RealDepartmentItem>();
+        tax.departments.forEach((d) => {
+          deptMap.set(d.id.toLowerCase(), d);
+          deptMap.set(d.slug.toLowerCase(), d);
+        });
+
+        const resolveHierarchy = (p: RealProductItem) => {
+          const directCat =
+            (p.categoryId && catMap.get(p.categoryId.toLowerCase())) ||
+            (p.categorySlug && catMap.get(p.categorySlug.toLowerCase())) ||
+            null;
+          const directSub =
+            (p.subcategoryId && catMap.get(p.subcategoryId.toLowerCase())) ||
+            (p.subcategorySlug && catMap.get(p.subcategorySlug.toLowerCase())) ||
+            null;
+
+          let resolvedSub: RealCategoryItem | null = directSub;
+          let resolvedCat: RealCategoryItem | null = directCat;
+
+          if (directCat?.parentId) {
+            resolvedSub = directCat;
+            resolvedCat = catMap.get(directCat.parentId.toLowerCase()) || null;
+          }
+
+          const resolvedDeptId =
+            p.departmentId || resolvedCat?.departmentId || directCat?.departmentId;
+          const resolvedDept =
+            (resolvedDeptId && deptMap.get(resolvedDeptId.toLowerCase())) ||
+            (p.departmentSlug && deptMap.get(p.departmentSlug.toLowerCase())) ||
+            null;
+
+          return { resolvedDept, resolvedCat, resolvedSub };
+        };
+
+        const currentH = resolveHierarchy(item);
+        setDeptNode(currentH.resolvedDept);
+        setCatNode(currentH.resolvedCat);
+        setSubNode(currentH.resolvedSub);
+
+        const scored = all
+          .filter((p) => p.id !== item.id)
+          .map((p) => {
+            const h = resolveHierarchy(p);
+            let score = 0;
+
+            if (
+              currentH.resolvedSub &&
+              h.resolvedSub &&
+              h.resolvedSub.id === currentH.resolvedSub.id
+            ) {
+              score += 100;
+            }
+            if (
+              currentH.resolvedCat &&
+              h.resolvedCat &&
+              h.resolvedCat.id === currentH.resolvedCat.id
+            ) {
+              score += 50;
+            } else if (
+              item.categoryId &&
+              p.categoryId &&
+              item.categoryId === p.categoryId
+            ) {
+              score += 50;
+            } else if (
+              item.categorySlug &&
+              p.categorySlug &&
+              item.categorySlug === p.categorySlug
+            ) {
+              score += 50;
+            }
+            if (
+              currentH.resolvedDept &&
+              h.resolvedDept &&
+              h.resolvedDept.id === currentH.resolvedDept.id
+            ) {
+              score += 20;
+            }
+            if (
+              score > 0 &&
+              item.manufacturerName &&
+              item.manufacturerName !== 'INCOMTEC' &&
+              p.manufacturerName === item.manufacturerName
+            ) {
+              score += 10;
+            }
+
+            return { p, score };
+          })
+          .filter((entry) => entry.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 4)
+          .map((entry) => entry.p);
+
+        setRelatedProducts(scored);
       })
       .finally(() => setLoading(false));
   }, [params?.slug]);
@@ -154,18 +255,58 @@ export default function ProdutoDetalhePage() {
             <Link href="/produtos" className="hover:text-[#9b111e]">
               Produtos
             </Link>
-            {product.categoryName && product.categorySlug && (
+            {(deptNode || (product.departmentName && product.departmentSlug)) && (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+                <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
                 <Link
-                  href={`/categorias/${encodeURIComponent(product.categorySlug)}`}
+                  href={`/produtos?departamento=${encodeURIComponent(
+                    deptNode?.slug || product.departmentSlug || ''
+                  )}`}
                   className="hover:text-[#9b111e]"
                 >
-                  {product.categoryName}
+                  {deptNode?.name || product.departmentName}
                 </Link>
               </>
             )}
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+            {(catNode || (product.categoryName && product.categorySlug)) && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
+                <Link
+                  href={`/produtos?${
+                    deptNode?.slug
+                      ? `departamento=${encodeURIComponent(deptNode.slug)}&`
+                      : ''
+                  }categoria=${encodeURIComponent(
+                    catNode?.slug || product.categorySlug || ''
+                  )}`}
+                  className="hover:text-[#9b111e]"
+                >
+                  {catNode?.name || product.categoryName}
+                </Link>
+              </>
+            )}
+            {(subNode || (product.subcategoryName && product.subcategorySlug)) && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
+                <Link
+                  href={`/produtos?${
+                    deptNode?.slug
+                      ? `departamento=${encodeURIComponent(deptNode.slug)}&`
+                      : ''
+                  }${
+                    catNode?.slug
+                      ? `categoria=${encodeURIComponent(catNode.slug)}&`
+                      : ''
+                  }subcategoria=${encodeURIComponent(
+                    subNode?.slug || product.subcategorySlug || ''
+                  )}`}
+                  className="hover:text-[#9b111e]"
+                >
+                  {subNode?.name || product.subcategoryName}
+                </Link>
+              </>
+            )}
+            <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
             <span className="font-mono font-semibold text-zinc-800">{product.partNumber}</span>
           </div>
         </div>
@@ -632,7 +773,32 @@ export default function ProdutoDetalhePage() {
           )}
         </main>
 
-        <DynamicFooter />
+        {/* Rodapé Minimalista Focado em Segurança (Página de Detalhes do Produto) */}
+        <footer className="bg-white border-t border-zinc-200 mt-auto">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-600">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/incomtec-logo.svg"
+                alt="INCOMTEC"
+                className="w-6 h-6 rounded-md object-cover"
+              />
+              <span className="font-extrabold text-[#9b111e]">INCOMTEC</span>
+              <span className="text-zinc-300">|</span>
+              <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                Compra 100% Segura · Ambiente Criptografado LGPD
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-semibold text-zinc-500">
+              <span>NF-e (DANFE e XML) Garantida</span>
+              <span className="text-zinc-300">•</span>
+              <span>Pix, Cartão em até 12x e Boleto</span>
+              <span className="text-zinc-300">•</span>
+              <span>&copy; {new Date().getFullYear()} INCOMTEC</span>
+            </div>
+          </div>
+        </footer>
       </div>
     </ThemeTokenInjector>
   );
